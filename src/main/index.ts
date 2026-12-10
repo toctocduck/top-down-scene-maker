@@ -17,7 +17,7 @@ import type {
   VoceLibreria
 } from '../shared/api'
 
-const NOME_APP = 'Scena GBC'
+const NOME_APP = 'Top-Down Scene Maker'
 
 app.setName(NOME_APP)
 
@@ -152,9 +152,9 @@ ipcMain.handle('autosalva:scrivi', async (_evento, contenuto: string) => {
 
 ipcMain.handle('progetto:apri', async () => {
   const risultato = await dialogoApri({
-    title: 'Apri un progetto Scena GBC',
+    title: 'Apri un progetto Top-Down Scene Maker',
     properties: ['openFile'],
-    filters: [{ name: 'Progetto Scena GBC', extensions: ['scenagbc', 'json'] }]
+    filters: [{ name: 'Progetto Top-Down Scene Maker', extensions: ['scenagbc', 'json'] }]
   })
   if (risultato.canceled || risultato.filePaths.length === 0) return null
   const percorso = risultato.filePaths[0]
@@ -172,7 +172,7 @@ async function scriviProgetto(
     const risultato = await dialogoSalva({
       title: 'Salva il progetto',
       defaultPath: join(app.getPath('documents'), nomeSuggerito),
-      filters: [{ name: 'Progetto Scena GBC', extensions: ['scenagbc'] }]
+      filters: [{ name: 'Progetto Top-Down Scene Maker', extensions: ['scenagbc'] }]
     })
     if (risultato.canceled || !risultato.filePath) return null
     destinazione = risultato.filePath
@@ -567,7 +567,7 @@ ipcMain.handle('libreria:salvaDisegno', async (_evento, richiesta: RichiestaSalv
     formato: 'png',
     autore: 'disegnato da te',
     licenza: 'tua: usalo come vuoi',
-    fonte: 'Editor di asset di Scena GBC',
+    fonte: 'Editor di asset di Top-Down Scene Maker',
     pagina: '',
     aggiunto: new Date().toISOString(),
     larghezza: misure.larghezza,
@@ -593,7 +593,7 @@ ipcMain.handle('libreria:elimina', async (_evento, cartella: string) => {
 
 // -------------------------------- Edifici pronti --------------------------------
 // Ogni edificio e' una cartella con la sua scheda e una scena per piano.
-// Sono progetti Scena GBC normali: si aprono, si modificano e si esportano
+// Sono progetti Top-Down Scene Maker normali: si aprono, si modificano e si esportano
 // in GB Studio come qualsiasi altra scena.
 
 function cartellaEdifici(): string {

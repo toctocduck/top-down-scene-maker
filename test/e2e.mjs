@@ -118,13 +118,28 @@ class App {
 
   /** Posizione sullo schermo del centro di un elemento (o di un punto). */
   async posizione(selettore, frazioneX = 0.5, frazioneY = 0.5) {
-    return this.valuta(`
-      const el = document.querySelector(${JSON.stringify(selettore)});
-      if (!el) throw new Error('Elemento non trovato: ' + ${JSON.stringify(selettore)});
-      const r = el.getBoundingClientRect();
-      return { x: r.left + r.width * ${frazioneX}, y: r.top + r.height * ${frazioneY},
-               w: r.width, h: r.height };
-    `)
+    // L'impaginazione puo' assestarsi per un istante: si legge due volte e si
+    // usa la misura quando non cambia piu'.
+    let precedente = null
+    for (let tentativo = 0; tentativo < 4; tentativo++) {
+      const misura = await this.valuta(`
+        const el = document.querySelector(${JSON.stringify(selettore)});
+        if (!el) throw new Error('Elemento non trovato: ' + ${JSON.stringify(selettore)});
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width * ${frazioneX}, y: r.top + r.height * ${frazioneY},
+                 w: r.width, h: r.height };
+      `)
+      if (
+        precedente &&
+        Math.abs(misura.x - precedente.x) < 0.5 &&
+        Math.abs(misura.y - precedente.y) < 0.5
+      ) {
+        return misura
+      }
+      precedente = misura
+      await attendi(60)
+    }
+    return precedente
   }
 
   async mouse(tipo, x, y, extra = {}) {
@@ -1227,6 +1242,74 @@ async function main() {
       tornato.colonne === 10 && tornato.righe === 10,
       `${tornato.colonne}x${tornato.righe}`
     )
+
+
+    // ---------- 12. Disegnare in fretta: pennello misto, tasto destro, tasti ----------
+    await app.clicSu('[data-strumento="pennello"]')
+    const tileUno = await app.posizione('#tileset', 0.0625, 0.083)
+    await app.clic(tileUno.x, tileUno.y)
+    const tileDue = await app.posizione('#tileset', 0.1875, 0.083)
+    await app.mouse('mousePressed', tileDue.x, tileDue.y, { modifiers: 8 })
+    await app.mouse('mouseReleased', tileDue.x, tileDue.y, { modifiers: 8, buttons: 0 })
+    await attendi(200)
+    const sceltaMultipla = await app.valuta(`
+      return { scelti: window.__scenaGbc.tela.tileScelti.slice(), misto: window.__scenaGbc.tela.pennelloMisto };
+    `)
+    verifica(
+      'Shift + clic sceglie pi\u0300 tile insieme',
+      sceltaMultipla.scelti.length === 2,
+      JSON.stringify(sceltaMultipla.scelti)
+    )
+    verifica('Il pennello misto e\u0300 acceso', sceltaMultipla.misto === true)
+
+    const centroScena = await app.posizione('#tela')
+    const strisciaDa = { x: centroScena.x - 60, y: centroScena.y }
+    const strisciaA = { x: centroScena.x + 60, y: centroScena.y }
+
+    // Tasto destro: si cancella al volo, senza cambiare strumento.
+    const primaDellaGomma = await app.valuta(`
+      return window.__scenaGbc.sessione.scena.tile.slice();
+    `)
+    await app.clic(centroScena.x, centroScena.y, { button: 'right', buttons: 2 })
+    const dopoLaGomma = await app.valuta(`
+      return window.__scenaGbc.sessione.scena.tile.slice();
+    `)
+    const cancellate = dopoLaGomma.filter(
+      (valore, indice) => valore === -1 && primaDellaGomma[indice] !== -1
+    )
+    verifica('Il tasto destro cancella al volo', cancellate.length >= 1, `${cancellate.length} caselle`)
+
+    // E col pennello misto si ridisegna sopra, alternando i due tile scelti.
+    await app.trascina(strisciaDa, strisciaA)
+    const dopoIlPennello = await app.valuta(`
+      return window.__scenaGbc.sessione.scena.tile.slice();
+    `)
+    const dipinte = dopoIlPennello.filter((valore, indice) => valore !== dopoLaGomma[indice])
+    verifica(
+      'Il pennello misto disegna solo i tile scelti',
+      dipinte.length > 0 && dipinte.every((v) => v === 0 || v === 1),
+      `${dipinte.length} caselle: ${[...new Set(dipinte)].join(', ')}`
+    )
+
+    await app.clic(centroScena.x, centroScena.y)
+    await app.tasto('1', { code: 'Digit1', text: '1' })
+    await attendi(120)
+    const sceltaTasto = await app.valuta(`
+      return window.__scenaGbc.tela.tileScelti.slice();
+    `)
+    verifica(
+      'Il tasto 1 sceglie il primo tile',
+      sceltaTasto.length === 1 && sceltaTasto[0] === 0,
+      JSON.stringify(sceltaTasto)
+    )
+    await app.tasto(']', { code: 'BracketRight' })
+    await attendi(120)
+    const sceltaGiro = await app.valuta(`
+      return window.__scenaGbc.tela.tileScelti.slice();
+    `)
+    verifica('La parentesi quadra gira la lista dei tile', sceltaGiro[0] === 1, JSON.stringify(sceltaGiro))
+
+    await app.screenshot('fase7-01-pennello-misto')
 
     verifica('Nessun errore JavaScript durante le prove', app.errori.length === 0, app.errori[0] ?? '')
   } finally {

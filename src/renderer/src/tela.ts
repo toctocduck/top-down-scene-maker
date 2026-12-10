@@ -107,7 +107,42 @@ export class Tela {
   vista = { x: 60, y: 60, zoom: 4 }
 
   strumento: Strumento = 'pennello'
-  tileSelezionato = 0
+  /**
+   * I tile scelti nel pannello: uno solo, oppure piu' d'uno con Shift+clic.
+   * Con piu' tile scelti il pennello misto ne prende uno a caso, cosi' erba,
+   * ghiaia e mattoni non vengono tutti identici.
+   */
+  tileScelti: number[] = [0]
+  /** Pennello misto: acceso di serie, si spegne con un clic. */
+  pennelloMisto = true
+  /** Vero mentre stai cancellando col tasto destro. */
+  private gommaTemporanea = false
+
+  /**
+   * Il tile principale della selezione. Assegnarlo azzera la scelta multipla:
+   * cosi' il contagocce e gli altri comandi restano semplici.
+   */
+  get tileSelezionato(): number {
+    return this.tileScelti[0] ?? 0
+  }
+
+  set tileSelezionato(valore: number) {
+    this.tileScelti = [valore]
+  }
+
+  /** Sceglie un tile; con `aggiungi` lo somma agli altri (Shift+clic). */
+  scegliTile(indice: number, aggiungi: boolean): void {
+    if (!aggiungi) {
+      this.tileScelti = [indice]
+      return
+    }
+    const posizione = this.tileScelti.indexOf(indice)
+    if (posizione >= 0) {
+      if (this.tileScelti.length > 1) this.tileScelti.splice(posizione, 1)
+    } else {
+      this.tileScelti.push(indice)
+    }
+  }
   magnete = true
   griglia = true
 
@@ -190,6 +225,8 @@ export class Tela {
 
   /** Fa entrare tutta la scena nella finestra, centrata e con lo zoom giusto. */
   adattaAllaFinestra(): void {
+    // Rileggiamo le misure: il pannello puo' essere cambiato un attimo fa.
+    this.aggiornaDimensioni()
     const larghezzaScena = this.sessione.scena.colonne * LATO_TILE
     const altezzaScena = this.sessione.scena.righe * LATO_TILE
     const disponibileX = Math.max(80, this.larghezza - MARGINE_RIGHELLO - 48)
@@ -636,6 +673,19 @@ export class Tela {
     this.tela.style.cursor = premuto ? 'grab' : ''
   }
 
+  /** Il tile da usare adesso: quello scelto, oppure uno a caso fra quelli scelti. */
+  private tileDaUsare(): number {
+    const scelti = this.tileScelti.length > 0 ? this.tileScelti : [this.tileSelezionato]
+    if (!this.pennelloMisto || scelti.length === 1) return scelti[0]
+    return scelti[Math.floor(Math.random() * scelti.length)]
+  }
+
+  /** Cosa scrivere nella casella: il tile scelto oppure -1 per cancellare. */
+  private valorePennello(): number {
+    if (this.strumento === 'gomma' || this.gommaTemporanea) return -1
+    return this.tileDaUsare()
+  }
+
   private tileDaPunto(p: Punto): Punto {
     return {
       x: Math.floor(this.aMondoX(p.x) / LATO_TILE),
@@ -662,7 +712,9 @@ export class Tela {
       this.tela.style.cursor = 'grabbing'
       return
     }
-    if (evento.button !== 0) return
+    // Tasto destro: cancelli al volo, senza cambiare strumento.
+    if (evento.button === 2) this.gommaTemporanea = true
+    if (evento.button !== 0 && evento.button !== 2) return
 
     // Sopra il righello: crei una guida nuova.
     const sopraRighello = p.y < MARGINE_RIGHELLO
@@ -715,7 +767,7 @@ export class Tela {
     this.sessione.iniziaModifica()
 
     if (this.strumento === 'riempi') {
-      const cambiati = riempiArea(this.sessione.scena, t.x, t.y, this.tileSelezionato)
+      const cambiati = riempiArea(this.sessione.scena, t.x, t.y, this.valorePennello())
       this.opzioni.onMessaggio(
         cambiati > 0 ? `Riempite ${cambiati} caselle.` : 'Area gia\u0300 piena.'
       )
@@ -724,7 +776,7 @@ export class Tela {
       return
     }
 
-    const valore = this.strumento === 'gomma' ? -1 : this.tileSelezionato
+    const valore = this.valorePennello()
     lineaTile(this.sessione.scena, t.x, t.y, t.x, t.y, valore)
     this.trascinamento = { tipo: 'pennello', ultimo: t }
     this.richiediDisegno()
@@ -759,7 +811,7 @@ export class Tela {
       const t = this.tileDaPunto(p)
       const ultimo = trascinamento.ultimo
       if (ultimo && ultimo.x === t.x && ultimo.y === t.y) return
-      const valore = this.strumento === 'gomma' ? -1 : this.tileSelezionato
+      const valore = this.valorePennello()
       if (ultimo) lineaTile(this.sessione.scena, ultimo.x, ultimo.y, t.x, t.y, valore)
       else lineaTile(this.sessione.scena, t.x, t.y, t.x, t.y, valore)
       trascinamento.ultimo = t
@@ -831,6 +883,7 @@ export class Tela {
   }
 
   private pointerUp(evento: PointerEvent): void {
+    this.gommaTemporanea = false
     const trascinamento = this.trascinamento
     this.trascinamento = null
     this.tela.style.cursor = this.spazioPremuto ? 'grab' : ''

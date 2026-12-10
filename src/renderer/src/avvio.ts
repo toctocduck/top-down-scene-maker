@@ -123,15 +123,32 @@ function mostraDialogo(
 const telaTileset = elemento<HTMLCanvasElement>('tileset')
 let scalaTileset = 3
 let ultimoTilesetMostrato: Tileset | null = null
-let ultimoTileScelto = -1
+let ultimaScelta = ''
+
+/** Quanti tile ha in tutto il tileset caricato. */
+function totaleTileDisponibili(): number {
+  const ts = sessione.tileset
+  if (!ts) return 0
+  return Math.floor(ts.larghezza / LATO_TILE) * Math.floor(ts.altezza / LATO_TILE)
+}
+
+/**
+ * Sceglie un tile nel pannello. Con `aggiungi` (Shift+clic) si somma agli
+ * altri: il pennello misto li alterna mentre disegni.
+ */
+function scegliTile(indice: number, aggiungi: boolean): void {
+  tela.scegliTile(indice, aggiungi)
+  disegnaPannelloTileset()
+}
 
 function disegnaPannelloTileset(): void {
   const ts: Tileset | null = sessione.tileset
   // Ridisegnare il pannello a ogni movimento del mouse sarebbe uno spreco:
   // si rifa' solo quando cambia il tileset o il tile scelto.
-  if (ts === ultimoTilesetMostrato && tela.tileSelezionato === ultimoTileScelto) return
+  const firmaScelta = tela.tileScelti.join(',')
+  if (ts === ultimoTilesetMostrato && firmaScelta === ultimaScelta) return
   ultimoTilesetMostrato = ts
-  ultimoTileScelto = tela.tileSelezionato
+  ultimaScelta = firmaScelta
   const ctx = telaTileset.getContext('2d')
   if (!ts || !ctx) return
 
@@ -157,17 +174,22 @@ function disegnaPannelloTileset(): void {
   ctx.clearRect(0, 0, telaTileset.width, telaTileset.height)
   ctx.drawImage(temporaneo, 0, 0, telaTileset.width, telaTileset.height)
 
-  // Evidenzia il tile scelto.
+  // Evidenzia i tile scelti: uno solo, o piu' d'uno per il pennello misto.
   const colonne = Math.floor(ts.larghezza / LATO_TILE)
-  const cx = (tela.tileSelezionato % colonne) * LATO_TILE * scalaTileset
-  const cy = Math.floor(tela.tileSelezionato / colonne) * LATO_TILE * scalaTileset
-  ctx.strokeStyle = '#ffd166'
-  ctx.lineWidth = 2
-  ctx.strokeRect(cx + 1, cy + 1, LATO_TILE * scalaTileset - 2, LATO_TILE * scalaTileset - 2)
+  const lato = LATO_TILE * scalaTileset
+  for (const indice of tela.tileScelti) {
+    const cx = (indice % colonne) * lato
+    const cy = Math.floor(indice / colonne) * lato
+    ctx.strokeStyle = indice === tela.tileSelezionato ? '#ffd166' : '#e0f8cf'
+    ctx.lineWidth = 2
+    ctx.strokeRect(cx + 1, cy + 1, lato - 2, lato - 2)
+  }
 
   const totale = colonne * Math.floor(ts.altezza / LATO_TILE)
   elemento('tileset-info').textContent =
-    `${sessione.nomeTileset}: ${totale} tile. Scelto il numero ${tela.tileSelezionato}.`
+    tela.tileScelti.length > 1
+      ? `${sessione.nomeTileset}: ${totale} tile. ${tela.tileScelti.length} scelti: il pennello li alterna.`
+      : `${sessione.nomeTileset}: ${totale} tile. Scelto il numero ${tela.tileSelezionato}.`
 }
 
 telaTileset.addEventListener('click', (evento) => {
@@ -181,8 +203,7 @@ telaTileset.addEventListener('click', (evento) => {
   const indice = y * colonne + x
   const totale = colonne * Math.floor(ts.altezza / LATO_TILE)
   if (indice >= totale) return
-  tela.tileSelezionato = indice
-  disegnaPannelloTileset()
+  scegliTile(indice, evento.shiftKey)
 })
 
 const inputFileTileset = elemento<HTMLInputElement>('file-tileset')
@@ -194,6 +215,7 @@ inputFileTileset.addEventListener('change', async () => {
   try {
     const dataUrl = await leggiFileComeDataUrl(file)
     await sessione.impostaTilesetDaPng(dataUrl, file.name.replace(/\.png$/i, ''))
+    tela.tileScelti = [0]
     tela.tileSelezionato = 0
     disegnaPannelloTileset()
     tela.richiediDisegno()
@@ -207,6 +229,19 @@ inputFileTileset.addEventListener('change', async () => {
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
+})
+
+// ------------------------------ Pennello misto ------------------------------
+
+const bottoneMisto = elemento('pennello-misto')
+bottoneMisto.addEventListener('click', () => {
+  tela.pennelloMisto = !tela.pennelloMisto
+  bottoneMisto.classList.toggle('attivo', tela.pennelloMisto)
+  messaggio(
+    tela.pennelloMisto
+      ? 'Pennello misto acceso: con piu\u0300 tile scelti ne alterna uno a caso.'
+      : 'Pennello misto spento: usi sempre il primo tile scelto.'
+  )
 })
 
 // ------------------------------ Kit base ------------------------------
@@ -225,6 +260,7 @@ selettoreKit.addEventListener('change', async () => {
   try {
     const tileset = tilesetDaCategoria(categoria)
     await sessione.impostaTilesetDaPng(dataUrlDaTileset(tileset), nomeTilesetKit(categoria))
+    tela.tileScelti = [0]
     tela.tileSelezionato = 0
     disegnaPannelloTileset()
     tela.richiediDisegno()
@@ -526,6 +562,23 @@ window.addEventListener('keydown', (evento) => {
   const ctrl = evento.ctrlKey || evento.metaKey
   const tasto = evento.key.toLowerCase()
 
+  // Tasti rapidi per i tile: 1-9 prendono i primi nove, [ e ] girano la lista.
+  const totale = totaleTileDisponibili()
+  if (!ctrl && /^[1-9]$/.test(tasto) && totale > 0) {
+    const indice = Number(tasto) - 1
+    if (indice < totale) {
+      evento.preventDefault()
+      scegliTile(indice, evento.shiftKey)
+      return
+    }
+  }
+  if (!ctrl && (tasto === '[' || tasto === ']') && totale > 0) {
+    evento.preventDefault()
+    const passo = tasto === ']' ? 1 : -1
+    scegliTile((tela.tileSelezionato + passo + totale) % totale, false)
+    return
+  }
+
   if (ctrl && (tasto === '1' || tasto === '2')) {
     evento.preventDefault()
     impostaModo(tasto === '1' ? 'scena' : 'asset')
@@ -705,6 +758,7 @@ function aggiornaInterfaccia(): void {
   elemento('ripeti').toggleAttribute('disabled', !sessione.cronologia.puoRipetere)
   elemento('magnete').classList.toggle('attivo', tela.magnete)
   elemento('griglia').classList.toggle('attivo', tela.griglia)
+  elemento('pennello-misto').classList.toggle('attivo', tela.pennelloMisto)
   elemento('zoom-valore').textContent = `${tela.percentualeZoom}%`
 
   if (document.activeElement !== inputColonne) inputColonne.value = String(sessione.scena.colonne)
@@ -874,6 +928,7 @@ elemento('asset-usa').addEventListener('click', async () => {
   }
   try {
     await sessione.impostaTilesetDaPng(await e.dataUrl(), 'Il mio asset')
+    tela.tileScelti = [0]
     tela.tileSelezionato = 0
     disegnaPannelloTileset()
     tela.richiediDisegno()
@@ -1478,6 +1533,7 @@ Object.assign(window as unknown as Record<string, unknown>, {
     creaEdificio,
     aggiornaElencoEdifici,
     impostaModo,
+    scegliTile,
     editorAsset: () => editorAsset(),
     modo: () => modo,
     collegaGbStudio,

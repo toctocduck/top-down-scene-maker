@@ -1,4 +1,4 @@
-# Scena GBC
+# Top-Down Scene Maker
 
 Un editor visuale per disegnare gli **sfondi a tile** dei giochi Game Boy Color
 fatti con [GB Studio](https://www.gbstudio.dev). GB Studio non ha un modo
@@ -38,7 +38,7 @@ Alla fine, nella cartella `dist/`, trovi due file:
 | File | A cosa serve |
 | --- | --- |
 | `scena-gbc_0.1.0_amd64.deb` | da installare con doppio clic (o `sudo apt install ./scena-gbc_0.1.0_amd64.deb`) |
-| `Scena GBC-0.1.0.AppImage` | funziona senza installare: rendi eseguibile il file e aprilo |
+| `Top-Down Scene Maker-0.1.0.AppImage` | funziona senza installare: rendi eseguibile il file e aprilo |
 
 ---
 
@@ -54,6 +54,16 @@ Alla fine, nella cartella `dist/`, trovi due file:
   (Ctrl+C) e incolla (Ctrl+V). Con Alt premuto prendi il tile che hai sotto il
   mouse, senza cambiare strumento.
 - **Righelli in tile** ai bordi dello schermo.
+
+### Disegnare in fretta (e senza fatica)
+
+- **Shift + clic** su piu' tile del pannello: il pennello **Misto** li alterna da solo,
+  cosi' l'erba non viene tutta identica. Il pulsante Misto accende e spegne l'effetto.
+- **Tasto destro**: cancelli al volo, senza cambiare strumento.
+- **Alt + clic** sulla scena: prendi il tile che hai sotto il mouse.
+- **Tasti 1-9**: scegli il primo tile (o lo sommi, con Shift). **`[`** e **`]`** girano la lista.
+- Rotellina per lo zoom, **Spazio + trascina** per spostare la vista, **Ctrl+Z / Ctrl+Y**
+  per annullare e ripetere senza limiti.
 
 ### Il kit base di tile (232 tile pronti, 16 categorie)
 
@@ -118,7 +128,7 @@ esporti in GB Studio come qualsiasi altro sfondo. L'esterno resta sempre salvato
 quindi si torna indietro con un clic.
 
 I file dell'edificio stanno nella cartella dati dell'app (`edifici/<nome>/`): sono
-progetti Scena GBC normali, uno per scena.
+progetti Top-Down Scene Maker normali, uno per scena.
 
 ### Disegnare gli asset (modalità Asset)
 
@@ -340,7 +350,7 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
   agganci, regole di GB Studio, annulla e ripeti, nomi dei file, licenze,
   lettura delle risposte di GitHub e del registro di GB Studio, e le regole del
   disegno a pixel (secchio, specchio, contorno, ridimensionamento, ritaglio).
-- **91 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
+- **97 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
   comanda come farebbe una persona — clic, trascinamenti, rotellina, tasti — poi
   controlla il risultato leggendo lo stato interno, i file scritti sul disco e i
   pixel dello schermo (per esempio che la linea di aggancio sia davvero magenta).
@@ -356,6 +366,9 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
 - Il kit base è provato caricando una categoria dal menu e controllando che i
   pixel siano solo i quattro colori ufficiali, che le categorie siano sedici e
   che i tile in tutto siano 232.
+- Il pennello misto, il tasto destro e i tasti rapidi sono provati come li userebbe
+  una persona: Shift + clic sui tile, tratto sul disegno, cancellazione col tasto destro,
+  tasto 1 e parentesi quadra.
 - Gli edifici pronti sono provati creando un edificio dal modulo (stile, piani,
   ascensore, tetto), controllando i file scritti sul disco, aprendo un piano e
   tornando alla facciata con un clic.
@@ -373,7 +386,7 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
 
 ## Note
 
-- I dati di lavoro stanno in `~/.config/Scena GBC/`.
+- I dati di lavoro stanno in `~/.config/Top-Down Scene Maker/`.
 - Le prove automatiche usano una cartella temporanea: non toccano i tuoi progetti.
 - `package.json` e `electron-builder.yml` contengono un nome e un indirizzo
   fittizi (`tommaso@example.com`, `https://scenagbc.example`): servono solo a
