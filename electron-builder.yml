@@ -11,6 +11,10 @@ files:
   - out/**/*
   - package.json
 
+appImage:
+  # Senza spazi nel nome: GitHub li trasforma in punti quando si allega il file.
+  artifactName: Top-Down-Scene-Maker-${version}-${arch}.${ext}
+
 linux:
   # Questi dati finiscono nel pacchetto .deb.
   maintainer: toctocduck <toctocduck@users.noreply.github.com>

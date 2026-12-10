@@ -26,7 +26,7 @@ I pacchetti pronti stanno nella pagina delle release:
 
 | File | Come si usa |
 | --- | --- |
-| `Top-Down Scene Maker-0.1.0.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
+| `Top-Down-Scene-Maker-0.1.0-x86_64.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
 | `scena-gbc_0.1.0_amd64.deb` | `sudo apt install ./scena-gbc_0.1.0_amd64.deb` |
 
 Il pacchetto `.deb` si chiama `scena-gbc` perché è il nome tecnico del progetto, quello
