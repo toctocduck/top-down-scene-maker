@@ -5,8 +5,8 @@
 // Uso:  node test/e2e.mjs
 // Non tocca i tuoi progetti: usa una cartella dati temporanea.
 
-import { spawn } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as attendi } from 'node:timers/promises'
@@ -221,6 +221,33 @@ class App {
     return p
   }
 
+  /** Il contenuto della finestra di avviso aperta, se c'e'. */
+  async dialogoAperto() {
+    return this.valuta(`
+      const v = document.querySelector('.velo.aperto .dialogo');
+      if (!v) return null;
+      return {
+        titolo: v.querySelector('h2')?.textContent ?? '',
+        righe: [...v.querySelectorAll('p')].map((p) => p.textContent),
+        bottoni: [...v.querySelectorAll('.azioni button')].map((b) => b.textContent.trim())
+      };
+    `)
+  }
+
+  /** Clic sul bottone della finestra di avviso che contiene questo testo. */
+  async clicDialogo(testo) {
+    const p = await this.valuta(`
+      const b = [...document.querySelectorAll('.velo.aperto .azioni button')]
+        .find((x) => x.textContent.trim().toLowerCase().includes(${JSON.stringify(testo.toLowerCase())}));
+      if (!b) return null;
+      const r = b.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    `)
+    if (!p) throw new Error(`Bottone di avviso non trovato: ${testo}`)
+    await this.clic(p.x, p.y)
+    await attendi(250)
+  }
+
   async screenshot(nome) {
     const { data } = await this.invia('Page.captureScreenshot', { format: 'png' })
     const percorso = join(CARTELLA_PROVE, `${nome}.png`)
@@ -251,7 +278,33 @@ function verifica(nome, condizione, dettaglio = '') {
   console.log(`${segno} ${nome}${dettaglio ? `  (${dettaglio})` : ''}`)
 }
 
+// Un finto progetto GB Studio, con la struttura vera verificata sul codice
+// sorgente di GB Studio 4: .gbsproj nella radice e assets/backgrounds/ accanto.
+const CARTELLA_GB = '/tmp/scena-gbc-progetto-prova'
+function preparaProgettoGbStudio() {
+  rmSync(CARTELLA_GB, { recursive: true, force: true })
+  mkdirSync(join(CARTELLA_GB, 'assets', 'backgrounds'), { recursive: true })
+  writeFileSync(
+    join(CARTELLA_GB, 'Prova.gbsproj'),
+    JSON.stringify(
+      {
+        _resourceType: 'project',
+        name: 'Gioco di prova',
+        author: 'Prove automatiche',
+        notes: '',
+        _version: '4.2.0',
+        _release: '10'
+      },
+      null,
+      2
+    )
+  )
+  // Uno sfondo gia' esistente, per provare il caso "esiste gia'".
+  writeFileSync(join(CARTELLA_GB, 'assets', 'backgrounds', 'prato.png'), Buffer.from('finto'))
+}
+
 async function main() {
+  preparaProgettoGbStudio()
   console.log('Avvio dell\u2019app…')
   const app = await App.avvia()
 
@@ -616,6 +669,136 @@ async function main() {
     verifica('I controlli GB Studio lo accettano', preparato.valido === true, JSON.stringify(preparato))
 
     await app.screenshot('fase1-02-dopo-disegno')
+
+    // ---------- 14. Collegamento a un progetto GB Studio ----------
+    await app.valuta(`await window.__scenaGbc.collegaGbStudio(${JSON.stringify(join(CARTELLA_GB, 'Prova.gbsproj'))}); return 1`)
+    await attendi(400)
+    const statoGb = await app.valuta(`
+      const p = window.__scenaGbc.progettoGb();
+      return p ? { nome: p.nome, tipo: p.tipo, versione: p.versione, cartella: p.cartella,
+                   esistenti: p.sfondiEsistenti, sembraProgetto: p.sembraProgetto } : null;
+    `)
+    verifica(
+      'Il progetto GB Studio viene letto (nome, versione, sfondi presenti)',
+      statoGb &&
+        statoGb.nome === 'Gioco di prova' &&
+        statoGb.tipo === 'moderno' &&
+        statoGb.esistenti.includes('prato'),
+      JSON.stringify(statoGb)
+    )
+    verifica('La cartella e\u0300 riconosciuta come progetto GB Studio', statoGb?.sembraProgetto === true)
+
+    // ---------- 15. Esportazione dentro assets/backgrounds ----------
+    // Mettiamo un attore nella scena: cosi' il JSON deve contenerlo davvero.
+    await app.clicSu('#adatta')
+    const areaE = await app.posizione('#tela')
+    const vistaE = await app.valuta(
+      'const t = window.__scenaGbc.tela; return { x: t.vista.x, y: t.vista.y, zoom: t.vista.zoom };'
+    )
+    const baseE = { x: areaE.x - areaE.w / 2, y: areaE.y - areaE.h / 2 }
+    await app.clicSu('[data-strumento="oggetti"]')
+    await app.clic(baseE.x + vistaE.x + 56 * vistaE.zoom, baseE.y + vistaE.y + 48 * vistaE.zoom)
+    const oggettoMesso = await app.valuta(`
+      const o = window.__scenaGbc.sessione.oggetti[0];
+      return o ? { x: o.x, y: o.y, w: o.w, h: o.h } : null;
+    `)
+    verifica('Prima di esportare c\u2019e\u0300 un attore nella scena', oggettoMesso !== null)
+
+    await app.valuta(`
+      document.getElementById('gb-nome').value = 'Selva Nera';
+      return 1;
+    `)
+    await app.valuta('void window.__scenaGbc.esportaInGbStudio(); return 1;')
+    await attendi(1500)
+    const avvisoExport = await app.dialogoAperto()
+    verifica(
+      'A esportazione finita appare il riepilogo con le istruzioni',
+      avvisoExport && avvisoExport.titolo === 'Sfondo esportato',
+      JSON.stringify(avvisoExport?.titolo)
+    )
+    verifica(
+      'Le istruzioni dicono di riaprire GB Studio',
+      (avvisoExport?.righe.join(' ') ?? '').includes('riapri il progetto')
+    )
+    if (avvisoExport) await app.clicDialogo('chiudi')
+    await app.screenshot('fase3-01-esportato')
+
+    const percorsoPng = join(CARTELLA_GB, 'assets', 'backgrounds', 'selva-nera.png')
+    const percorsoOggetti = join(CARTELLA_GB, 'assets', 'backgrounds', 'selva-nera.scena-gbc.json')
+    verifica(
+      'Il PNG e\u0300 stato scritto in assets/backgrounds',
+      existsSync(percorsoPng),
+      percorsoPng
+    )
+    verifica(
+      'Il JSON con gli oggetti e\u0300 accanto al PNG',
+      existsSync(percorsoOggetti),
+      percorsoOggetti
+    )
+
+    if (existsSync(percorsoPng)) {
+      const misura = execFileSync('identify', ['-format', '%wx%h', percorsoPng]).toString().trim()
+      const colori = Number(
+        execFileSync('identify', ['-format', '%k', percorsoPng]).toString().trim()
+      )
+      verifica('Il PNG ha la misura giusta', misura === '192x160', misura)
+      verifica('Il PNG usa al massimo i 4 colori Game Boy', colori <= 4, `${colori} colori`)
+    }
+
+    if (existsSync(percorsoOggetti)) {
+      const dati = JSON.parse(readFileSync(percorsoOggetti, 'utf8'))
+      verifica(
+        'Il JSON dichiara il formato e la scena',
+        dati.formato === 'scena-gbc-oggetti' && dati.scena.colonne === 24,
+        `${dati.formato} ${dati.scena?.colonne}x${dati.scena?.righe}`
+      )
+      verifica(
+        'Il JSON contiene l\u2019attore con le coordinate in tile',
+        Array.isArray(dati.oggetti) &&
+          dati.oggetti.length === 1 &&
+          dati.oggetti[0].tipo === 'attore' &&
+          dati.oggetti[0].larghezza === 2 &&
+          dati.oggetti[0].x === Math.round(oggettoMesso.x / 8),
+        JSON.stringify(dati.oggetti)
+      )
+    }
+
+    // ---------- 16. Un secondo export non sovrascrive senza permesso ----------
+    await app.valuta('void window.__scenaGbc.esportaInGbStudio(); return 1;')
+    await attendi(1200)
+    const avvisoDoppio = await app.dialogoAperto()
+    verifica(
+      'Se lo sfondo esiste gia\u0300 l\u2019app chiede prima di sostituirlo',
+      avvisoDoppio && avvisoDoppio.titolo === 'Sfondo gia\u0300 esistente',
+      JSON.stringify(avvisoDoppio?.titolo)
+    )
+    if (avvisoDoppio) await app.clicDialogo('lascia')
+    const ancoraUguale = existsSync(percorsoPng)
+    verifica('Scegliendo "Lascia com\u2019e\u0300" il file resta', ancoraUguale)
+
+    // ---------- 17. I controlli bloccano una scena non valida ----------
+    await app.valuta(`
+      const c = document.getElementById('colonne');
+      c.value = '10'; c.dispatchEvent(new Event('change'));
+      const r = document.getElementById('righe');
+      r.value = '10'; r.dispatchEvent(new Event('change'));
+      return 1;
+    `)
+    await attendi(300)
+    await app.valuta('void window.__scenaGbc.esportaInGbStudio(); return 1;')
+    await attendi(900)
+    const avvisoErrore = await app.dialogoAperto()
+    verifica(
+      'Una scena troppo piccola non viene esportata',
+      avvisoErrore && avvisoErrore.titolo === 'Non posso ancora esportare',
+      JSON.stringify(avvisoErrore?.titolo)
+    )
+    verifica(
+      'Il motivo e\u0300 spiegato in italiano semplice',
+      (avvisoErrore?.righe.join(' ') ?? '').includes('troppo piccola')
+    )
+    if (avvisoErrore) await app.clicDialogo('capito')
+
     verifica('Nessun errore JavaScript durante le prove', app.errori.length === 0, app.errori[0] ?? '')
   } finally {
     await app.chiudi()

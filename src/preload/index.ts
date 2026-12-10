@@ -20,6 +20,11 @@ const api: ApiScena = {
     esporta: (dati: Uint8Array, nomeSuggerito: string) =>
       ipcRenderer.invoke('png:esporta', dati, nomeSuggerito)
   },
+  gbstudio: {
+    apri: (percorso?: string) => ipcRenderer.invoke('gbstudio:apri', percorso),
+    esportaSfondo: (richiesta) => ipcRenderer.invoke('gbstudio:esportaSfondo', richiesta),
+    mostraFile: (percorso: string) => ipcRenderer.invoke('gbstudio:mostraFile', percorso)
+  },
   sistema: {
     apriCollegamento: (url: string) => ipcRenderer.invoke('sistema:apriCollegamento', url),
     piattaforma: process.platform

@@ -17,6 +17,12 @@ import {
   svuotaBlocco,
   type Tileset
 } from '../src/shared/doc'
+import {
+  istruzioniDopoEsportazione,
+  leggiMetadatiProgetto,
+  nomeSfondoValido,
+  normalizzaNomeSfondo
+} from '../src/shared/gbstudio'
 import { Cronologia, fotografia } from '../src/shared/history'
 import { RGB_GB, indiceColorePiuVicino, quantizzaPixels } from '../src/shared/palette'
 import { calcolaAggancio } from '../src/shared/snap'
@@ -403,5 +409,85 @@ describe('cronologia', () => {
       cronologia.conferma(stato(i + 1))
     }
     expect(cronologia.passi).toBe(500)
+  })
+})
+
+// ------------------------------ GB Studio ------------------------------
+
+describe('nomi per gli sfondi di GB Studio', () => {
+  it('mette tutto in minuscolo e sostituisce gli spazi', () => {
+    expect(normalizzaNomeSfondo('Foresta Oscura')).toBe('foresta-oscura')
+  })
+
+  it('toglie accenti e caratteri strani', () => {
+    expect(normalizzaNomeSfondo('Citta\u0300 Perduta!')).toBe('citta-perduta')
+    expect(normalizzaNomeSfondo('  ...ciao??  ')).toBe('ciao')
+  })
+
+  it('non lascia trattini in eccesso o ai bordi', () => {
+    expect(normalizzaNomeSfondo('-a---b-')).toBe('a-b')
+  })
+
+  it('accetta solo lettere, numeri, trattino e trattino basso', () => {
+    expect(normalizzaNomeSfondo('livello_1-bis')).toBe('livello_1-bis')
+    expect(normalizzaNomeSfondo('nome con / e \\ dentro')).toBe('nome-con-e-dentro')
+  })
+
+  it('limita la lunghezza', () => {
+    expect(normalizzaNomeSfondo('a'.repeat(100)).length).toBe(40)
+  })
+
+  it('riconosce un nome vuoto come non valido', () => {
+    expect(normalizzaNomeSfondo('')).toBe('')
+    expect(normalizzaNomeSfondo('!!!')).toBe('')
+    expect(nomeSfondoValido('!!!')).toBe(false)
+    expect(nomeSfondoValido('prato')).toBe(true)
+  })
+})
+
+describe('lettura del file .gbsproj', () => {
+  it('riconosce un progetto GB Studio 4', () => {
+    const testo = JSON.stringify({
+      _resourceType: 'project',
+      name: 'Il mio gioco',
+      author: 'Io',
+      _version: '4.2.0',
+      _release: '10'
+    })
+    expect(leggiMetadatiProgetto(testo, 'cartella')).toEqual({
+      nome: 'Il mio gioco',
+      tipo: 'moderno',
+      versione: '4.2.0'
+    })
+  })
+
+  it('riconosce un progetto vecchio (senza _resourceType)', () => {
+    const testo = JSON.stringify({ name: 'Vecchio', version: '3.2.0' })
+    expect(leggiMetadatiProgetto(testo, 'cartella')).toEqual({
+      nome: 'Vecchio',
+      tipo: 'classico',
+      versione: 'sconosciuta'
+    })
+  })
+
+  it('non si rompe se il file e\u0300 rovinato', () => {
+    expect(leggiMetadatiProgetto('non sono json', 'prova')).toEqual({
+      nome: 'prova',
+      tipo: 'classico',
+      versione: 'sconosciuta'
+    })
+  })
+})
+
+describe('istruzioni dopo l\u2019esportazione', () => {
+  it('dice il percorso e ricorda di riaprire GB Studio', () => {
+    const righe = istruzioniDopoEsportazione(
+      '/progetto/assets/backgrounds/prato.png',
+      '/progetto/assets/backgrounds/prato.scena-gbc.json',
+      'moderno'
+    )
+    expect(righe.join(' ')).toContain('prato.png')
+    expect(righe.join(' ')).toContain('prato.scena-gbc.json')
+    expect(righe.join(' ')).toContain('riapri il progetto')
   })
 })

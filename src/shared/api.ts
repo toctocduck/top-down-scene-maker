@@ -12,6 +12,38 @@ export interface ApiMenu {
   ascolta(callback: (azione: string) => void): () => void
 }
 
+/** Un progetto GB Studio trovato sul disco. */
+export interface ProgettoGbStudio {
+  /** Percorso del file .gbsproj. */
+  percorso: string
+  /** La cartella che contiene assets/ e il .gbsproj. */
+  cartella: string
+  nome: string
+  tipo: 'moderno' | 'classico'
+  versione: string
+  /** Nomi degli sfondi gia' presenti (senza .png). */
+  sfondiEsistenti: string[]
+  /** Vero se la cartella contiene davvero assets/. */
+  sembraProgetto: boolean
+}
+
+export interface RichiestaEsportaSfondo {
+  cartella: string
+  nome: string
+  png: Uint8Array
+  /** Il contenuto del file JSON con le posizioni degli oggetti. */
+  oggetti: string
+  sovrascrivi: boolean
+}
+
+export interface EsitoEsportaSfondo {
+  /** Vero se il file esiste gia' e serve un ok esplicito. */
+  serveConferma: boolean
+  percorsoPng: string
+  percorsoOggetti: string
+  nomeUsato: string
+}
+
 export interface ApiScena {
   /** Salvataggio automatico, senza che l'utente scelga niente. */
   autosalva: {
@@ -26,6 +58,16 @@ export interface ApiScena {
   png: {
     /** Chiede dove salvare e scrive il PNG. Restituisce il percorso o null. */
     esporta(dati: Uint8Array, nomeSuggerito: string): Promise<string | null>
+  }
+  gbstudio: {
+    /**
+     * Apre un progetto GB Studio. Senza `percorso` mostra la finestra di scelta;
+     * con `percorso` apre direttamente quel file (utile per riaprire l'ultimo).
+     */
+    apri(percorso?: string): Promise<ProgettoGbStudio | null>
+    esportaSfondo(richiesta: RichiestaEsportaSfondo): Promise<EsitoEsportaSfondo>
+    /** Mostra il file nella cartella del sistema. */
+    mostraFile(percorso: string): Promise<void>
   }
   sistema: {
     apriCollegamento(url: string): Promise<void>

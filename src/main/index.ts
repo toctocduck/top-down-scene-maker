@@ -3,7 +3,13 @@
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
 import { promises as fs } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
+import { leggiMetadatiProgetto, normalizzaNomeSfondo } from '../shared/gbstudio'
+import type {
+  EsitoEsportaSfondo,
+  ProgettoGbStudio,
+  RichiestaEsportaSfondo
+} from '../shared/api'
 
 const NOME_APP = 'Scena GBC'
 
@@ -196,6 +202,122 @@ ipcMain.handle('sistema:apriCollegamento', async (_evento, url: string) => {
   // Solo indirizzi web: nessun comando di sistema puo' essere lanciato da qui.
   if (!/^https?:\/\//i.test(url)) return
   await shell.openExternal(url)
+})
+
+// ------------------------------ GB Studio ------------------------------
+
+/** Vero se il percorso esiste (file o cartella). */
+async function esiste(percorso: string): Promise<boolean> {
+  try {
+    await fs.access(percorso)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Nomi degli sfondi gia' presenti in <progetto>/assets/backgrounds. */
+async function sfondiPresenti(cartellaProgetto: string): Promise<string[]> {
+  const cartella = join(cartellaProgetto, 'assets', 'backgrounds')
+  try {
+    const voci = await fs.readdir(cartella)
+    return voci
+      .filter((v) => v.toLowerCase().endsWith('.png'))
+      .map((v) => v.replace(/\.png$/i, ''))
+      .sort((a, b) => a.localeCompare(b))
+  } catch {
+    return []
+  }
+}
+
+/** Raccoglie le informazioni di un progetto GB Studio a partire dal .gbsproj. */
+async function analizzaProgetto(percorso: string): Promise<ProgettoGbStudio> {
+  const cartella = dirname(percorso)
+  let testo = ''
+  try {
+    testo = await fs.readFile(percorso, 'utf8')
+  } catch {
+    throw new Error('Non riesco a leggere il file scelto.')
+  }
+  const metadati = leggiMetadatiProgetto(testo, basename(cartella))
+  return {
+    percorso,
+    cartella,
+    nome: metadati.nome,
+    tipo: metadati.tipo,
+    versione: metadati.versione,
+    sfondiEsistenti: await sfondiPresenti(cartella),
+    sembraProgetto: await esiste(join(cartella, 'assets'))
+  }
+}
+
+ipcMain.handle('gbstudio:apri', async (_evento, percorsoScelto?: string) => {
+  let percorso = percorsoScelto ?? null
+  if (!percorso) {
+    const risultato = await dialogoApri({
+      title: 'Scegli il progetto GB Studio',
+      message: 'Seleziona il file .gbsproj che sta dentro la cartella del progetto',
+      properties: ['openFile'],
+      filters: [{ name: 'Progetto GB Studio', extensions: ['gbsproj'] }]
+    })
+    if (risultato.canceled || risultato.filePaths.length === 0) return null
+    percorso = risultato.filePaths[0]
+  }
+  if (!percorso.toLowerCase().endsWith('.gbsproj')) {
+    throw new Error('Il file scelto non e\u0300 un progetto GB Studio: deve finire con .gbsproj.')
+  }
+  if (!(await esiste(percorso))) {
+    throw new Error('Il progetto non esiste piu\u0300 in quel percorso.')
+  }
+  return analizzaProgetto(percorso)
+})
+
+ipcMain.handle(
+  'gbstudio:esportaSfondo',
+  async (_evento, richiesta: RichiestaEsportaSfondo): Promise<EsitoEsportaSfondo> => {
+    const nome = normalizzaNomeSfondo(richiesta.nome)
+    if (!nome) {
+      throw new Error('Il nome dello sfondo non e\u0300 utilizzabile: scrivi almeno una lettera.')
+    }
+
+    // Controllo di sicurezza: si scrive solo dentro una vera cartella di
+    // progetto GB Studio, cioe' dove c'e' almeno un file .gbsproj.
+    const cartellaProgetto = richiesta.cartella
+    const voci = await fs.readdir(cartellaProgetto)
+    const haProgetto = voci.some((v) => v.toLowerCase().endsWith('.gbsproj'))
+    if (!haProgetto) {
+      throw new Error(
+        'In questa cartella non c\u2019e\u0300 nessun file .gbsproj: per sicurezza non ci scrivo.'
+      )
+    }
+
+    const cartellaSfondi = join(cartellaProgetto, 'assets', 'backgrounds')
+    await fs.mkdir(cartellaSfondi, { recursive: true })
+
+    const percorsoPng = join(cartellaSfondi, `${nome}.png`)
+    const percorsoOggetti = join(cartellaSfondi, `${nome}.scena-gbc.json`)
+
+    if ((await esiste(percorsoPng)) && !richiesta.sovrascrivi) {
+      return { serveConferma: true, percorsoPng, percorsoOggetti, nomeUsato: nome }
+    }
+
+    // Scrittura sicura: prima un file temporaneo, poi lo si rinomina.
+    // Se qualcosa va storto a meta', lo sfondo vecchio resta intatto.
+    const temporaneo = `${percorsoPng}.tmp`
+    await fs.writeFile(temporaneo, Buffer.from(richiesta.png))
+    await fs.rename(temporaneo, percorsoPng)
+
+    if (richiesta.oggetti) {
+      await fs.writeFile(percorsoOggetti, richiesta.oggetti, 'utf8')
+    }
+
+    return { serveConferma: false, percorsoPng, percorsoOggetti, nomeUsato: nome }
+  }
+)
+
+ipcMain.handle('gbstudio:mostraFile', async (_evento, percorso: string) => {
+  if (typeof percorso !== 'string' || percorso.length === 0) return
+  shell.showItemInFolder(percorso)
 })
 
 // -------------------------------- Avvio --------------------------------

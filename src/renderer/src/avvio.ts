@@ -5,9 +5,12 @@ import {
   LATO_TILE,
   componiPixels,
   contaTileUnici,
+  esportaOggetti,
   type TipoOggetto,
   type Tileset
 } from '../../shared/doc'
+import type { ProgettoGbStudio } from '../../shared/api'
+import { istruzioniDopoEsportazione, normalizzaNomeSfondo } from '../../shared/gbstudio'
 import { COLORI_GB } from '../../shared/palette'
 import { validaSfondo } from '../../shared/validate'
 import { leggiFileComeDataUrl, pngDaPixels } from './immagini'
@@ -634,6 +637,7 @@ function aggiornaInterfaccia(): void {
   aggiornaSezioneOggetti()
   aggiornaElencoOggetti()
   aggiornaGuide()
+  aggiornaSezioneGb()
   disegnaPannelloTileset()
 }
 
@@ -715,6 +719,202 @@ function aggiornaGuide(): void {
   elemento<HTMLButtonElement>('cancella-guide').disabled = quante === 0
 }
 
+// ------------------------------ GB Studio ------------------------------
+
+let progettoGb: ProgettoGbStudio | null = null
+
+const inputNomeSfondo = elemento<HTMLInputElement>('gb-nome')
+
+/** Mostra o nasconde il riquadro GB Studio secondo lo stato. */
+function aggiornaSezioneGb(): void {
+  const collegato = progettoGb !== null
+  elemento('gb-collegato').hidden = !collegato
+  elemento('gb-istruzioni').hidden = collegato
+  if (!progettoGb) return
+
+  elemento('gb-info').textContent =
+    `${progettoGb.nome} — GB Studio ${progettoGb.versione}. ` +
+    `Cartella: ${progettoGb.cartella}`
+
+  const elenco = elemento<HTMLDataListElement>('gb-elenco-sfondi')
+  elenco.textContent = ''
+  for (const nome of progettoGb.sfondiEsistenti) {
+    const voce = document.createElement('option')
+    voce.value = nome
+    elenco.appendChild(voce)
+  }
+}
+
+/**
+ * Collega un progetto GB Studio. Se riceve un percorso non apre la finestra
+ * di scelta: serve a riaprire da solo l'ultimo progetto usato.
+ */
+async function collegaGbStudio(percorso?: string): Promise<void> {
+  try {
+    const progetto = await window.scena.gbstudio.apri(percorso)
+    if (!progetto) return
+    progettoGb = progetto
+
+    if (!progetto.sembraProgetto) {
+      await mostraDialogo('Cartella non riconosciuta', [
+        `In "${progetto.cartella}" non c'e\u0300 la cartella assets/.`,
+        'Se il progetto e\u0300 appena nato, aprilo almeno una volta con GB Studio e riprova.',
+        'Puoi comunque esportare il PNG con il pulsante "Esporta PNG".'
+      ])
+    }
+
+    if (!inputNomeSfondo.value) {
+      inputNomeSfondo.value = sessione.gbStudio.nomeSfondo ?? 'scena'
+    }
+    sessione.gbStudio = {
+      percorsoProgetto: progetto.percorso,
+      nomeSfondo: inputNomeSfondo.value
+    }
+    await sessione.salvaSubito()
+    aggiornaSezioneGb()
+    aggiornaInterfaccia()
+    messaggio(`Progetto GB Studio collegato: ${progetto.nome}`)
+  } catch (errore) {
+    await mostraDialogo('Progetto non collegato', [
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+}
+
+function scollegaGbStudio(): void {
+  progettoGb = null
+  sessione.gbStudio = { percorsoProgetto: null, nomeSfondo: null }
+  aggiornaSezioneGb()
+  aggiornaInterfaccia()
+  messaggio('Progetto GB Studio scollegato.')
+  void sessione.salvaSubito()
+}
+
+elemento('gb-collega').addEventListener('click', () => void collegaGbStudio())
+elemento('gb-scollega').addEventListener('click', () => scollegaGbStudio())
+elemento('gb-esporta').addEventListener('click', () => void esportaInGbStudio())
+
+/** Il file JSON con le posizioni degli oggetti, in coordinate tile. */
+function costruisciJsonOggetti(nomeSfondo: string): string {
+  const scena = sessione.scena
+  return JSON.stringify(
+    {
+      formato: 'scena-gbc-oggetti',
+      versione: 1,
+      sfondo: {
+        nome: nomeSfondo,
+        colonne: scena.colonne,
+        righe: scena.righe,
+        larghezzaPx: scena.colonne * LATO_TILE,
+        altezzaPx: scena.righe * LATO_TILE
+      },
+      ...esportaOggetti(scena, sessione.oggetti)
+    },
+    null,
+    2
+  )
+}
+
+async function esportaInGbStudio(): Promise<void> {
+  if (!progettoGb) {
+    await mostraDialogo('Prima collega il progetto', [
+      'Apri il riquadro GB Studio qui a destra e scegli il file .gbsproj del tuo gioco.',
+      'In alternativa puoi usare "Esporta PNG" e copiare il file a mano.'
+    ])
+    return
+  }
+
+  const nome = normalizzaNomeSfondo(inputNomeSfondo.value)
+  if (!nome) {
+    await mostraDialogo('Nome mancante', [
+      'Scrivi un nome per lo sfondo, per esempio "foresta" o "citta-1".',
+      'Servono solo lettere, numeri e trattini.'
+    ])
+    return
+  }
+  inputNomeSfondo.value = nome
+
+  const preparato = await preparaPng()
+
+  if (!preparato.esito.valido) {
+    await mostraDialogo('Non posso ancora esportare', [
+      `La scena misura ${preparato.larghezza} x ${preparato.altezza} pixel, ` +
+        `e GB Studio non la accetterebbe per questi motivi:`,
+      ...preparato.esito.errori,
+      'Sistemato il problema, premi di nuovo "Esporta nello sfondo".'
+    ])
+    return
+  }
+
+  if (preparato.esito.avvisi.length > 0) {
+    const scelta = await mostraDialogo(
+      'Attenzione, ma si puo\u0300 fare',
+      preparato.esito.avvisi,
+      [
+        { etichetta: 'Annulla', valore: 'annulla' },
+        { etichetta: 'Esporta lo stesso', valore: 'ok', primario: true }
+      ]
+    )
+    if (scelta !== 'ok') return
+  }
+
+  const oggetti = costruisciJsonOggetti(nome)
+
+  try {
+    let esito = await window.scena.gbstudio.esportaSfondo({
+      cartella: progettoGb.cartella,
+      nome,
+      png: preparato.byte,
+      oggetti,
+      sovrascrivi: false
+    })
+
+    if (esito.serveConferma) {
+      const scelta = await mostraDialogo(
+        'Sfondo gia\u0300 esistente',
+        [`Nel progetto c'e\u0300 gia\u0300 uno sfondo chiamato "${nome}".`, 'Vuoi sostituirlo?'],
+        [
+          { etichetta: 'Lascia com\u2019e\u0300', valore: 'annulla' },
+          { etichetta: 'Sostituisci', valore: 'ok', primario: true }
+        ]
+      )
+      if (scelta !== 'ok') return
+      esito = await window.scena.gbstudio.esportaSfondo({
+        cartella: progettoGb.cartella,
+        nome,
+        png: preparato.byte,
+        oggetti,
+        sovrascrivi: true
+      })
+    }
+
+    sessione.gbStudio = { percorsoProgetto: progettoGb.percorso, nomeSfondo: esito.nomeUsato }
+    await sessione.salvaSubito()
+
+    // Il progetto ora ha uno sfondo in piu': rileggo la cartella.
+    const aggiornato = await window.scena.gbstudio.apri(progettoGb.percorso)
+    if (aggiornato) progettoGb = aggiornato
+    aggiornaSezioneGb()
+
+    messaggio(`Sfondo "${esito.nomeUsato}" esportato nel progetto GB Studio.`)
+    const scelta = await mostraDialogo(
+      'Sfondo esportato',
+      istruzioniDopoEsportazione(esito.percorsoPng, esito.percorsoOggetti, progettoGb.tipo),
+      [
+        { etichetta: 'Chiudi', valore: 'chiudi' },
+        { etichetta: 'Mostra la cartella', valore: 'cartella', primario: true }
+      ]
+    )
+    if (scelta === 'cartella') {
+      await window.scena.gbstudio.mostraFile(esito.percorsoPng)
+    }
+  } catch (errore) {
+    await mostraDialogo('Esportazione non riuscita', [
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+}
+
 // ------------------------------ Avvio ------------------------------
 
 function scenaDiBenvenuto(): void {
@@ -773,6 +973,12 @@ async function avvio(): Promise<void> {
     )
   }
 
+  // Se il progetto era gia' collegato a GB Studio, lo riapro in silenzio.
+  if (sessione.gbStudio.percorsoProgetto) {
+    inputNomeSfondo.value = sessione.gbStudio.nomeSfondo ?? ''
+    await collegaGbStudio(sessione.gbStudio.percorsoProgetto)
+  }
+
   // Da qui in poi il mouse e' attivo: il lavoro e' stato recuperato.
   tela.bloccata = false
   tela.richiediDisegno()
@@ -799,6 +1005,9 @@ Object.assign(window as unknown as Record<string, unknown>, {
     tela,
     messaggio,
     ultimoMessaggio: () => messaggioCorrente,
-    preparaPng
+    preparaPng,
+    collegaGbStudio,
+    esportaInGbStudio,
+    progettoGb: () => progettoGb
   }
 })

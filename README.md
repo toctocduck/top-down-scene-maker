@@ -82,6 +82,47 @@ Alla fine, nella cartella `dist/`, trovi due file:
   circa mezzo secondo dopo.
 - **Apri / Salva**: per tenere più progetti separati.
 
+### Esportare in GB Studio
+
+1. Nel riquadro **GB Studio** a destra premi **Collega progetto GB Studio**.
+2. Scegli il file `.gbsproj` che sta dentro la cartella del tuo gioco.
+   Da quel momento l'app ricorda il collegamento anche dopo essere stata chiusa.
+3. Scrivi il nome dello sfondo (solo lettere, numeri e trattini) e premi
+   **Esporta nello sfondo**.
+
+L'app controlla prima le regole di GB Studio e, se qualcosa non va, spiega in
+italiano cosa correggere: dimensioni multiple di 8, minimo 160×144 pixel, nessun
+lato oltre 2040 pixel, superficie fino a 1.048.320 pixel, solo i quattro colori
+ufficiali. Se lo sfondo esiste già, chiede prima di sostituirlo.
+
+Il risultato finisce qui:
+
+```
+<cartella del gioco>/
+├── <nome>.gbsproj                  (il file che hai scelto)
+└── assets/backgrounds/
+    ├── <nome>.png                  lo sfondo, pronto per GB Studio
+    └── <nome>.scena-gbc.json       dove sono attori, trigger e uscite
+```
+
+**Poi riapri il progetto in GB Studio**: gli sfondi non sono elencati dentro il
+`.gbsproj`, GB Studio guarda la cartella `assets/backgrounds/`. Se GB Studio era
+già aperto, chiudilo e riapri il progetto, altrimenti non si accorge del file
+nuovo.
+
+Il file `.scena-gbc.json` non dà fastidio a GB Studio (legge solo i `.png`) e
+contiene le posizioni degli oggetti in coordinate tile, così puoi ricontrollarle
+o usarle in uno script:
+
+```json
+{
+  "formato": "scena-gbc-oggetti",
+  "oggetti": [
+    { "nome": "Attore 1", "tipo": "attore", "x": 7, "y": 6, "larghezza": 2, "altezza": 2 }
+  ]
+}
+```
+
 ### I quattro colori Game Boy
 
 Uno sfondo per Game Boy Color può usare **solo** questi colori:
@@ -160,6 +201,19 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
 ```
 
 ---
+
+## Come è stato verificato
+
+- **43 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
+  agganci, regole di GB Studio, annulla e ripeti, nomi dei file.
+- **52 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
+  comanda come farebbe una persona — clic, trascinamenti, rotellina, tasti — poi
+  controlla il risultato leggendo lo stato interno, i file scritti sul disco e i
+  pixel dello schermo (per esempio che la linea di aggancio sia davvero magenta).
+- L'esportazione è provata su un progetto GB Studio finto con la struttura vera:
+  il PNG finisce in `assets/backgrounds/`, ha la misura giusta e non più di
+  quattro colori (verificato con ImageMagick), e il JSON contiene l'attore nelle
+  coordinate attese.
 
 ## Requisiti
 

@@ -100,6 +100,33 @@
           </section>
 
           <section>
+            <h2 class="sezione-titolo">GB Studio</h2>
+            <p id="gb-istruzioni" class="nota">
+              Collega la cartella di un progetto GB Studio: lo sfondo finirà al posto giusto,
+              senza copiare file a mano.
+            </p>
+            <div class="riga" style="margin-top: 8px">
+              <button id="gb-collega" style="width: 100%">Collega progetto GB Studio</button>
+            </div>
+            <div id="gb-collegato" hidden>
+              <p id="gb-info" class="nota" style="margin-top: 10px"></p>
+              <div class="riga">
+                <span class="etichetta">Sfondo</span>
+                <input id="gb-nome" type="text" style="flex: 1" list="gb-elenco-sfondi" />
+              </div>
+              <datalist id="gb-elenco-sfondi"></datalist>
+              <div class="riga" style="margin-top: 8px">
+                <button id="gb-esporta" class="primario" style="width: 100%">
+                  Esporta nello sfondo
+                </button>
+              </div>
+              <div class="riga">
+                <button id="gb-scollega" style="width: 100%">Scollega</button>
+              </div>
+            </div>
+          </section>
+
+          <section>
             <h2 class="sezione-titolo">Guide</h2>
             <p id="conteggio-guide" class="nota">Nessuna guida.</p>
             <div class="riga" style="margin-top: 8px">
