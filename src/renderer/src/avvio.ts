@@ -1,0 +1,656 @@
+// L'avvio: collega i pulsanti dell'interfaccia alla tela e alla sessione.
+// Questo file e' il "cablaggio": qui non ci sono ne' disegni ne' calcoli.
+
+import { LATO_TILE, componiPixels, contaTileUnici, type Tileset } from '../../shared/doc'
+import { COLORI_GB } from '../../shared/palette'
+import { validaSfondo } from '../../shared/validate'
+import { leggiFileComeDataUrl, pngDaPixels } from './immagini'
+import { Sessione } from './sessione'
+import { Tela, type Strumento } from './tela'
+
+// ------------------------------ Aiuti per la pagina ------------------------------
+
+function elemento<T extends HTMLElement>(id: string): T {
+  const trovato = document.getElementById(id)
+  if (!trovato) throw new Error(`Elemento #${id} non trovato nella pagina`)
+  return trovato as T
+}
+
+const sessione = new Sessione()
+
+let messaggioCorrente = ''
+function messaggio(testo: string): void {
+  messaggioCorrente = testo
+  elemento('messaggio').textContent = testo
+}
+
+// La tela avvisa l'interfaccia mentre viene costruita, ma in quel momento i
+// riferimenti non sono ancora pronti: questa bandierina evita l'ingorgo.
+let telaPronta = false
+
+const tela = new Tela({
+  sessione,
+  onMessaggio: messaggio,
+  onCambia: () => {
+    if (telaPronta) aggiornaInterfaccia()
+  },
+  onPosizione: (testo) => {
+    elemento('coordinate').textContent = testo
+  }
+})
+
+telaPronta = true
+
+// ------------------------------ Finestra di avviso ------------------------------
+
+interface AzioneDialogo {
+  etichetta: string
+  valore: string
+  primario?: boolean
+}
+
+/**
+ * Mostra una finestra con un titolo e un elenco di righe.
+ * Restituisce il valore dell'azione scelta (o null se si chiude).
+ */
+function mostraDialogo(
+  titolo: string,
+  righe: string[],
+  azioni: AzioneDialogo[] = [{ etichetta: 'Ho capito', valore: 'ok', primario: true }]
+): Promise<string | null> {
+  return new Promise((risolvi) => {
+    const velo = document.createElement('div')
+    velo.className = 'velo aperto'
+    const scatola = document.createElement('div')
+    scatola.className = 'dialogo'
+
+    const h = document.createElement('h2')
+    h.textContent = titolo
+    scatola.appendChild(h)
+
+    for (const riga of righe) {
+      const p = document.createElement('p')
+      p.textContent = riga
+      scatola.appendChild(p)
+    }
+
+    const contenitoreAzioni = document.createElement('div')
+    contenitoreAzioni.className = 'azioni'
+    for (const azione of azioni) {
+      const bottone = document.createElement('button')
+      bottone.textContent = azione.etichetta
+      if (azione.primario) bottone.className = 'primario'
+      bottone.addEventListener('click', () => {
+        velo.remove()
+        risolvi(azione.valore)
+      })
+      contenitoreAzioni.appendChild(bottone)
+    }
+    scatola.appendChild(contenitoreAzioni)
+    velo.appendChild(scatola)
+    document.body.appendChild(velo)
+    scatola.querySelector('button')?.focus()
+  })
+}
+
+// ------------------------------ Tileset ------------------------------
+
+const telaTileset = elemento<HTMLCanvasElement>('tileset')
+let scalaTileset = 3
+
+function disegnaPannelloTileset(): void {
+  const ts: Tileset | null = sessione.tileset
+  const ctx = telaTileset.getContext('2d')
+  if (!ts || !ctx) return
+
+  // Scegliamo l'ingrandimento migliore per stare nel pannello.
+  const larghezzaDisponibile = 200
+  scalaTileset = Math.max(2, Math.min(6, Math.floor(larghezzaDisponibile / ts.larghezza) || 2))
+
+  telaTileset.width = ts.larghezza * scalaTileset
+  telaTileset.height = ts.altezza * scalaTileset
+  telaTileset.style.width = `${telaTileset.width}px`
+  telaTileset.style.height = `${telaTileset.height}px`
+
+  const temporaneo = document.createElement('canvas')
+  temporaneo.width = ts.larghezza
+  temporaneo.height = ts.altezza
+  const ctxTemp = temporaneo.getContext('2d')
+  if (!ctxTemp) return
+  ctxTemp.putImageData(new ImageData(new Uint8ClampedArray(ts.dati), ts.larghezza, ts.altezza), 0, 0)
+
+  ctx.imageSmoothingEnabled = false
+  ctx.clearRect(0, 0, telaTileset.width, telaTileset.height)
+  ctx.drawImage(temporaneo, 0, 0, telaTileset.width, telaTileset.height)
+
+  // Evidenzia il tile scelto.
+  const colonne = Math.floor(ts.larghezza / LATO_TILE)
+  const cx = (tela.tileSelezionato % colonne) * LATO_TILE * scalaTileset
+  const cy = Math.floor(tela.tileSelezionato / colonne) * LATO_TILE * scalaTileset
+  ctx.strokeStyle = '#ffd166'
+  ctx.lineWidth = 2
+  ctx.strokeRect(cx + 1, cy + 1, LATO_TILE * scalaTileset - 2, LATO_TILE * scalaTileset - 2)
+
+  const totale = colonne * Math.floor(ts.altezza / LATO_TILE)
+  elemento('tileset-info').textContent =
+    `${sessione.nomeTileset}: ${totale} tile. Scelto il numero ${tela.tileSelezionato}.`
+}
+
+telaTileset.addEventListener('click', (evento) => {
+  const ts = sessione.tileset
+  if (!ts) return
+  const rect = telaTileset.getBoundingClientRect()
+  const colonne = Math.floor(ts.larghezza / LATO_TILE)
+  const x = Math.floor((evento.clientX - rect.left) / scalaTileset / LATO_TILE)
+  const y = Math.floor((evento.clientY - rect.top) / scalaTileset / LATO_TILE)
+  if (x < 0 || y < 0 || x >= colonne) return
+  const indice = y * colonne + x
+  const totale = colonne * Math.floor(ts.altezza / LATO_TILE)
+  if (indice >= totale) return
+  tela.tileSelezionato = indice
+  disegnaPannelloTileset()
+})
+
+const inputFileTileset = elemento<HTMLInputElement>('file-tileset')
+elemento('importa-tileset').addEventListener('click', () => inputFileTileset.click())
+inputFileTileset.addEventListener('change', async () => {
+  const file = inputFileTileset.files?.[0]
+  inputFileTileset.value = ''
+  if (!file) return
+  try {
+    const dataUrl = await leggiFileComeDataUrl(file)
+    await sessione.impostaTilesetDaPng(dataUrl, file.name.replace(/\.png$/i, ''))
+    tela.tileSelezionato = 0
+    disegnaPannelloTileset()
+    tela.richiediDisegno()
+    messaggio(
+      `Tileset "${file.name}" caricato e riportato ai 4 colori Game Boy. ` +
+        `Se le immagini escono sfasate, controlla che ogni tile sia 8x8 pixel.`
+    )
+  } catch (errore) {
+    await mostraDialogo('Tileset non caricato', [
+      'Il file scelto non e\u0300 un\u2019immagine PNG leggibile.',
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+})
+
+// ------------------------------ Strumenti ------------------------------
+
+const bottoniStrumento = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-strumento]')
+)
+
+function impostaStrumento(nuovo: Strumento): void {
+  tela.strumento = nuovo
+  for (const b of bottoniStrumento) {
+    b.classList.toggle('attivo', b.dataset.strumento === nuovo)
+  }
+  aggiornaInterfaccia()
+}
+
+for (const bottone of bottoniStrumento) {
+  bottone.addEventListener('click', () => impostaStrumento(bottone.dataset.strumento as Strumento))
+}
+
+elemento('magnete').addEventListener('click', () => {
+  tela.magnete = !tela.magnete
+  aggiornaInterfaccia()
+})
+
+elemento('griglia').addEventListener('click', () => {
+  tela.griglia = !tela.griglia
+  aggiornaInterfaccia()
+})
+
+// ------------------------------ Zoom ------------------------------
+
+elemento('zoom-piu').addEventListener('click', () => tela.cambiaZoom(1.25))
+elemento('zoom-meno').addEventListener('click', () => tela.cambiaZoom(1 / 1.25))
+elemento('adatta').addEventListener('click', () => tela.adattaAllaFinestra())
+
+// ------------------------------ Dimensioni ------------------------------
+
+const inputColonne = elemento<HTMLInputElement>('colonne')
+const inputRighe = elemento<HTMLInputElement>('righe')
+
+function applicaDimensioni(): void {
+  const colonne = Number.parseInt(inputColonne.value, 10)
+  const righe = Number.parseInt(inputRighe.value, 10)
+  if (!Number.isFinite(colonne) || !Number.isFinite(righe)) return
+  sessione.cambiaDimensioni(colonne, righe)
+  tela.richiediDisegno()
+}
+
+inputColonne.addEventListener('change', applicaDimensioni)
+inputRighe.addEventListener('change', applicaDimensioni)
+
+// ------------------------------ Annulla / ripeti ------------------------------
+
+elemento('annulla').addEventListener('click', () => {
+  if (sessione.annulla()) {
+    tela.richiediDisegno()
+    messaggio('Modifica annullata.')
+  }
+})
+
+elemento('ripeti').addEventListener('click', () => {
+  if (sessione.ripeti()) {
+    tela.richiediDisegno()
+    messaggio('Modifica ripetuta.')
+  }
+})
+
+// ------------------------------ Progetto: apri / salva ------------------------------
+
+async function apriProgetto(): Promise<void> {
+  const aperto = await window.scena.progetto.apri()
+  if (!aperto) return
+  try {
+    await sessione.daJson(aperto.contenuto)
+    sessione.percorso = aperto.percorso
+    tela.adattaAllaFinestra()
+    disegnaPannelloTileset()
+    messaggio(`Progetto aperto: ${aperto.percorso}`)
+    aggiornaInterfaccia()
+  } catch (errore) {
+    await mostraDialogo('Progetto non aperto', [
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+}
+
+async function salvaProgetto(): Promise<void> {
+  const percorso = await sessione.salvaSuFile(sessione.percorso)
+  if (percorso) messaggio(`Progetto salvato in ${percorso}`)
+  aggiornaInterfaccia()
+}
+
+elemento('apri').addEventListener('click', () => void apriProgetto())
+elemento('salva').addEventListener('click', () => void salvaProgetto())
+
+// ------------------------------ Esporta PNG ------------------------------
+
+elemento('esporta-png').addEventListener('click', () => void esportaPng())
+
+/**
+ * Prepara i pixel dello sfondo e controlla che rispettino le regole di GB Studio.
+ * Separata dall'esportazione vera per poterla provare senza aprire finestre.
+ */
+async function preparaPng(): Promise<{
+  byte: Uint8Array
+  larghezza: number
+  altezza: number
+  fuoriPalette: number
+  tileUnici: number
+  esito: ReturnType<typeof validaSfondo>
+}> {
+  const scena = sessione.scena
+  const larghezza = scena.colonne * LATO_TILE
+  const altezza = scena.righe * LATO_TILE
+  const pixels = componiPixels(scena, sessione.tileset)
+
+  // Controllo dei colori sull'immagine vera, non a fiducia.
+  const ammessi = COLORI_GB.map((c) => {
+    const n = Number.parseInt(c.slice(1), 16)
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  })
+  let fuoriPalette = 0
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (
+      !ammessi.some(
+        ([r, g, b]) => r === pixels[i] && g === pixels[i + 1] && b === pixels[i + 2]
+      )
+    ) {
+      fuoriPalette++
+    }
+  }
+
+  const tileUnici = contaTileUnici(scena)
+  return {
+    byte: await pngDaPixels(pixels, larghezza, altezza),
+    larghezza,
+    altezza,
+    fuoriPalette,
+    tileUnici,
+    esito: validaSfondo({ larghezza, altezza, tileUnici, pixelFuoriPalette: fuoriPalette })
+  }
+}
+
+async function esportaPng(): Promise<void> {
+  const preparato = await preparaPng()
+
+  if (!preparato.esito.valido) {
+    await mostraDialogo('Non posso ancora esportare', [
+      `La scena misura ${preparato.larghezza} x ${preparato.altezza} pixel. ` +
+        'GB Studio ha alcune regole precise.',
+      ...preparato.esito.errori
+    ])
+    return
+  }
+
+  if (preparato.esito.avvisi.length > 0) {
+    const scelta = await mostraDialogo('Attenzione, ma si puo\u0300 fare', preparato.esito.avvisi, [
+      { etichetta: 'Annulla', valore: 'annulla' },
+      { etichetta: 'Esporta lo stesso', valore: 'ok', primario: true }
+    ])
+    if (scelta !== 'ok') return
+  }
+
+  try {
+    const percorso = await window.scena.png.esporta(preparato.byte, 'sfondo.png')
+    if (percorso) {
+      messaggio(`Sfondo esportato: ${percorso}`)
+      await mostraDialogo('Sfondo esportato', [
+        `Salvato in: ${percorso}`,
+        `Misura: ${preparato.larghezza} x ${preparato.altezza} pixel, ${preparato.tileUnici} tile diversi.`,
+        'Per usarlo in GB Studio: copia il PNG nella cartella assets/backgrounds del tuo progetto.'
+      ])
+    }
+  } catch (errore) {
+    await mostraDialogo('Esportazione non riuscita', [
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+}
+
+// ------------------------------ Copia / incolla / cancella ------------------------------
+
+function copia(): void {
+  tela.copia()
+}
+
+function incolla(): void {
+  tela.incollaDaAppunti()
+  impostaStrumento('selezione')
+}
+
+function cancella(): void {
+  if (tela.svuotaSelezione()) {
+    messaggio('Area svuotata. Ctrl+Z per tornare indietro.')
+  }
+}
+
+// ------------------------------ Tastiera ------------------------------
+
+window.addEventListener('keydown', (evento) => {
+  const bersaglio = evento.target as HTMLElement | null
+  const inCampoDiTesto =
+    bersaglio instanceof HTMLInputElement ||
+    bersaglio instanceof HTMLSelectElement ||
+    bersaglio instanceof HTMLTextAreaElement
+
+  if (evento.code === 'Space' && !inCampoDiTesto) {
+    evento.preventDefault()
+    tela.impostaSpazio(true)
+    return
+  }
+
+  if (inCampoDiTesto) return
+
+  const ctrl = evento.ctrlKey || evento.metaKey
+  const tasto = evento.key.toLowerCase()
+
+  if (ctrl && tasto === 'z') {
+    evento.preventDefault()
+    if (evento.shiftKey) {
+      if (sessione.ripeti()) tela.richiediDisegno()
+    } else if (sessione.annulla()) {
+      tela.richiediDisegno()
+    }
+    return
+  }
+  if (ctrl && tasto === 'y') {
+    evento.preventDefault()
+    if (sessione.ripeti()) tela.richiediDisegno()
+    return
+  }
+  if (ctrl && tasto === 'c') {
+    evento.preventDefault()
+    copia()
+    return
+  }
+  if (ctrl && tasto === 'v') {
+    evento.preventDefault()
+    incolla()
+    return
+  }
+  if (ctrl && tasto === 's') {
+    evento.preventDefault()
+    void salvaProgetto()
+    return
+  }
+  if (ctrl && tasto === 'o') {
+    evento.preventDefault()
+    void apriProgetto()
+    return
+  }
+  if (ctrl && tasto === '0') {
+    evento.preventDefault()
+    tela.adattaAllaFinestra()
+    return
+  }
+  if (ctrl && (tasto === '+' || tasto === '=')) {
+    evento.preventDefault()
+    tela.cambiaZoom(1.25)
+    return
+  }
+  if (ctrl && tasto === '-') {
+    evento.preventDefault()
+    tela.cambiaZoom(1 / 1.25)
+    return
+  }
+
+  switch (tasto) {
+    case 'p':
+      impostaStrumento('pennello')
+      return
+    case 'e':
+      impostaStrumento('gomma')
+      return
+    case 'f':
+      impostaStrumento('riempi')
+      return
+    case 's':
+      impostaStrumento('selezione')
+      return
+    case 'm':
+      tela.magnete = !tela.magnete
+      aggiornaInterfaccia()
+      return
+    case 'g':
+      tela.griglia = !tela.griglia
+      aggiornaInterfaccia()
+      return
+    case 'delete':
+    case 'backspace':
+      evento.preventDefault()
+      cancella()
+      return
+    case 'escape':
+      if (!tela.annullaIncolla()) {
+        tela.deseleziona()
+        messaggio('Selezione annullata.')
+      }
+      aggiornaInterfaccia()
+      return
+    default:
+      return
+  }
+})
+
+window.addEventListener('keyup', (evento) => {
+  if (evento.code === 'Space') tela.impostaSpazio(false)
+})
+
+// ------------------------------ Comandi dal menu ------------------------------
+
+window.menuScena.ascolta((azione) => {
+  switch (azione) {
+    case 'annulla':
+      if (sessione.annulla()) tela.richiediDisegno()
+      break
+    case 'ripeti':
+      if (sessione.ripeti()) tela.richiediDisegno()
+      break
+    case 'apri':
+      void apriProgetto()
+      break
+    case 'salva':
+      void salvaProgetto()
+      break
+    case 'esporta-png':
+      void esportaPng()
+      break
+    case 'copia':
+      copia()
+      break
+    case 'incolla':
+      incolla()
+      break
+    case 'adatta':
+      tela.adattaAllaFinestra()
+      break
+    default:
+      break
+  }
+})
+
+// ------------------------------ Aggiornamento interfaccia ------------------------------
+
+const campioni = elemento('campioni-colori')
+for (const colore of COLORI_GB) {
+  const quadrato = document.createElement('div')
+  quadrato.style.width = '28px'
+  quadrato.style.height = '20px'
+  quadrato.style.background = colore
+  quadrato.style.borderRadius = '3px'
+  quadrato.style.border = '1px solid rgba(224, 248, 207, 0.25)'
+  quadrato.title = colore
+  campioni.appendChild(quadrato)
+}
+
+let ultimoAggiornamento = 0
+
+function aggiornaInterfaccia(): void {
+  // Evita di rifare tutto cento volte al secondo mentre trascini.
+  const adesso = performance.now()
+  if (adesso - ultimoAggiornamento < 16) return
+  ultimoAggiornamento = adesso
+
+  elemento('annulla').toggleAttribute('disabled', !sessione.cronologia.puoAnnullare)
+  elemento('ripeti').toggleAttribute('disabled', !sessione.cronologia.puoRipetere)
+  elemento('magnete').classList.toggle('attivo', tela.magnete)
+  elemento('griglia').classList.toggle('attivo', tela.griglia)
+  elemento('zoom-valore').textContent = `${tela.percentualeZoom}%`
+
+  if (document.activeElement !== inputColonne) inputColonne.value = String(sessione.scena.colonne)
+  if (document.activeElement !== inputRighe) inputRighe.value = String(sessione.scena.righe)
+
+  const larghezza = sessione.scena.colonne * LATO_TILE
+  const altezza = sessione.scena.righe * LATO_TILE
+  const unici = contaTileUnici(sessione.scena)
+  const schermate = Math.ceil(larghezza / 160) * Math.ceil(altezza / 144)
+
+  elemento('riepilogo-scena').textContent =
+    `${sessione.scena.colonne} x ${sessione.scena.righe} tile = ${larghezza} x ${altezza} pixel. ` +
+    `${unici} tile diversi. Occupa ${schermate} schermat${schermate === 1 ? 'a' : 'e'} Game Boy.`
+
+  elemento('salvataggio').textContent = sessione.ultimoSalvataggio
+    ? `Salvato alle ${new Date(sessione.ultimoSalvataggio).toLocaleTimeString('it-IT', {
+        hour: '2-digit',
+        minute: '2-digit'
+      })}`
+    : 'Non ancora salvato'
+
+  if (sessione.erroreSalvataggio) {
+    elemento('salvataggio').textContent = `Errore di salvataggio: ${sessione.erroreSalvataggio}`
+  }
+
+  disegnaPannelloTileset()
+}
+
+// ------------------------------ Avvio ------------------------------
+
+function scenaDiBenvenuto(): void {
+  const scena = sessione.scena
+  const { colonne, righe } = scena
+  const metti = (x: number, y: number, tile: number): void => {
+    if (x >= 0 && y >= 0 && x < colonne && y < righe) scena.tile[y * colonne + x] = tile
+  }
+  const terraInizio = Math.max(0, righe - 9)
+  for (let y = 0; y < righe; y++) {
+    for (let x = 0; x < colonne; x++) {
+      metti(x, y, y < terraInizio ? 0 : 1)
+    }
+  }
+  // Qualche albero e cespuglio per far capire subito come si disegna.
+  for (const [x, y] of [
+    [3, terraInizio],
+    [12, terraInizio],
+    [16, terraInizio - 1]
+  ]) {
+    metti(x, y - 1, 5)
+    metti(x, y, 5)
+  }
+  for (const [x, y] of [
+    [6, terraInizio + 2],
+    [9, terraInizio + 4],
+    [15, terraInizio + 3]
+  ]) {
+    metti(x, y, 10)
+  }
+  metti(8, terraInizio, 7)
+  metti(7, terraInizio + 1, 7)
+  sessione.notifica()
+}
+
+async function avvio(): Promise<void> {
+  impostaStrumento('pennello')
+  aggiornaInterfaccia()
+
+  const salvato = await window.scena.autosalva.leggi()
+  if (salvato) {
+    try {
+      await sessione.daJson(salvato)
+      disegnaPannelloTileset()
+      tela.adattaAllaFinestra()
+      messaggio('Ripreso da dove avevi lasciato. Il salvataggio automatico e\u0300 attivo.')
+    } catch {
+      scenaDiBenvenuto()
+      messaggio('Il salvataggio precedente non era leggibile: ho preparato una scena di esempio.')
+    }
+  } else {
+    scenaDiBenvenuto()
+    messaggio(
+      'Benvenuto. Disegna con il pennello, scegli i tile a sinistra. Il lavoro si salva da solo.'
+    )
+  }
+
+  tela.richiediDisegno()
+  aggiornaInterfaccia()
+
+  // Il progetto si salva anche quando chiudi o cambi finestra.
+  window.addEventListener('beforeunload', () => {
+    void sessione.salvaSubito()
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void sessione.salvaSubito()
+  })
+
+  sessione.onCambia(() => aggiornaInterfaccia())
+}
+
+void avvio()
+
+// Rende ispezionabile lo stato per i test automatici dell'interfaccia.
+// Non ha alcun effetto sull'uso normale dell'app.
+Object.assign(window as unknown as Record<string, unknown>, {
+  __scenaGbc: {
+    sessione,
+    tela,
+    messaggio,
+    ultimoMessaggio: () => messaggioCorrente,
+    preparaPng
+  }
+})

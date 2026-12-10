@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' ws://localhost:* http://localhost:*"
+    />
+    <title>Scena GBC</title>
+    <link rel="stylesheet" href="./src/stile.css" />
+  </head>
+  <body>
+    <div class="finestra">
+      <header class="barra">
+        <div class="marchio">Scena GBC</div>
+
+        <div class="gruppo" role="group" aria-label="Strumenti">
+          <button class="strumento attivo" data-strumento="pennello" title="Pennello (P)">
+            Pennello
+          </button>
+          <button class="strumento" data-strumento="gomma" title="Gomma (E)">Gomma</button>
+          <button class="strumento" data-strumento="riempi" title="Riempi area (F)">Riempi</button>
+          <button class="strumento" data-strumento="selezione" title="Selezione (S)">
+            Selezione
+          </button>
+        </div>
+
+        <div class="gruppo">
+          <button id="magnete" class="attivo" title="Aggancio magnetico (M)">Magnete</button>
+          <button id="griglia" class="attivo" title="Aggancia alla griglia di 8 pixel (G)">
+            Griglia 8px
+          </button>
+        </div>
+
+        <div class="gruppo">
+          <button id="annulla" class="icona" title="Annulla (Ctrl+Z)" disabled>Annulla</button>
+          <button id="ripeti" class="icona" title="Ripeti (Ctrl+Y)" disabled>Ripeti</button>
+        </div>
+
+        <div class="gruppo spingi">
+          <button id="apri" title="Apri un progetto salvato (Ctrl+O)">Apri</button>
+          <button id="salva" title="Salva il progetto (Ctrl+S)">Salva</button>
+          <button id="esporta-png" class="primario" title="Esporta lo sfondo come PNG">
+            Esporta PNG
+          </button>
+        </div>
+      </header>
+
+      <div class="corpo">
+        <aside class="pannello sinistra">
+          <section>
+            <h2 class="sezione-titolo">Tileset</h2>
+            <div class="tileset-scatola">
+              <canvas id="tileset"></canvas>
+            </div>
+            <p id="tileset-info" class="nota" style="margin-top: 8px">
+              Clicca un tile per sceglierlo.
+            </p>
+            <div class="riga" style="margin-top: 8px">
+              <button id="importa-tileset" style="width: 100%">Importa tileset PNG</button>
+            </div>
+            <input id="file-tileset" type="file" accept="image/png" hidden />
+          </section>
+
+          <section>
+            <h2 class="sezione-titolo">Colori ammessi</h2>
+            <p class="nota">
+              Uno sfondo Game Boy Color usa solo questi quattro colori. L'app li applica da sola:
+              non puoi sbagliare.
+            </p>
+            <div class="riga" id="campioni-colori" style="margin-top: 8px"></div>
+          </section>
+
+          <section>
+            <h2 class="sezione-titolo">Uso rapido</h2>
+            <p class="nota">
+              Rotellina del mouse: zoom. Spazio + trascina: sposta la vista. P E F S: cambia
+              strumento. Ctrl+Z annulla, Ctrl+Y ripete.
+            </p>
+          </section>
+        </aside>
+
+        <div class="area-disegno" id="area-disegno">
+          <canvas id="tela"></canvas>
+        </div>
+
+        <aside class="pannello destra">
+          <section>
+            <h2 class="sezione-titolo">La tua scena</h2>
+            <div class="riga">
+              <span class="etichetta">Colonne</span>
+              <input id="colonne" type="number" min="1" max="255" value="20" title="Colonne di tile" />
+            </div>
+            <div class="riga">
+              <span class="etichetta">Righe</span>
+              <input id="righe" type="number" min="1" max="255" value="18" title="Righe di tile" />
+            </div>
+            <p id="riepilogo-scena" class="nota" style="margin-top: 10px">-</p>
+          </section>
+        </aside>
+      </div>
+
+      <footer class="stato">
+        <span id="coordinate" class="coordinate">x 0 y 0 px</span>
+        <span id="messaggio" class="messaggio"></span>
+        <span class="gruppo zoom">
+          <button id="zoom-meno" class="icona" title="Riduci lo zoom">-</button>
+          <span id="zoom-valore" class="etichetta valore-zoom">450%</span>
+          <button id="zoom-piu" class="icona" title="Aumenta lo zoom">+</button>
+          <button id="adatta" title="Adatta la scena alla finestra (Ctrl+0)">Adatta</button>
+        </span>
+        <span id="salvataggio" class="salvataggio"></span>
+      </footer>
+    </div>
+
+    <script type="module" src="./src/avvio.ts"></script>
+  </body>
+</html>
