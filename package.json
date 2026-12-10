@@ -3,7 +3,10 @@
   "productName": "Scena GBC",
   "version": "0.1.0",
   "description": "Editor visuale di sfondi a tile per Game Boy Color, integrato con GB Studio",
-  "author": "Scena GBC",
+  "author": {
+    "name": "Tommaso",
+    "email": "tommaso@example.com"
+  },
   "license": "MIT",
   "main": "./out/main/index.js",
   "scripts": {
@@ -24,5 +27,6 @@
     "typescript": "^5.9.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "homepage": "https://scenagbc.example"
 }

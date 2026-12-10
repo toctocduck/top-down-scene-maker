@@ -1,0 +1,32 @@
+# Come si impacchetta l'app per Linux (file .deb e AppImage)
+appId: it.scenagbc.app
+productName: Scena GBC
+copyright: Scena GBC
+
+directories:
+  output: dist
+  buildResources: build
+
+files:
+  - out/**/*
+  - package.json
+
+linux:
+  # Questi dati finiscono nel pacchetto .deb: puoi cambiarli con i tuoi.
+  maintainer: Tommaso <tommaso@example.com>
+  target:
+    - AppImage
+    - deb
+  category: Graphics
+  icon: build/icon.png
+  synopsis: Editor di sfondi a tile per Game Boy Color
+  description: >
+    Scena GBC e' un editor visuale per disegnare gli sfondi dei giochi Game Boy
+    Color fatti con GB Studio. Si dipinge con un tileset da 8x8 pixel, si
+    posizionano attori, trigger e uscite, e si esporta il PNG direttamente
+    nella cartella assets/backgrounds del progetto GB Studio.
+  desktop:
+    entry:
+      Name: Scena GBC
+      Comment: Disegna gli sfondi dei tuoi giochi Game Boy Color
+      Keywords: gbstudio;gameboy;pixel;tileset;sfondi;
