@@ -55,6 +55,20 @@ Alla fine, nella cartella `dist/`, trovi due file:
   mouse, senza cambiare strumento.
 - **Righelli in tile** ai bordi dello schermo.
 
+### Guide e oggetti
+
+- **Guide trascinabili**: trascina dal righello in alto (guida orizzontale) o da
+  quello a sinistra (guida verticale). Si spostano con il mouse e si eliminano
+  riportandole sul righello, come in Photoshop. Il pulsante "Togli tutte le
+  guide" le rimuove in un colpo, e Ctrl+Z torna indietro.
+- **Livello oggetti**: con lo strumento Oggetti (tasto O) scegli tipo (attore,
+  trigger, uscita) e misura in tile, poi clicchi sulla scena. Si trascinano per
+  spostarli e si ridimensionano dalla maniglia in basso a destra.
+- **Agganci magnetici**: mentre trascini, l'oggetto scatta sui bordi e sui centri
+  degli altri oggetti, sulle guide, sui bordi della scena e sulla griglia di 8
+  pixel. Quando scatta compare una **linea magenta**.
+- **Magnete** (M) e **Griglia 8px** (G) si accendono e si spengono con un clic.
+
 ### Muoversi
 
 - **Rotellina**: zoom (ingrandisce dove punta il mouse).
@@ -105,12 +119,22 @@ src/
     ├── index.html        la struttura della pagina
     └── src/
         ├── avvio.ts      collega i pulsanti alle funzioni
-        ├── tela.ts       il disegno e il mouse
+        ├── tela.ts       il disegno, il mouse, le guide, gli oggetti
         ├── sessione.ts   il progetto aperto, con salvataggio automatico
         ├── immagini.ts   conversioni PNG ↔ pixel
         ├── tileset-esempio.ts  i 16 tile pronti all'uso
         └── stile.css     l'aspetto
 ```
+
+### Dove mettere le mani per le cose più comuni
+
+| Voglio… | File |
+| --- | --- |
+| cambiare i colori o aggiungerne uno | `src/shared/palette.ts` |
+| cambiare i tile di esempio | `src/renderer/src/tileset-esempio.ts` |
+| cambiare quanto "tira" il magnete | `SOGLIA_AGGANCIO` in `src/renderer/src/tela.ts` |
+| cambiare le regole di GB Studio | `src/shared/validate.ts` |
+| cambiare l'aspetto | `src/renderer/src/stile.css` |
 
 ### Le tre modifiche più comuni
 
@@ -131,8 +155,8 @@ Dopo ogni modifica:
 
 ```bash
 npm run typecheck   # controlla che il codice non abbia errori
-npm test            # 33 prove sui calcoli
-npm run test:e2e    # 26 prove sull'app vera, con screenshot in /tmp/scena-gbc-prove
+npm test            # prove sui calcoli
+npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prove
 ```
 
 ---

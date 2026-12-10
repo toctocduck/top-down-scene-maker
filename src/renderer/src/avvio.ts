@@ -1,7 +1,13 @@
 // L'avvio: collega i pulsanti dell'interfaccia alla tela e alla sessione.
 // Questo file e' il "cablaggio": qui non ci sono ne' disegni ne' calcoli.
 
-import { LATO_TILE, componiPixels, contaTileUnici, type Tileset } from '../../shared/doc'
+import {
+  LATO_TILE,
+  componiPixels,
+  contaTileUnici,
+  type TipoOggetto,
+  type Tileset
+} from '../../shared/doc'
 import { COLORI_GB } from '../../shared/palette'
 import { validaSfondo } from '../../shared/validate'
 import { leggiFileComeDataUrl, pngDaPixels } from './immagini'
@@ -97,9 +103,16 @@ function mostraDialogo(
 
 const telaTileset = elemento<HTMLCanvasElement>('tileset')
 let scalaTileset = 3
+let ultimoTilesetMostrato: Tileset | null = null
+let ultimoTileScelto = -1
 
 function disegnaPannelloTileset(): void {
   const ts: Tileset | null = sessione.tileset
+  // Ridisegnare il pannello a ogni movimento del mouse sarebbe uno spreco:
+  // si rifa' solo quando cambia il tileset o il tile scelto.
+  if (ts === ultimoTilesetMostrato && tela.tileSelezionato === ultimoTileScelto) return
+  ultimoTilesetMostrato = ts
+  ultimoTileScelto = tela.tileSelezionato
   const ctx = telaTileset.getContext('2d')
   if (!ts || !ctx) return
 
@@ -192,6 +205,53 @@ function impostaStrumento(nuovo: Strumento): void {
 for (const bottone of bottoniStrumento) {
   bottone.addEventListener('click', () => impostaStrumento(bottone.dataset.strumento as Strumento))
 }
+
+// ------------------------------ Nuovi oggetti ------------------------------
+
+const selectTipo = elemento<HTMLSelectElement>('oggetto-tipo')
+const inputLarghezza = elemento<HTMLInputElement>('oggetto-larghezza')
+const inputAltezza = elemento<HTMLInputElement>('oggetto-altezza')
+
+function sincronizzaNuovoOggetto(): void {
+  tela.tipoNuovoOggetto = selectTipo.value as TipoOggetto
+  tela.larghezzaNuovoOggetto = Math.max(1, Number.parseInt(inputLarghezza.value, 10) || 2)
+  tela.altezzaNuovoOggetto = Math.max(1, Number.parseInt(inputAltezza.value, 10) || 2)
+}
+
+selectTipo.addEventListener('change', sincronizzaNuovoOggetto)
+inputLarghezza.addEventListener('change', sincronizzaNuovoOggetto)
+inputAltezza.addEventListener('change', sincronizzaNuovoOggetto)
+sincronizzaNuovoOggetto()
+
+// ------------------------------ Oggetto scelto ------------------------------
+
+const propNome = elemento<HTMLInputElement>('prop-nome')
+const propTipo = elemento<HTMLSelectElement>('prop-tipo')
+const propX = elemento<HTMLInputElement>('prop-x')
+const propY = elemento<HTMLInputElement>('prop-y')
+const propW = elemento<HTMLInputElement>('prop-w')
+const propH = elemento<HTMLInputElement>('prop-h')
+
+const numero = (valore: string, minimo: number): number =>
+  Math.max(minimo, Math.round(Number.parseInt(valore, 10) || minimo))
+
+propNome.addEventListener('change', () => tela.aggiornaOggetto({ nome: propNome.value.trim() || 'Oggetto' }))
+propTipo.addEventListener('change', () =>
+  tela.aggiornaOggetto({ tipo: propTipo.value as TipoOggetto })
+)
+propX.addEventListener('change', () => tela.aggiornaOggetto({ x: numero(propX.value, 0) * LATO_TILE }))
+propY.addEventListener('change', () => tela.aggiornaOggetto({ y: numero(propY.value, 0) * LATO_TILE }))
+propW.addEventListener('change', () =>
+  tela.aggiornaOggetto({ w: Math.max(1, numero(propW.value, 1)) * LATO_TILE })
+)
+propH.addEventListener('change', () =>
+  tela.aggiornaOggetto({ h: Math.max(1, numero(propH.value, 1)) * LATO_TILE })
+)
+elemento('elimina-oggetto').addEventListener('click', () => tela.eliminaOggettoSelezionato())
+
+// ------------------------------ Guide ------------------------------
+
+elemento('cancella-guide').addEventListener('click', () => tela.cancellaGuide())
 
 elemento('magnete').addEventListener('click', () => {
   tela.magnete = !tela.magnete
@@ -366,6 +426,7 @@ function incolla(): void {
 }
 
 function cancella(): void {
+  if (tela.strumento === 'oggetti' && tela.eliminaOggettoSelezionato()) return
   if (tela.svuotaSelezione()) {
     messaggio('Area svuotata. Ctrl+Z per tornare indietro.')
   }
@@ -453,6 +514,9 @@ window.addEventListener('keydown', (evento) => {
       return
     case 's':
       impostaStrumento('selezione')
+      return
+    case 'o':
+      impostaStrumento('oggetti')
       return
     case 'm':
       tela.magnete = !tela.magnete
@@ -567,7 +631,88 @@ function aggiornaInterfaccia(): void {
     elemento('salvataggio').textContent = `Errore di salvataggio: ${sessione.erroreSalvataggio}`
   }
 
+  aggiornaSezioneOggetti()
+  aggiornaElencoOggetti()
+  aggiornaGuide()
   disegnaPannelloTileset()
+}
+
+// ------------------------------ Pannello degli oggetti ------------------------------
+
+const elencoOggetti = elemento('elenco-oggetti')
+let firmaElenco = ''
+
+function etichettaTipo(tipo: TipoOggetto): string {
+  return tipo === 'attore' ? 'Attore' : tipo === 'trigger' ? 'Trigger' : 'Uscita'
+}
+
+function coloreTipo(tipo: TipoOggetto): string {
+  return tipo === 'attore' ? '#ff6b6b' : tipo === 'trigger' ? '#f2c14e' : '#9d8cff'
+}
+
+function aggiornaSezioneOggetti(): void {
+  const attivo = tela.strumento === 'oggetti'
+  elemento('sezione-oggetti').hidden = !attivo
+  elemento('sezione-elenco').hidden = !attivo
+
+  const oggetto = tela.oggettoSelezionato
+  elemento('sezione-proprieta').hidden = !attivo || !oggetto
+  if (!oggetto) return
+
+  const attivo2 = document.activeElement
+  if (attivo2 !== propNome) propNome.value = oggetto.nome
+  if (attivo2 !== propTipo) propTipo.value = oggetto.tipo
+  if (attivo2 !== propX) propX.value = String(Math.round(oggetto.x / LATO_TILE))
+  if (attivo2 !== propY) propY.value = String(Math.round(oggetto.y / LATO_TILE))
+  if (attivo2 !== propW) propW.value = String(Math.max(1, Math.round(oggetto.w / LATO_TILE)))
+  if (attivo2 !== propH) propH.value = String(Math.max(1, Math.round(oggetto.h / LATO_TILE)))
+}
+
+function aggiornaElencoOggetti(): void {
+  const firma = sessione.oggetti
+    .map((o) => `${o.id}:${o.nome}:${o.tipo}:${o.id === tela.oggettoSelezionatoId}`)
+    .join('|')
+  if (firma === firmaElenco) return
+  firmaElenco = firma
+  elencoOggetti.textContent = ''
+
+  if (sessione.oggetti.length === 0) {
+    const vuoto = document.createElement('p')
+    vuoto.className = 'nota'
+    vuoto.textContent = 'Ancora nessun oggetto: scegli il tipo e clicca sulla scena.'
+    elencoOggetti.appendChild(vuoto)
+    return
+  }
+
+  for (const o of sessione.oggetti) {
+    const voce = document.createElement('button')
+    voce.className = 'voce-oggetto'
+    voce.classList.toggle('scelto', o.id === tela.oggettoSelezionatoId)
+    voce.type = 'button'
+
+    const pallino = document.createElement('span')
+    pallino.className = 'pallino-tipo'
+    pallino.style.background = coloreTipo(o.tipo)
+    voce.appendChild(pallino)
+
+    const testo = document.createElement('span')
+    testo.textContent = `${o.nome} (${etichettaTipo(o.tipo)})`
+    voce.appendChild(testo)
+
+    voce.addEventListener('click', () => tela.selezionaOggetto(o.id))
+    elencoOggetti.appendChild(voce)
+  }
+}
+
+function aggiornaGuide(): void {
+  const quante = sessione.guide.length
+  elemento('conteggio-guide').textContent =
+    quante === 0
+      ? 'Nessuna guida.'
+      : quante === 1
+        ? '1 guida sulla scena.'
+        : `${quante} guide sulla scena.`
+  elemento<HTMLButtonElement>('cancella-guide').disabled = quante === 0
 }
 
 // ------------------------------ Avvio ------------------------------
@@ -606,6 +751,7 @@ function scenaDiBenvenuto(): void {
 }
 
 async function avvio(): Promise<void> {
+  messaggio('Un attimo, recupero il tuo lavoro…')
   impostaStrumento('pennello')
   aggiornaInterfaccia()
 
@@ -627,6 +773,8 @@ async function avvio(): Promise<void> {
     )
   }
 
+  // Da qui in poi il mouse e' attivo: il lavoro e' stato recuperato.
+  tela.bloccata = false
   tela.richiediDisegno()
   aggiornaInterfaccia()
 

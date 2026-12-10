@@ -23,6 +23,7 @@
           <button class="strumento" data-strumento="selezione" title="Selezione (S)">
             Selezione
           </button>
+          <button class="strumento" data-strumento="oggetti" title="Oggetti (O)">Oggetti</button>
         </div>
 
         <div class="gruppo">
@@ -96,6 +97,76 @@
               <input id="righe" type="number" min="1" max="255" value="18" title="Righe di tile" />
             </div>
             <p id="riepilogo-scena" class="nota" style="margin-top: 10px">-</p>
+          </section>
+
+          <section>
+            <h2 class="sezione-titolo">Guide</h2>
+            <p id="conteggio-guide" class="nota">Nessuna guida.</p>
+            <div class="riga" style="margin-top: 8px">
+              <button id="cancella-guide" style="width: 100%" disabled>Togli tutte le guide</button>
+            </div>
+            <p class="nota" style="margin-top: 8px">
+              Trascina dai righelli per crearne una. Riportala sul righello per toglierla.
+            </p>
+          </section>
+
+          <section id="sezione-oggetti" hidden>
+            <h2 class="sezione-titolo">Nuovo oggetto</h2>
+            <div class="riga">
+              <span class="etichetta">Tipo</span>
+              <select id="oggetto-tipo" style="flex: 1">
+                <option value="attore">Attore</option>
+                <option value="trigger">Trigger</option>
+                <option value="uscita">Uscita</option>
+              </select>
+            </div>
+            <div class="riga">
+              <span class="etichetta">Misura</span>
+              <input id="oggetto-larghezza" type="number" min="1" max="64" value="2" />
+              <span class="etichetta">x</span>
+              <input id="oggetto-altezza" type="number" min="1" max="64" value="2" />
+              <span class="etichetta">tile</span>
+            </div>
+            <p class="nota" style="margin-top: 8px">
+              Clicca sulla scena per posizionarlo. Si aggancia a bordi, centri, guide e griglia.
+            </p>
+          </section>
+
+          <section id="sezione-proprieta" hidden>
+            <h2 class="sezione-titolo">Oggetto scelto</h2>
+            <div class="riga">
+              <span class="etichetta">Nome</span>
+              <input id="prop-nome" type="text" style="flex: 1" />
+            </div>
+            <div class="riga">
+              <span class="etichetta">Tipo</span>
+              <select id="prop-tipo" style="flex: 1">
+                <option value="attore">Attore</option>
+                <option value="trigger">Trigger</option>
+                <option value="uscita">Uscita</option>
+              </select>
+            </div>
+            <div class="riga">
+              <span class="etichetta">X / Y</span>
+              <input id="prop-x" type="number" min="0" max="255" />
+              <input id="prop-y" type="number" min="0" max="255" />
+              <span class="etichetta">tile</span>
+            </div>
+            <div class="riga">
+              <span class="etichetta">Misura</span>
+              <input id="prop-w" type="number" min="1" max="255" />
+              <span class="etichetta">x</span>
+              <input id="prop-h" type="number" min="1" max="255" />
+              <span class="etichetta">tile</span>
+            </div>
+            <div class="riga" style="margin-top: 10px">
+              <button id="elimina-oggetto" style="width: 100%">Elimina oggetto</button>
+            </div>
+          </section>
+
+          <section id="sezione-elenco" hidden>
+            <h2 class="sezione-titolo">Oggetti nella scena</h2>
+            <div id="elenco-oggetti" class="elenco-oggetti"></div>
           </section>
         </aside>
       </div>

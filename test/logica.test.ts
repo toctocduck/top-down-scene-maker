@@ -20,7 +20,7 @@ import {
 import { Cronologia, fotografia } from '../src/shared/history'
 import { RGB_GB, indiceColorePiuVicino, quantizzaPixels } from '../src/shared/palette'
 import { calcolaAggancio } from '../src/shared/snap'
-import { LIMITI, validaSfondo } from '../src/shared/validate'
+import { validaSfondo } from '../src/shared/validate'
 
 // ------------------------------ Colori ------------------------------
 
@@ -290,7 +290,6 @@ describe('agganci magnetici', () => {
     const esito = calcolaAggancio({
       ...base,
       altri: [],
-      guida: undefined,
       guide: [{ asse: 'verticale', posizione: 45 }],
       griglia: true,
       rettangolo: { x: 44, y: 60, w: 16, h: 16 }

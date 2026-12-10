@@ -14,15 +14,21 @@ import {
   riempiArea,
   svuotaBlocco,
   type BloccoTile,
+  type OggettoScena,
+  type TipoOggetto,
   type Tileset
 } from '../../shared/doc'
+import { calcolaAggancio, type LineaAggancio } from '../../shared/snap'
 import { canvasDaTileset } from './immagini'
-import type { Sessione } from './sessione'
+import { nuovoIdOggetto, type Sessione } from './sessione'
 
-export type Strumento = 'pennello' | 'gomma' | 'riempi' | 'selezione'
+export type Strumento = 'pennello' | 'gomma' | 'riempi' | 'selezione' | 'oggetti'
 
 /** Spessore della striscia dei righelli, in pixel dello schermo. */
 export const MARGINE_RIGHELLO = 20
+
+/** Quanto vicino al bordo devi arrivare per agganciare, in pixel dello schermo. */
+const SOGLIA_AGGANCIO = 7
 
 /** Area di tile selezionata (in coordinate tile). */
 export interface Selezione {
@@ -42,6 +48,9 @@ type Trascinamento =
   | { tipo: 'pennello'; ultimo: Punto | null }
   | { tipo: 'selezione'; partenza: Punto }
   | { tipo: 'sposta-selezione'; scostamento: Punto }
+  | { tipo: 'guida'; id: string }
+  | { tipo: 'oggetto'; id: string; presa: Punto }
+  | { tipo: 'ridimensiona'; id: string; inizio: Punto; misuraIniziale: { w: number; h: number } }
 
 export interface OpzioniTela {
   sessione: Sessione
@@ -59,14 +68,28 @@ const COLORI = {
   carta: '#e0f8cf',
   ombra: 'rgba(0, 0, 0, 0.45)',
   griglia: 'rgba(7, 24, 33, 0.16)',
-  grigliaForte: 'rgba(7, 24, 33, 0.34)',
   pagina: 'rgba(7, 24, 33, 0.55)',
   selezione: '#ffd166',
   selezioneRiempi: 'rgba(255, 209, 102, 0.16)',
   righello: '#0b232b',
   righelloBordo: '#1b3f42',
   righelloTesto: '#8fbf9a',
-  righelloTacca: '#2f6b5c'
+  righelloTacca: '#2f6b5c',
+  guida: '#2ee6d6',
+  aggancio: '#ff2bd6'
+}
+
+/** Un colore per tipo di oggetto: si riconoscono a colpo d'occhio. */
+const COLORI_OGGETTO: Record<TipoOggetto, string> = {
+  attore: '#ff6b6b',
+  trigger: '#f2c14e',
+  uscita: '#9d8cff'
+}
+
+const NOMI_TIPO: Record<TipoOggetto, string> = {
+  attore: 'Attore',
+  trigger: 'Trigger',
+  uscita: 'Uscita'
 }
 
 export class Tela {
@@ -81,7 +104,7 @@ export class Tela {
   private densita = 1
 
   /** Dove si trova la scena sullo schermo e quanto e' ingrandita. */
-  private vista = { x: 60, y: 60, zoom: 4 }
+  vista = { x: 60, y: 60, zoom: 4 }
 
   strumento: Strumento = 'pennello'
   tileSelezionato = 0
@@ -89,6 +112,23 @@ export class Tela {
   griglia = true
 
   selezione: Selezione | null = null
+  oggettoSelezionatoId: string | null = null
+
+  /** Misure per il prossimo oggetto che crei (le imposta il pannello). */
+  tipoNuovoOggetto: TipoOggetto = 'attore'
+  larghezzaNuovoOggetto = 2
+  altezzaNuovoOggetto = 2
+
+  /** Le linee magenta da mostrare quando scatta un aggancio. */
+  lineeAggancio: LineaAggancio[] = []
+
+  /**
+   * Finche' e' vera la tela ignora il mouse: serve nei primi istanti, mentre
+   * l'app recupera il lavoro salvato. Senza questo, i primi clic finirebbero
+   * su una scena vuota e verrebbero poi sovrascritti.
+   */
+  bloccata = true
+
   private appunti: BloccoTile | null = null
   /** Anteprima di incolla che segue il mouse, in coordinate tile. */
   private incolla: { blocco: BloccoTile; x: number; y: number } | null = null
@@ -148,10 +188,6 @@ export class Tela {
     this.opzioni.onCambia()
   }
 
-  impostaZoom(valore: number): void {
-    this.cambiaZoom(valore / this.vista.zoom)
-  }
-
   /** Fa entrare tutta la scena nella finestra, centrata e con lo zoom giusto. */
   adattaAllaFinestra(): void {
     const larghezzaScena = this.sessione.scena.colonne * LATO_TILE
@@ -170,6 +206,11 @@ export class Tela {
 
   get percentualeZoom(): number {
     return Math.round(this.vista.zoom * 100)
+  }
+
+  get oggettoSelezionato(): OggettoScena | null {
+    if (!this.oggettoSelezionatoId) return null
+    return this.sessione.oggetti.find((o) => o.id === this.oggettoSelezionatoId) ?? null
   }
 
   // ------------------------------ Dimensioni ------------------------------
@@ -219,8 +260,11 @@ export class Tela {
 
     this.disegnaScena()
     this.disegnaGrigliaEPagine()
+    this.disegnaGuide()
+    this.disegnaOggetti()
     this.disegnaSelezione()
     this.disegnaAnteprimaIncolla()
+    this.disegnaLineeAggancio()
 
     ctx.restore()
     this.disegnaRighelli()
@@ -351,6 +395,95 @@ export class Tela {
     ctx.strokeStyle = 'rgba(7, 24, 33, 0.75)'
     ctx.lineWidth = 1
     ctx.strokeRect(x0, y0, larghezza, altezza)
+  }
+
+  private disegnaGuide(): void {
+    const { ctx } = this
+    ctx.save()
+    ctx.strokeStyle = COLORI.guida
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    for (const g of this.sessione.guide) {
+      if (g.asse === 'verticale') {
+        const x = Math.round(this.sx(g.posizione)) + 0.5
+        ctx.moveTo(x, MARGINE_RIGHELLO)
+        ctx.lineTo(x, this.altezza)
+      } else {
+        const y = Math.round(this.sy(g.posizione)) + 0.5
+        ctx.moveTo(MARGINE_RIGHELLO, y)
+        ctx.lineTo(this.larghezza, y)
+      }
+    }
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  private disegnaLineeAggancio(): void {
+    if (this.lineeAggancio.length === 0) return
+    const { ctx } = this
+    ctx.save()
+    ctx.strokeStyle = COLORI.aggancio
+    ctx.lineWidth = 1.5
+    ctx.setLineDash([6, 4])
+    ctx.beginPath()
+    for (const l of this.lineeAggancio) {
+      if (l.asse === 'verticale') {
+        const x = Math.round(this.sx(l.posizione)) + 0.5
+        ctx.moveTo(x, MARGINE_RIGHELLO)
+        ctx.lineTo(x, this.altezza)
+      } else {
+        const y = Math.round(this.sy(l.posizione)) + 0.5
+        ctx.moveTo(MARGINE_RIGHELLO, y)
+        ctx.lineTo(this.larghezza, y)
+      }
+    }
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  private rettangoloSchermo(o: OggettoScena): { x: number; y: number; w: number; h: number } {
+    return {
+      x: Math.round(this.sx(o.x)),
+      y: Math.round(this.sy(o.y)),
+      w: Math.round(o.w * this.vista.zoom),
+      h: Math.round(o.h * this.vista.zoom)
+    }
+  }
+
+  private disegnaOggetti(): void {
+    const { ctx } = this
+    for (const o of this.sessione.oggetti) {
+      const r = this.rettangoloSchermo(o)
+      const scelto = o.id === this.oggettoSelezionatoId
+      const colore = COLORI_OGGETTO[o.tipo]
+
+      ctx.fillStyle = `${colore}30`
+      ctx.fillRect(r.x, r.y, r.w, r.h)
+      ctx.strokeStyle = colore
+      ctx.lineWidth = scelto ? 2.5 : 1.5
+      ctx.strokeRect(r.x + 0.75, r.y + 0.75, r.w - 1.5, r.h - 1.5)
+
+      // Nome dell'oggetto, leggibile anche su sfondi chiari.
+      if (this.vista.zoom >= 1.5 && r.w > 26) {
+        const testo = o.nome.length > 22 ? `${o.nome.slice(0, 21)}…` : o.nome
+        ctx.font = '600 10px system-ui, sans-serif'
+        const misura = ctx.measureText(testo).width
+        ctx.fillStyle = 'rgba(6, 20, 28, 0.82)'
+        ctx.fillRect(r.x + 1, r.y + 1, Math.min(r.w - 2, misura + 8), 14)
+        ctx.fillStyle = colore
+        ctx.textBaseline = 'middle'
+        ctx.fillText(testo, r.x + 5, r.y + 8)
+      }
+
+      // Maniglia per ridimensionare, solo sull'oggetto scelto.
+      if (scelto) {
+        ctx.fillStyle = '#e0f8cf'
+        ctx.strokeStyle = colore
+        ctx.lineWidth = 1.5
+        ctx.fillRect(r.x + r.w - 7, r.y + r.h - 7, 8, 8)
+        ctx.strokeRect(r.x + r.w - 7, r.y + r.h - 7, 8, 8)
+      }
+    }
   }
 
   private rettangoloSelezione(): Selezione | null {
@@ -510,7 +643,12 @@ export class Tela {
     }
   }
 
+  private neIRighello(p: Punto): boolean {
+    return p.x < MARGINE_RIGHELLO || p.y < MARGINE_RIGHELLO
+  }
+
   private pointerDown(evento: PointerEvent): void {
+    if (this.bloccata) return
     const p = this.puntoDaEvento(evento)
     this.tela.setPointerCapture(evento.pointerId)
 
@@ -525,11 +663,34 @@ export class Tela {
       return
     }
     if (evento.button !== 0) return
-    if (p.x < MARGINE_RIGHELLO || p.y < MARGINE_RIGHELLO) return
+
+    // Sopra il righello: crei una guida nuova.
+    const sopraRighello = p.y < MARGINE_RIGHELLO
+    const sinistraRighello = p.x < MARGINE_RIGHELLO
+    if (sopraRighello || sinistraRighello) {
+      // L'angolo in alto a sinistra non fa nulla.
+      if (sopraRighello && sinistraRighello) return
+      this.creaGuida(sinistraRighello && !sopraRighello ? 'verticale' : 'orizzontale', p)
+      return
+    }
+
+    // Una guida si prende e si sposta con qualunque strumento.
+    const guida = this.guidaSottoIlMouse(p)
+    if (guida) {
+      this.sessione.iniziaModifica()
+      this.trascinamento = { tipo: 'guida', id: guida.id }
+      this.tela.style.cursor = guida.asse === 'verticale' ? 'col-resize' : 'row-resize'
+      return
+    }
 
     // Se c'e' un'anteprima di incolla, il primo clic la posa.
     if (this.incolla) {
       this.posaIncolla()
+      return
+    }
+
+    if (this.strumento === 'oggetti') {
+      this.inizioOggetto(p)
       return
     }
 
@@ -555,7 +716,9 @@ export class Tela {
 
     if (this.strumento === 'riempi') {
       const cambiati = riempiArea(this.sessione.scena, t.x, t.y, this.tileSelezionato)
-      this.opzioni.onMessaggio(cambiati > 0 ? `Riempite ${cambiati} caselle.` : 'Area gia\u0300 piena.')
+      this.opzioni.onMessaggio(
+        cambiati > 0 ? `Riempite ${cambiati} caselle.` : 'Area gia\u0300 piena.'
+      )
       this.sessione.fineModifica()
       this.richiediDisegno()
       return
@@ -568,6 +731,7 @@ export class Tela {
   }
 
   private pointerMove(evento: PointerEvent): void {
+    if (this.bloccata) return
     const p = this.puntoDaEvento(evento)
     this.opzioni.onPosizione(this.descriviPosizione(p))
 
@@ -579,7 +743,10 @@ export class Tela {
     }
 
     const trascinamento = this.trascinamento
-    if (!trascinamento) return
+    if (!trascinamento) {
+      this.aggiornaCursore(p)
+      return
+    }
 
     if (trascinamento.tipo === 'pan') {
       this.vista.x = trascinamento.vistaIniziale.x + (p.x - trascinamento.partenza.x)
@@ -617,14 +784,56 @@ export class Tela {
       this.incolla.x = t.x - trascinamento.scostamento.x
       this.incolla.y = t.y - trascinamento.scostamento.y
       this.richiediDisegno()
+      return
+    }
+
+    if (trascinamento.tipo === 'guida') {
+      const guida = this.sessione.guide.find((g) => g.id === trascinamento.id)
+      if (!guida) return
+      const grezzo = guida.asse === 'verticale' ? this.aMondoX(p.x) : this.aMondoY(p.y)
+      guida.posizione = this.griglia ? Math.round(grezzo / LATO_TILE) * LATO_TILE : Math.round(grezzo)
+      this.richiediDisegno()
+      return
+    }
+
+    if (trascinamento.tipo === 'oggetto') {
+      const oggetto = this.sessione.oggetti.find((o) => o.id === trascinamento.id)
+      if (!oggetto) return
+      const mondo = { x: this.aMondoX(p.x), y: this.aMondoY(p.y) }
+      const posizione = this.posizioneAgganciata(
+        oggetto,
+        mondo.x - trascinamento.presa.x,
+        mondo.y - trascinamento.presa.y
+      )
+      oggetto.x = posizione.x
+      oggetto.y = posizione.y
+      this.lineeAggancio = posizione.linee
+      this.richiediDisegno()
+      this.opzioni.onCambia()
+      return
+    }
+
+    if (trascinamento.tipo === 'ridimensiona') {
+      const oggetto = this.sessione.oggetti.find((o) => o.id === trascinamento.id)
+      if (!oggetto) return
+      const mondo = { x: this.aMondoX(p.x), y: this.aMondoY(p.y) }
+      let w = trascinamento.misuraIniziale.w + (mondo.x - trascinamento.inizio.x)
+      let h = trascinamento.misuraIniziale.h + (mondo.y - trascinamento.inizio.y)
+      if (this.griglia) {
+        w = Math.round(w / LATO_TILE) * LATO_TILE
+        h = Math.round(h / LATO_TILE) * LATO_TILE
+      }
+      oggetto.w = Math.max(LATO_TILE, Math.round(w))
+      oggetto.h = Math.max(LATO_TILE, Math.round(h))
+      this.richiediDisegno()
+      this.opzioni.onCambia()
     }
   }
 
   private pointerUp(evento: PointerEvent): void {
     const trascinamento = this.trascinamento
     this.trascinamento = null
-    if (this.spazioPremuto) this.tela.style.cursor = 'grab'
-    else this.tela.style.cursor = ''
+    this.tela.style.cursor = this.spazioPremuto ? 'grab' : ''
     if (!trascinamento) return
 
     if (trascinamento.tipo === 'pan') return
@@ -650,21 +859,255 @@ export class Tela {
 
     if (trascinamento.tipo === 'sposta-selezione') {
       this.posaIncolla()
-      // La selezione segue il contenuto spostato.
-      if (this.incolla === null && this.selezione) {
-        this.opzioni.onCambia()
-      }
       return
     }
 
-    void evento
+    if (trascinamento.tipo === 'guida') {
+      const p = this.puntoDaEvento(evento)
+      const guida = this.sessione.guide.find((g) => g.id === trascinamento.id)
+      // Riportare la guida sul righello la elimina, come in Photoshop.
+      if (guida && this.neIRighello(p)) {
+        this.sessione.guide = this.sessione.guide.filter((g) => g.id !== guida.id)
+        this.opzioni.onMessaggio('Guida eliminata.')
+      }
+      this.sessione.fineModifica()
+      this.richiediDisegno()
+      this.opzioni.onCambia()
+      return
+    }
+
+    if (trascinamento.tipo === 'oggetto' || trascinamento.tipo === 'ridimensiona') {
+      this.lineeAggancio = []
+      this.sessione.fineModifica()
+      this.richiediDisegno()
+      this.opzioni.onCambia()
+    }
   }
 
   private ruota(evento: WheelEvent): void {
     evento.preventDefault()
+    if (this.bloccata) return
     const p = this.puntoDaEvento(evento)
     const fattore = evento.deltaY < 0 ? 1.15 : 1 / 1.15
     this.cambiaZoom(fattore, p)
+  }
+
+  private aggiornaCursore(p: Punto): void {
+    if (this.spazioPremuto) {
+      this.tela.style.cursor = 'grab'
+      return
+    }
+    const guida = this.guidaSottoIlMouse(p)
+    if (guida) {
+      this.tela.style.cursor = guida.asse === 'verticale' ? 'col-resize' : 'row-resize'
+      return
+    }
+    if (this.neIRighello(p)) {
+      this.tela.style.cursor = 'copy'
+      return
+    }
+    if (this.strumento === 'oggetti') {
+      const o = this.oggettoSottoIlMouse(p)
+      this.tela.style.cursor = o ? 'move' : 'crosshair'
+      return
+    }
+    this.tela.style.cursor = ''
+  }
+
+  // ------------------------------ Guide ------------------------------
+
+  /** La guida piu' vicina al mouse, entro pochi pixel. */
+  private guidaSottoIlMouse(p: Punto): { id: string; asse: 'verticale' | 'orizzontale' } | null {
+    if (this.neIRighello(p)) return null
+    let migliore: { id: string; asse: 'verticale' | 'orizzontale' } | null = null
+    let distanzaMigliore = 5
+    for (const g of this.sessione.guide) {
+      // Conta solo la distanza sull'asse della guida.
+      const posizioneSchermo = g.asse === 'verticale' ? this.sx(g.posizione) : this.sy(g.posizione)
+      const distanza =
+        g.asse === 'verticale'
+          ? Math.abs(p.x - posizioneSchermo)
+          : Math.abs(p.y - posizioneSchermo)
+      if (distanza <= distanzaMigliore) {
+        distanzaMigliore = distanza
+        migliore = { id: g.id, asse: g.asse }
+      }
+    }
+    return migliore
+  }
+
+  private creaGuida(asse: 'verticale' | 'orizzontale', p: Punto): void {
+    this.sessione.iniziaModifica()
+    const grezzo = asse === 'verticale' ? this.aMondoX(p.x) : this.aMondoY(p.y)
+    const posizione = this.griglia
+      ? Math.round(grezzo / LATO_TILE) * LATO_TILE
+      : Math.round(grezzo)
+    const nuova = {
+      id: `guida-${Date.now().toString(36)}-${this.sessione.guide.length}`,
+      asse,
+      posizione
+    }
+    this.sessione.guide = [...this.sessione.guide, nuova]
+    this.trascinamento = { tipo: 'guida', id: nuova.id }
+    this.sessione.fineModifica()
+    this.opzioni.onMessaggio(
+      asse === 'verticale'
+        ? `Guida verticale a ${posizione} px. Trascinala sul righello per toglierla.`
+        : `Guida orizzontale a ${posizione} px. Trascinala sul righello per toglierla.`
+    )
+    this.richiediDisegno()
+    this.opzioni.onCambia()
+  }
+
+  /** Toglie tutte le guide (una sola operazione da annullare). */
+  cancellaGuide(): void {
+    if (this.sessione.guide.length === 0) return
+    this.sessione.iniziaModifica()
+    this.sessione.guide = []
+    this.sessione.fineModifica()
+    this.opzioni.onMessaggio('Guide eliminate.')
+    this.richiediDisegno()
+    this.opzioni.onCambia()
+  }
+
+  // ------------------------------ Oggetti ------------------------------
+
+  private oggettoSottoIlMouse(p: Punto): OggettoScena | null {
+    // Dall'ultimo al primo: quello disegnato sopra vince.
+    for (let i = this.sessione.oggetti.length - 1; i >= 0; i--) {
+      const o = this.sessione.oggetti[i]
+      const r = this.rettangoloSchermo(o)
+      if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return o
+    }
+    return null
+  }
+
+  private sullaManiglia(o: OggettoScena, p: Punto): boolean {
+    if (o.id !== this.oggettoSelezionatoId) return false
+    const r = this.rettangoloSchermo(o)
+    return Math.abs(p.x - (r.x + r.w)) <= 9 && Math.abs(p.y - (r.y + r.h)) <= 9
+  }
+
+  private nomePerNuovoOggetto(tipo: TipoOggetto): string {
+    const usati = this.sessione.oggetti.filter((o) => o.tipo === tipo).length
+    return `${NOMI_TIPO[tipo]} ${usati + 1}`
+  }
+
+  private inizioOggetto(p: Punto): void {
+    const mondo = { x: this.aMondoX(p.x), y: this.aMondoY(p.y) }
+    const esistente = this.oggettoSottoIlMouse(p)
+
+    if (esistente) {
+      this.oggettoSelezionatoId = esistente.id
+      this.sessione.iniziaModifica()
+      if (this.sullaManiglia(esistente, p)) {
+        this.trascinamento = {
+          tipo: 'ridimensiona',
+          id: esistente.id,
+          inizio: mondo,
+          misuraIniziale: { w: esistente.w, h: esistente.h }
+        }
+      } else {
+        this.trascinamento = {
+          tipo: 'oggetto',
+          id: esistente.id,
+          presa: { x: mondo.x - esistente.x, y: mondo.y - esistente.y }
+        }
+      }
+      this.opzioni.onCambia()
+      this.richiediDisegno()
+      return
+    }
+
+    // Nuovo oggetto, centrato sul puntatore.
+    const tipo = this.tipoNuovoOggetto
+    const larghezza = Math.max(1, this.larghezzaNuovoOggetto) * LATO_TILE
+    const altezza = Math.max(1, this.altezzaNuovoOggetto) * LATO_TILE
+    const nuovo: OggettoScena = {
+      id: nuovoIdOggetto(),
+      tipo,
+      nome: this.nomePerNuovoOggetto(tipo),
+      x: mondo.x - larghezza / 2,
+      y: mondo.y - altezza / 2,
+      w: larghezza,
+      h: altezza
+    }
+    this.sessione.iniziaModifica()
+    const posizione = this.posizioneAgganciata(nuovo, nuovo.x, nuovo.y)
+    nuovo.x = posizione.x
+    nuovo.y = posizione.y
+    this.sessione.oggetti = [...this.sessione.oggetti, nuovo]
+    this.oggettoSelezionatoId = nuovo.id
+    this.trascinamento = {
+      tipo: 'oggetto',
+      id: nuovo.id,
+      presa: { x: nuovo.w / 2, y: nuovo.h / 2 }
+    }
+    this.lineeAggancio = posizione.linee
+    this.opzioni.onMessaggio(`${nuovo.nome} aggiunto. Trascinalo per spostarlo, Canc per toglierlo.`)
+    this.opzioni.onCambia()
+    this.richiediDisegno()
+  }
+
+  /** Calcola dove finisce un oggetto trascinato, con agganci e limiti della scena. */
+  private posizioneAgganciata(
+    oggetto: OggettoScena,
+    propostaX: number,
+    propostaY: number
+  ): { x: number; y: number; linee: LineaAggancio[] } {
+    const larghezzaScena = this.sessione.scena.colonne * LATO_TILE
+    const altezzaScena = this.sessione.scena.righe * LATO_TILE
+
+    const esito = calcolaAggancio({
+      rettangolo: { x: propostaX, y: propostaY, w: oggetto.w, h: oggetto.h },
+      altri: this.sessione.oggetti
+        .filter((o) => o.id !== oggetto.id)
+        .map((o) => ({ x: o.x, y: o.y, w: o.w, h: o.h })),
+      guide: this.sessione.guide.map((g) => ({ asse: g.asse, posizione: g.posizione })),
+      larghezzaScena,
+      altezzaScena,
+      soglia: SOGLIA_AGGANCIO / this.vista.zoom,
+      magnete: this.magnete,
+      griglia: this.griglia
+    })
+
+    return {
+      x: Math.min(Math.max(0, Math.round(esito.x)), Math.max(0, larghezzaScena - oggetto.w)),
+      y: Math.min(Math.max(0, Math.round(esito.y)), Math.max(0, altezzaScena - oggetto.h)),
+      linee: esito.linee
+    }
+  }
+
+  /** Elimina l'oggetto scelto. Restituisce true se c'era qualcosa da eliminare. */
+  eliminaOggettoSelezionato(): boolean {
+    const o = this.oggettoSelezionato
+    if (!o) return false
+    this.sessione.iniziaModifica()
+    this.sessione.oggetti = this.sessione.oggetti.filter((x) => x.id !== o.id)
+    this.oggettoSelezionatoId = null
+    this.sessione.fineModifica()
+    this.opzioni.onMessaggio(`${o.nome} eliminato. Ctrl+Z per tornare indietro.`)
+    this.richiediDisegno()
+    this.opzioni.onCambia()
+    return true
+  }
+
+  /** Aggiorna un campo dell'oggetto scelto (usato dal pannello a destra). */
+  aggiornaOggetto(modifiche: Partial<OggettoScena>): void {
+    const o = this.oggettoSelezionato
+    if (!o) return
+    this.sessione.iniziaModifica()
+    Object.assign(o, modifiche)
+    this.sessione.oggetti = [...this.sessione.oggetti]
+    this.sessione.fineModifica()
+    this.richiediDisegno()
+    this.opzioni.onCambia()
+  }
+
+  selezionaOggetto(id: string | null): void {
+    this.oggettoSelezionatoId = id
+    this.richiediDisegno()
+    this.opzioni.onCambia()
   }
 
   // ------------------------------ Selezione, copia, incolla ------------------------------
@@ -717,7 +1160,9 @@ export class Tela {
       y: s ? s.y0 : 0
     }
     this.strumento = 'selezione'
-    this.opzioni.onMessaggio('Muovi il mouse e clicca per posare quello che hai copiato. Esc annulla.')
+    this.opzioni.onMessaggio(
+      'Muovi il mouse e clicca per posare quello che hai copiato. Esc annulla.'
+    )
     this.opzioni.onCambia()
     this.richiediDisegno()
     return true
@@ -756,7 +1201,9 @@ export class Tela {
 
   deseleziona(): void {
     this.selezione = null
+    this.oggettoSelezionatoId = null
     this.richiediDisegno()
+    this.opzioni.onCambia()
   }
 
   /** Scrive "x 34 y 12 px - tile 4, 1" per la barra in basso. */
@@ -766,16 +1213,10 @@ export class Tela {
     const tx = Math.floor(x / LATO_TILE)
     const ty = Math.floor(y / LATO_TILE)
     const dentro =
-      x >= 0 && y >= 0 && x < this.sessione.scena.colonne * LATO_TILE && y < this.sessione.scena.righe * LATO_TILE
+      x >= 0 &&
+      y >= 0 &&
+      x < this.sessione.scena.colonne * LATO_TILE &&
+      y < this.sessione.scena.righe * LATO_TILE
     return dentro ? `x ${x} y ${y} px - tile ${tx}, ${ty}` : `x ${x} y ${y} px`
   }
-}
-
-/** Esportata per i test: la formula di posizionamento dei tile sullo schermo. */
-export function posizioneTile(
-  cx: number,
-  cy: number,
-  vista: { x: number; y: number; zoom: number }
-): { x: number; y: number } {
-  return { x: vista.x + cx * LATO_TILE * vista.zoom, y: vista.y + cy * LATO_TILE * vista.zoom }
 }

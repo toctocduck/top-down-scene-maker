@@ -207,6 +207,16 @@ class App {
   /** Clic su un elemento della pagina, per selettore CSS. */
   async clicSu(selettore) {
     const p = await this.posizione(selettore)
+    // Controlla che in quel punto ci sia davvero l'elemento voluto: se un
+    // pannello copre il pulsante, il clic andrebbe a vuoto e il test mentirebbe.
+    const sopra = await this.valuta(`
+      const el = document.elementFromPoint(${p.x}, ${p.y});
+      return el ? (el.id || el.tagName) : null;
+    `)
+    const atteso = selettore.replace(/^#/, '')
+    if (sopra !== atteso && !sopra?.startsWith(atteso)) {
+      console.log(`ATTENZIONE: su ${selettore} c'e' invece "${sopra}"`)
+    }
     await this.clic(p.x, p.y)
     return p
   }
@@ -412,7 +422,150 @@ async function main() {
     `)
     verifica('L\u2019incolla posa i tile copiati', incollato > 6, `${incollato} tile incollati`)
 
-    // ---------- 9. Dimensioni della scena ----------
+    // ---------- 9. Guide trascinabili dai righelli ----------
+    await app.clicSu('#adatta')
+    const areaG = await app.posizione('#tela')
+    const vistaG = await app.valuta(
+      'const t = window.__scenaGbc.tela; return { x: t.vista.x, y: t.vista.y, zoom: t.vista.zoom };'
+    )
+    const baseG = { x: areaG.x - areaG.w / 2, y: areaG.y - areaG.h / 2 }
+    const suSchermo = (mx, my) => ({
+      x: baseG.x + vistaG.x + mx * vistaG.zoom,
+      y: baseG.y + vistaG.y + my * vistaG.zoom
+    })
+
+    // Dal righello in alto verso il centro della scena.
+    await app.trascina({ x: baseG.x + 140, y: baseG.y + 10 }, suSchermo(80, 64))
+    const guideDopo = await app.valuta(
+      'return window.__scenaGbc.sessione.guide.map(g => ({ asse: g.asse, pos: g.posizione }));'
+    )
+    verifica(
+      'Trascinando dal righello nasce una guida orizzontale',
+      guideDopo.length === 1 && guideDopo[0].asse === 'orizzontale',
+      JSON.stringify(guideDopo)
+    )
+    verifica(
+      'La guida si ferma su un multiplo di 8',
+      guideDopo[0] && guideDopo[0].pos % 8 === 0,
+      `pos=${guideDopo[0]?.pos}`
+    )
+    await app.screenshot('fase2-01-guida')
+
+    // Riportandola sul righello deve sparire.
+    const doveGuida = suSchermo(80, guideDopo[0].pos)
+    await app.trascina(doveGuida, { x: baseG.x + 140, y: baseG.y + 8 })
+    const guideSparite = await app.valuta('return window.__scenaGbc.sessione.guide.length;')
+    verifica('Riportando la guida sul righello si elimina', guideSparite === 0, `${guideSparite} guide`)
+
+    // Guida verticale, che ci serve per provare il magnete.
+    await app.trascina({ x: baseG.x + 8, y: baseG.y + 140 }, suSchermo(96, 60))
+    const guidaVerticale = await app.valuta(
+      `return window.__scenaGbc.sessione.guide.filter(g => g.asse === 'verticale').map(g => g.posizione);`
+    )
+    verifica(
+      'La guida verticale si crea dal righello di sinistra',
+      guidaVerticale.length === 1 && guidaVerticale[0] === 96,
+      JSON.stringify(guidaVerticale)
+    )
+
+    // ---------- 10. Oggetti e aggancio magnetico ----------
+    await app.clicSu('[data-strumento="oggetti"]')
+    await app.clic(suSchermo(40, 40).x, suSchermo(40, 40).y)
+    const primoOggetto = await app.valuta(`
+      const o = window.__scenaGbc.sessione.oggetti[0];
+      return o ? { tipo: o.tipo, x: o.x, y: o.y, w: o.w, h: o.h, nome: o.nome,
+                   scelto: window.__scenaGbc.tela.oggettoSelezionatoId === o.id } : null;
+    `)
+    verifica(
+      'Cliccando con lo strumento Oggetti nasce un attore',
+      primoOggetto && primoOggetto.tipo === 'attore' && primoOggetto.w === 16,
+      JSON.stringify(primoOggetto)
+    )
+    verifica('Il nuovo oggetto risulta scelto', primoOggetto?.scelto === true)
+
+    // Per essere sicuri che agganci il MAGNETE (e non la griglia), spostiamo la
+    // guida in un punto che NON e' multiplo di 8 e spegniamo la griglia.
+    await app.clicSu('#griglia')
+    await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      s.guide.find(g => g.asse === 'verticale').posizione = 100;
+      window.__scenaGbc.tela.richiediDisegno();
+      return 1;
+    `)
+    await attendi(120)
+
+    const centro = suSchermo(primoOggetto.x + primoOggetto.w / 2, primoOggetto.y + primoOggetto.h / 2)
+    const scarto = 100 - primoOggetto.x - 1 // un pixel prima del bordo sinistro della guida
+    await app.mouse('mousePressed', centro.x, centro.y)
+    const destinazione = { x: centro.x + scarto * vistaG.zoom, y: centro.y }
+    for (let i = 1; i <= 8; i++) {
+      await app.mouse('mouseMoved', centro.x + ((destinazione.x - centro.x) * i) / 8, centro.y, {
+        buttons: 1
+      })
+      await attendi(20)
+    }
+    await attendi(120)
+
+    const linee = await app.valuta('return window.__scenaGbc.tela.lineeAggancio;')
+    verifica(
+      'Mentre trascini vicino alla guida compare la linea di aggancio',
+      Array.isArray(linee) && linee.some((l) => l.asse === 'verticale' && l.posizione === 100),
+      JSON.stringify(linee)
+    )
+
+    // La linea deve essere DAVVERO magenta sullo schermo, non solo calcolata.
+    const pixelMagenta = await app.valuta(`
+      const c = document.getElementById('tela');
+      const g = c.getContext('2d');
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let quanti = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i] > 200 && d[i + 1] < 90 && d[i + 2] > 180) quanti++;
+      }
+      return quanti;
+    `)
+    verifica(
+      'La linea di aggancio si vede magenta sullo schermo',
+      pixelMagenta > 100,
+      `${pixelMagenta} pixel magenta`
+    )
+    await app.screenshot('fase2-03-aggancio')
+
+    await app.mouse('mouseReleased', destinazione.x, destinazione.y, { buttons: 0 })
+    await attendi(150)
+
+    const dopoAggancio = await app.valuta(`
+      const o = window.__scenaGbc.sessione.oggetti[0];
+      return { x: o.x, y: o.y };
+    `)
+    verifica(
+      'Lasciando il mouse l\u2019oggetto resta agganciato alla guida',
+      [84, 92, 100].includes(dopoAggancio.x),
+      `x=${dopoAggancio.x}`
+    )
+    await app.clicSu('#griglia')
+
+    // Il magnete si spegne con un clic e la linea non compare piu'.
+    await app.clicSu('#magnete')
+    const magneteSpento = await app.valuta(`
+      return { magnete: window.__scenaGbc.tela.magnete,
+               attivo: document.getElementById('magnete').classList.contains('attivo') };
+    `)
+    verifica(
+      'Il magnete si spegne con un clic',
+      magneteSpento.magnete === false && magneteSpento.attivo === false,
+      JSON.stringify(magneteSpento)
+    )
+    await app.clicSu('#magnete')
+
+    // Cancella l'oggetto scelto.
+    await app.tasto('Delete', { code: 'Delete', vk: 46 })
+    const dopoCanc = await app.valuta('return window.__scenaGbc.sessione.oggetti.length;')
+    verifica('Canc elimina l\u2019oggetto scelto', dopoCanc === 0, `${dopoCanc} oggetti`)
+
+    await app.screenshot('fase2-02-oggetti')
+
+    // ---------- 11. Dimensioni della scena ----------
     await app.valuta(`
       const c = document.getElementById('colonne');
       c.value = '24'; c.dispatchEvent(new Event('change'));
@@ -429,7 +582,7 @@ async function main() {
       JSON.stringify(dimensioni)
     )
 
-    // ---------- 10. Salvataggio automatico ----------
+    // ---------- 12. Salvataggio automatico ----------
     await attendi(1200)
     const salvato = await app.valuta(`
       const testo = await window.scena.autosalva.leggi();
@@ -443,7 +596,7 @@ async function main() {
       JSON.stringify(salvato)
     )
 
-    // ---------- 11. PNG esportato con soli 4 colori ----------
+    // ---------- 13. PNG esportato con soli 4 colori ----------
     const preparato = await app.valuta(`
       const p = await window.__scenaGbc.preparaPng();
       return { larghezza: p.larghezza, altezza: p.altezza, byte: p.byte.length,
