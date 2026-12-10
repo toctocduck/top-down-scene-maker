@@ -2,6 +2,7 @@
 node_modules/
 out/
 dist/
+build/icon.png
 
 # File temporanei del sistema
 .DS_Store

@@ -2,10 +2,9 @@
   "name": "scena-gbc",
   "productName": "Top-Down Scene Maker",
   "version": "0.1.0",
-  "description": "Editor visuale di sfondi a tile per Game Boy Color, integrato con GB Studio",
+  "description": "Editor di mappe e sfondi a tile per Game Boy Color, per GB Studio",
   "author": {
-    "name": "Tommaso",
-    "email": "tommaso@example.com"
+    "name": "toctocduck"
   },
   "license": "MIT",
   "main": "./out/main/index.js",
@@ -16,7 +15,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "electron-vite build && node test/e2e.mjs",
-    "dist": "npm run build && electron-builder --linux",
+    "dist": "npm run icone && npm run build && electron-builder --linux",
     "icone": "bash scripts/crea-icona.sh"
   },
   "devDependencies": {
@@ -28,6 +27,13 @@
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
-  "homepage": "https://scenagbc.example",
-  "desktopName": "scena-gbc.desktop"
+  "homepage": "https://github.com/toctocduck/top-down-scene-maker",
+  "desktopName": "scena-gbc.desktop",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/toctocduck/top-down-scene-maker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/toctocduck/top-down-scene-maker/issues"
+  }
 }

@@ -1,74 +1,122 @@
 # Top-Down Scene Maker
 
-Un editor visuale per disegnare gli **sfondi a tile** dei giochi Game Boy Color
-fatti con [GB Studio](https://www.gbstudio.dev). GB Studio non ha un modo
-integrato per disegnare gli sfondi: questa app copre quel vuoto.
+Editor di mappe a tile per Game Boy Color, pensato per chi lavora con GB Studio.
 
-L'interfaccia è tutta in italiano e parla di tile, non di codice.
+GB Studio non ha un editor di sfondi: la scena si disegna sopra un PNG da 160x144
+pixel che usa quattro colori soltanto. Questo programma serve a disegnare quel PNG,
+a tenere in ordine attori, trigger e uscite, e a salvarlo direttamente nella cartella
+`assets/backgrounds` del progetto GB Studio.
 
----
+Oltre al disegno ci sono tre cose che di solito tocca fare a mano:
 
-## Avviare l'app
+- un kit di 232 tile già pronti (strade, tetti, negozi, mare, bosco, montagna, grotte,
+  spiaggia, neve, interni, mobili, cucina), tutti nei quattro colori ufficiali;
+- un generatore di edifici: scegli piani, ascensore, scale e tetto e ti ritrovi la
+  facciata più una scena per ogni piano, già collegate tra loro;
+- i timbri, cioè pezzi di scena salvati con un nome e riposati con un clic.
 
-Nel terminale, dentro questa cartella:
+L'interfaccia è tutta in italiano. Gira su Linux.
+
+Versione attuale: 0.1.0.
+
+## Installare
+
+I pacchetti pronti stanno nella pagina delle release:
+<https://github.com/toctocduck/top-down-scene-maker/releases>
+
+| File | Come si usa |
+| --- | --- |
+| `Top-Down Scene Maker-0.1.0.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
+| `scena-gbc_0.1.0_amd64.deb` | `sudo apt install ./scena-gbc_0.1.0_amd64.deb` |
+
+Il pacchetto `.deb` si chiama `scena-gbc` perché è il nome tecnico del progetto, quello
+che decide anche la cartella dei dati. Nel menu delle applicazioni compare comunque
+come Top-Down Scene Maker.
+
+I due file non stanno nel repository: sono troppo grossi per git. Vengono allegati
+alla release, come si fa di solito con i binari compilati.
+
+## Compilare da sorgente
+
+Serve Node.js 20 o superiore (qui è stato usato Node 22). Electron arriva con le
+dipendenze, non va installato a parte.
+
+```bash
+npm ci
+npm start          # compila e apre l'app
+npm run dev        # come sopra, ma ricompila mentre modifichi il codice
+```
+
+Se preferisci un solo comando che fa tutto, c'è lo script:
 
 ```bash
 ./avvia.sh
 ```
 
-La prima volta installa da solo quello che serve (qualche minuto). Dopo, si apre
-in due secondi.
-
-Se preferisci i comandi npm:
-
-```bash
-npm install     # solo la prima volta
-npm start       # compila e avvia
-npm run dev     # come sopra, ma con ricarica automatica mentre modifichi il codice
-```
-
-## Creare l'installer per Linux
+Per costruire i pacchetti `.deb` e AppImage:
 
 ```bash
 ./crea-installer.sh
+# oppure
+npm run dist
 ```
 
-Alla fine, nella cartella `dist/`, trovi due file:
+Il risultato finisce in `dist/`. Sono gli stessi due file che si allegano alla release.
 
-| File | A cosa serve |
-| --- | --- |
-| `scena-gbc_0.1.0_amd64.deb` | da installare con doppio clic (o `sudo apt install ./scena-gbc_0.1.0_amd64.deb`) |
-| `Top-Down Scene Maker-0.1.0.AppImage` | funziona senza installare: rendi eseguibile il file e aprilo |
+L'icona dell'app (`build/icon.png`) non è nel repository perché è un'immagine generata:
+la ricrea `npm run icone`, che usa ImageMagick. Se ImageMagick non c'è, il pacchetto si
+costruisce lo stesso e prende l'icona di default di Electron. La ricetta dell'icona sta
+in `scripts/crea-icona.sh`, sono una decina di righe di `convert`.
 
----
+## Primo giro
 
-## Cosa sa fare
+1. Apri l'app. La scena di partenza è 20x18 tile, cioè una schermata Game Boy.
+2. Nel pannello a sinistra, sotto Tileset, apri il menu **Kit** e scegli una categoria
+   (per esempio Terreno). I tile compaiono nel riquadro e si usano col pennello.
+3. Disegna. La rotellina ingrandisce, Spazio più trascinamento sposta la vista,
+   Ctrl+Z torna indietro.
+4. Nel pannello GB Studio premi **Collega progetto GB Studio** e scegli il file
+   `.gbsproj` del tuo gioco.
+5. Scrivi il nome dello sfondo e premi **Esporta nello sfondo**.
+6. Riapri il progetto in GB Studio: gli sfondi vengono letti dalla cartella
+   `assets/backgrounds`, quindi se GB Studio era già aperto va chiuso e riaperto.
 
-### Disegnare
+## Le funzioni, una per una
 
-- **Griglia di tile 8×8.** La scena predefinita è 20×18 tile (160×144 pixel,
-  cioè una schermata Game Boy). Le misure si cambiano dal pannello a destra.
-- **Linee tratteggiate** ogni 160×144 pixel: mostrano dove finisce una schermata
-  e comincia la successiva.
-- **Pennello, gomma, riempimento** e **selezione rettangolare** con copia
-  (Ctrl+C) e incolla (Ctrl+V). Con Alt premuto prendi il tile che hai sotto il
-  mouse, senza cambiare strumento.
-- **Righelli in tile** ai bordi dello schermo.
+### Disegno
 
-### Disegnare in fretta (e senza fatica)
+La griglia è fatta di tile da 8x8 pixel. Le misure della scena si cambiano dal riquadro
+in alto: colonne e righe in tile, con il numero di pixel calcolato accanto. Le linee
+tratteggiate ogni 160x144 pixel segnano dove finisce una schermata e comincia la
+successiva, utile quando la mappa è più grande dello schermo del Game Boy.
 
-- **Shift + clic** su piu' tile del pannello: il pennello **Misto** li alterna da solo,
-  cosi' l'erba non viene tutta identica. Il pulsante Misto accende e spegne l'effetto.
-- **Tasto destro**: cancelli al volo, senza cambiare strumento.
-- **Alt + clic** sulla scena: prendi il tile che hai sotto il mouse.
-- **Tasti 1-9**: scegli il primo tile (o lo sommi, con Shift). **`[`** e **`]`** girano la lista.
-- Rotellina per lo zoom, **Spazio + trascina** per spostare la vista, **Ctrl+Z / Ctrl+Y**
-  per annullare e ripetere senza limiti.
+Gli strumenti sono pennello, gomma, riempi area, selezione rettangolare e oggetti.
+Con la selezione si copia e si incolla (Ctrl+C e Ctrl+V) e con Canc si svuota la zona
+scelta. Il tasto destro del mouse cancella al volo senza cambiare strumento, Alt più clic
+prende il tile che hai sotto il puntatore.
 
-### Il kit base di tile (232 tile pronti, 16 categorie)
+Con Shift più clic sul pannello dei tile se ne scelgono due o più: il pennello **Misto**
+li alterna mentre trascini, così l'erba non viene tutta identica. Il pulsante Misto
+accende e spegne l'effetto.
 
-Nel pannello **Tileset** c'è un menu **Kit**: scegli una categoria e i tile
-compaiono subito, pronti da usare col pennello. Ci sono:
+I righelli in alto e a sinistra misurano in tile. Da lì si tirano fuori le guide, come
+in Photoshop: si trascinano per spostarle e si eliminano riportandole sul righello. Il
+pulsante Togli tutte le guide le rimuove in un colpo.
+
+Il livello oggetti serve a mettere attori, trigger e uscite: si sceglie il tipo, la
+misura in tile, e si clicca sulla scena. Gli oggetti si trascinano e si ridimensionano
+dalla manina in basso a destra. Mentre trascini, l'oggetto scatta sui bordi e sui centri
+degli altri oggetti, sulle guide, sui bordi della scena e sulla griglia da 8 pixel, e
+compare una linea magenta nel punto in cui ha agganciato. Magnete e Griglia 8px si
+accendono con un clic o con i tasti M e G.
+
+L'annulla e il ripeti (Ctrl+Z, Ctrl+Y) non hanno un limite pratico di passi. Il
+salvataggio è automatico: mezzo secondo dopo l'ultima modifica il progetto è già sul
+disco. Apri e Salva servono solo se vuoi tenere più progetti separati.
+
+### Kit di tile
+
+Sono 232 tile divisi in sedici categorie. Si caricano dal menu Kit nel pannello Tileset.
 
 | Categoria | Cosa contiene |
 | --- | --- |
@@ -79,191 +127,138 @@ compaiono subito, pronti da usare col pennello. Ci sono:
 | Bosco e piante | alberi, pini, cespugli, fiori, rocce, tronchi, ceppi, funghi, canne, muschio |
 | Montagna | rocce chiare e scure, neve, ghiaione, crepaccio |
 | Città | quattro campane della raccolta differenziata, cestino, panchine, lampioni, semaforo, cartello, fontana, cassetta delle lettere, idrante, pozzanghere, tombino |
-| Negozi | insegne, tende da sole a righe, porte e vetrine del negozio, distributore, orologio |
+| Negozi | insegne, tende da sole a righe, porte e vetrine, distributore, orologio |
 | Interni | pavimenti in legno, piastrelle (anche a scacchi), muri interni, carta da parati, porta interna, scala |
 | Mobili | letto completo, tavoli, sedie, armadi, divano in tre pezzi, tappeti, scaffale, camino |
 | Cucina e bagno | piano cucina, frigo, lavandino, fornello, WC, vasca, doccia, lampade, quadri |
 | Palazzi moderni | facciate a pannelli, vetrate, muri di vetro, balconi, finestre a nastro, parapetti, antenne, condizionatori, insegne luminose, porte a vetri, gradini, griglie, pilastri |
 | Villaggio | muri a graticcio, tetti di paglia, travi, porte di stalla, persiane, pozzi, staccionate, botti, ruote, campanili, muri di sassi |
 | Grotta | rocce, pavimenti, stalattiti e stalagmiti, cristalli, funghi luminosi, acqua sotterranea, teschi, torce, porte e scale di pietra, pilastri |
-| Spiaggia e tropici | sabbia (3 tipi), onde, rive, ombrelloni, sdraio, palme, pontili, barche, salvagenti, castelli di sabbia |
+| Spiaggia e tropici | sabbia in tre tipi, onde, rive, ombrelloni, sdraio, palme, pontili, barche, salvagenti, castelli di sabbia |
 | Neve e ghiaccio | manto nevoso, impronte, ghiaccio (anche crepato), pini e rocce innevate, pupazzi di neve, ghiaccioli, igloo, slitte |
 
-Sono disegnati dentro l'app (file `src/shared/kit-base.ts`), quindi:
+I tile sono disegnati dentro l'app, in `src/shared/kit-base.ts`: niente da scaricare e
+nessun dubbio sulla licenza, sono coperti dalla MIT come il resto. Ogni tile è una fila
+di otto numeri da 0 a 3, quindi si possono correggere a mano o ridisegnare nella
+modalità Asset.
 
-- non serve scaricare niente e non ci sono dubbi sulla licenza: sono **tuoi**,
-  licenza MIT come il resto dell'app;
-- puoi modificarli: apri la categoria, scegli il tile e ridisegnalo con la
-  modalità **Asset**, poi "Usa come tileset";
-- sono già nei quattro colori ufficiali, quindi quello che vedi è quello che
-  GB Studio esporterà.
+### Modalità Asset
 
-Per aggiungerne altri basta copiare un blocco esistente dentro `kit-base.ts` e
-cambiare i pixel: ogni tile è una fila di otto numeri da 0 a 3.
+In alto, accanto al marchio, ci sono due pulsanti: **Scena** e **Asset**. In modalità
+Asset l'app diventa un piccolo editor di pixel per disegnare sprite, oggetti, tile e
+sfondi piccoli:
 
-### Edifici pronti: facciata + interni collegati
+- quattro colori soli, quelli Game Boy, con pennello, gomma, secchia e contagocce;
+- misure da 1 a 128 pixel per lato, con **Applica dimensioni** che non butta via il
+  disegno già fatto;
+- **Specchio**, **Inverti**, **Contorno** (aggiunge il bordo scuro intorno alla figura),
+  **Svuota**, **Annulla** e **Ripeti**;
+- linee ogni 8 pixel, che sono i confini dei tile del Game Boy;
+- **Salva nella libreria** mette il disegno nella tua libreria con la sua scheda;
+- **Usa come tileset** lo carica subito come tileset della scena (servono misure
+  multiple di 8);
+- **Esporta PNG** salva il file dove vuoi.
 
-Nel pannello **Edifici pronti** (a destra) c'è il pulsante **Crea un edificio**.
-Si apre un modulo con:
+### Edifici pronti
 
-- **Nome** dell'edificio;
-- **Stile**: palazzo moderno, casa di campagna, negozio;
-- **Piani** (da 1 a 6) e **larghezza** della facciata in tile (4-10);
-- **Scale** sì/no, **Ascensore** sì/no, **Tetto praticabile** sì/no;
-- un riepilogo che si aggiorna mentre scegli.
+Nel pannello **Edifici pronti** c'è il pulsante **Crea un edificio**. Il modulo chiede
+nome, stile (palazzo moderno, casa di campagna, negozio), numero di piani (da 1 a 6),
+larghezza della facciata in tile (da 4 a 10) e tre caselle: scale, ascensore, tetto
+praticabile. Il riepilogo si aggiorna mentre scegli.
 
-Quando confermi, l'app fa tutto da sola:
+Alla conferma l'app prepara il tileset con i pezzi giusti, disegna la facciata nella
+scena appoggiata in basso al centro, mette l'uscita "Entra in ..." sulla porta e crea
+una scena per ogni piano con muri, pavimento, porta d'ingresso, le scale (salita e
+discesa), l'ascensore se l'hai chiesto, più il tetto con il parapetto.
 
-1. prepara il **tileset** con i pezzi giusti (facciata, tetti, pavimenti, ascensore...);
-2. disegna la **facciata** nella scena, appoggiata in basso al centro, e mette l'uscita
-   "Entra in ..." sulla porta;
-3. crea **una scena per ogni piano**, con muri attorno, pavimento, porta d'ingresso,
-   le **scale** (salita e discesa) e l'**ascensore** se li hai chiesti, piu' il
-   **tetto** con il parapetto;
-4. salvale nella cartella dell'edificio insieme alla scena esterna.
+Nel pannello compaiono poi i pulsanti **Esterno (facciata)**, **Piano terra**, **Piano 1**
+e così via fino al **Tetto**: un clic apre quella scena nell'editor con il suo tileset,
+e da lì la esporti in GB Studio come qualsiasi altra. L'esterno resta salvato, quindi
+si torna indietro con un clic.
 
-Nel pannello compaiono i pulsanti **Esterno (facciata)**, **Piano terra**, **Piano 1**...
-e **Tetto**: un clic apre quella scena nell'editor, con il suo tileset, e da lì la
-esporti in GB Studio come qualsiasi altro sfondo. L'esterno resta sempre salvato,
-quindi si torna indietro con un clic.
+Le cartelle degli edifici stanno nella cartella dati dell'app (`edifici/<nome>/`) e
+sono progetti normali, uno per scena.
 
-I file dell'edificio stanno nella cartella dati dell'app (`edifici/<nome>/`): sono
-progetti Top-Down Scene Maker normali, uno per scena.
+### Timbri
 
-### Timbri: salva un pezzo di scena e riusalo
+Un timbro è un pezzo di scena che vuoi riusare: una casa, un albero, un tratto di muro,
+una staccionata.
 
-Nel pannello **Timbri** (a destra) puoi conservare un pezzo di scena — una casa, un
-albero, un pezzo di muro, una staccionata — e riposarlo dove vuoi con un clic.
+1. Prendi lo strumento **Selezione** e trascina un rettangolo sulla scena.
+2. Scrivi un nome nel campo e premi **Salva la selezione come timbro**.
+3. La scheda compare nell'elenco col disegnino e la misura, per esempio `3 x 2 tile, 4 pieni`.
+4. **Usa** attacca il timbro al mouse: clicchi dove lo vuoi e si posa.
+5. **Togli** lo cancella dall'elenco.
 
-1. prendi lo strumento **Selezione** e trascina un rettangolo sulla scena;
-2. scrivi un nome nel campo (**albero**, **muro lungo**, ...) e premi **Salva timbro**;
-3. il timbro compare nell'elenco con il suo **disegnino** e la sua misura
-   (per esempio `3 x 2 tile, 4 pieni`);
-4. per riusarlo, premi **Usa**: il timbro si attacca al mouse, basta cliccare dove lo vuoi;
-5. per liberartene, premi **Togli** accanto al suo nome.
+Un nome già usato sostituisce il timbro vecchio, così l'elenco non si riempie di
+doppioni. Il disegnino è una fotografia scattata al salvataggio, quindi la scheda mostra
+il pezzo giusto anche se poi cambi tileset.
 
-I timbri restano da un avvio all'altro: stanno in `timbri.json`, nella cartella dati
-dell'app. Un nome gia' usato sostituisce il timbro vecchio, cosi' l'elenco non si
-riempie di doppioni. Il disegnino e' una fotografia scattata al momento del salvataggio,
-quindi la scheda mostra il pezzo giusto anche se poi cambi tileset. Il pannello si vede solo in modalita' **Scena**: i timbri sono
-pezzi di scena, non simboli dell'editor degli asset.
+### Ricerca di asset gratuiti
 
-### Disegnare gli asset (modalità Asset)
+Nel pannello a sinistra c'è **Cerca asset gratuiti**. La finestra ha due schede.
 
-In alto, accanto al marchio, ci sono due pulsanti: **Scena** e **Asset**.
-Passando ad **Asset** l'app diventa un piccolo editor di pixel per disegnare
-sprite, oggetti, tile e piccoli sfondi:
+**Cerca** mette insieme tre gruppi di risultati: i posti dove cercare (OpenGameArt,
+itch.io, Kenney, GB Studio Community Assets, Lospec) che si aprono nel browser già
+impostati sulla ricerca Game Boy; i pacchetti ufficiali di GB Studio presi dal registro
+ufficiale con anteprima, autore e licenza; i repository su GitHub cercati con l'API
+ufficiale, con la licenza in chiaro e la possibilità di sfogliare le immagini.
 
-- quattro colori soli (quelli Game Boy), pennello, gomma, secchio e contagocce;
-- dimensioni libere da 1 a 128 pixel per lato, con **Applica dimensioni** che
-  non perde quello che hai già disegnato;
-- **Specchio**, **Inverti**, **Contorno** (aggiunge il bordo scuro attorno alla
-  figura), **Svuota**, **Annulla** e **Ripeti**;
-- linee ogni 8 pixel: sono i confini dei tile del Game Boy;
-- **Salva nella libreria**: il disegno finisce nella tua libreria con la sua
-  scheda (autore: tu, licenza: tua);
-- **Usa come tileset**: il disegno diventa subito il tileset della scena (servono
-  misure multiple di 8);
-- **Esporta PNG**: salvi il file dove vuoi.
+**La mia libreria** elenca quello che hai aggiunto. Ogni asset ha la sua cartella con
+un `scheda.json` accanto che dice autore, licenza, provenienza e data. Da lì un PNG
+diventa il tileset della scena con un clic, e puoi anche importare un PNG scaricato da
+te.
 
-### Guide e oggetti
-
-- **Guide trascinabili**: trascina dal righello in alto (guida orizzontale) o da
-  quello a sinistra (guida verticale). Si spostano con il mouse e si eliminano
-  riportandole sul righello, come in Photoshop. Il pulsante "Togli tutte le
-  guide" le rimuove in un colpo, e Ctrl+Z torna indietro.
-- **Livello oggetti**: con lo strumento Oggetti (tasto O) scegli tipo (attore,
-  trigger, uscita) e misura in tile, poi clicchi sulla scena. Si trascinano per
-  spostarli e si ridimensionano dalla maniglia in basso a destra.
-- **Agganci magnetici**: mentre trascini, l'oggetto scatta sui bordi e sui centri
-  degli altri oggetti, sulle guide, sui bordi della scena e sulla griglia di 8
-  pixel. Quando scatta compare una **linea magenta**.
-- **Magnete** (M) e **Griglia 8px** (G) si accendono e si spengono con un clic.
-
-### Muoversi
-
-- **Rotellina**: zoom (ingrandisce dove punta il mouse).
-- **Spazio + trascina**: sposta la vista.
-- **Ctrl+0** oppure il pulsante **Adatta**: fa entrare tutta la scena.
-
-### Non perdere il lavoro
-
-- **Ctrl+Z / Ctrl+Y**: annulla e ripeti, senza un limite pratico di passi.
-- **Salvataggio automatico**: ogni modifica viene scritta da sola sul disco
-  circa mezzo secondo dopo.
-- **Apri / Salva**: per tenere più progetti separati.
-
-### Cercare asset gratuiti
-
-Nel pannello a sinistra c'è **Cerca asset gratuiti**. Si apre una finestra con
-due schede.
-
-**Cerca** — tre gruppi di risultati:
-
-1. **Posti dove cercare**: OpenGameArt, itch.io, Kenney, GB Studio Community
-   Assets, Lospec. Si aprono nel browser, già impostati sulla ricerca Game Boy.
-2. **Pacchetti ufficiali di GB Studio**: presi dal registro ufficiale, con
-   anteprima, autore e licenza.
-3. **Repository su GitHub**: cercati con l'API ufficiale, con la licenza in
-   chiaro. Puoi sfogliare le immagini di un repository e aggiungerle alla
-   libreria.
-
-**La mia libreria** — gli asset che hai aggiunto, ciascuno nella sua cartella
-con un `scheda.json` accanto che dice autore, licenza, provenienza e data.
-Da qui puoi usare un PNG come tileset con un clic, oppure aggiungere un PNG che
-hai scaricato tu.
-
-#### Cosa si può fare e cosa no (verificato leggendo i termini dei siti)
+Non tutti i siti si possono cercare da dentro un programma. Questo è quello che ho
+verificato leggendo i termini:
 
 | Fonte | Ricerca dentro l'app | Download automatico |
 | --- | --- | --- |
 | GitHub (API ufficiale) | sì | sì, ma solo se il repository dichiara una licenza |
 | Registro ufficiale di GB Studio | sì | sì, ma solo per le licenze libere |
-| OpenGameArt | no: non ha API e lo scraping può far bloccare l'IP | no: si apre il browser |
-| itch.io | no: i termini vietano la raccolta automatica | no: si apre il browser |
-| Kenney | no: nessuna API, e `robots.txt` vieta le cartelle di download | no: si apre il browser |
+| OpenGameArt | no, non ha API e lo scraping può far bloccare l'IP | no, si apre il browser |
+| itch.io | no, i termini vietano la raccolta automatica | no, si apre il browser |
+| Kenney | no, nessuna API e `robots.txt` vieta le cartelle di download | no, si apre il browser |
 
-Per questo l'app non scarica mai niente da quei tre siti: mostra un pulsante che
-li apre nel browser. Kenney resta comunque la fonte più comoda da usare a mano,
-perché è tutta CC0.
+Per questo l'app non scarica mai niente da quei tre siti: mostra un pulsante che li apre
+nel browser. Kenney resta la fonte più comoda da usare a mano, perché è tutta CC0.
 
-L'app contatta solo `plugins.gbstudio.dev`, `api.github.com` e
-`raw.githubusercontent.com`, e solo quando premi **Cerca**: nessun dato viene
-inviato e nessun'altra richiesta parte da sola. GitHub, senza un account,
-concede 60 richieste all'ora: se le finisci l'app te lo dice in italiano invece
-di dare errore.
+Le richieste di rete partono solo quando premi Cerca, e solo verso
+`plugins.gbstudio.dev`, `api.github.com` e `raw.githubusercontent.com`. GitHub senza
+account concede 60 richieste all'ora: finite quelle, l'app lo dice in italiano invece di
+tirare fuori un errore di rete.
 
 ### Esportare in GB Studio
 
-1. Nel riquadro **GB Studio** a destra premi **Collega progetto GB Studio**.
-2. Scegli il file `.gbsproj` che sta dentro la cartella del tuo gioco.
-   Da quel momento l'app ricorda il collegamento anche dopo essere stata chiusa.
-3. Scrivi il nome dello sfondo (solo lettere, numeri e trattini) e premi
-   **Esporta nello sfondo**.
+1. Nel riquadro GB Studio premi **Collega progetto GB Studio** e scegli il file
+   `.gbsproj` dentro la cartella del gioco. Il collegamento resta memorizzato anche
+   dopo aver chiuso l'app.
+2. Scrivi il nome dello sfondo (lettere, numeri e trattini) e premi **Esporta nello sfondo**.
 
-L'app controlla prima le regole di GB Studio e, se qualcosa non va, spiega in
-italiano cosa correggere: dimensioni multiple di 8, minimo 160×144 pixel, nessun
-lato oltre 2040 pixel, superficie fino a 1.048.320 pixel, solo i quattro colori
-ufficiali. Se lo sfondo esiste già, chiede prima di sostituirlo.
+Prima di scrivere, l'app controlla le regole di GB Studio e se qualcosa non va spiega in
+italiano cosa sistemare:
 
-Il risultato finisce qui:
+| Controllo | Limite |
+| --- | --- |
+| Misure | multiple di 8 pixel |
+| Dimensione minima | 160x144 pixel, una schermata |
+| Lato massimo | 2040 pixel |
+| Superficie massima | 1.048.320 pixel |
+| Colori | solo i quattro ufficiali |
+| Tile diversi | 192 in modalità monocromatica, 384 a colori |
+
+Se lo sfondo esiste già, chiede prima di sostituirlo. Il risultato è questo:
 
 ```
 <cartella del gioco>/
-├── <nome>.gbsproj                  (il file che hai scelto)
+├── <nome>.gbsproj
 └── assets/backgrounds/
-    ├── <nome>.png                  lo sfondo, pronto per GB Studio
-    └── <nome>.scena-gbc.json       dove sono attori, trigger e uscite
+    ├── <nome>.png                 lo sfondo per GB Studio
+    └── <nome>.scena-gbc.json      attori, trigger e uscite in coordinate tile
 ```
 
-**Poi riapri il progetto in GB Studio**: gli sfondi non sono elencati dentro il
-`.gbsproj`, GB Studio guarda la cartella `assets/backgrounds/`. Se GB Studio era
-già aperto, chiudilo e riapri il progetto, altrimenti non si accorge del file
-nuovo.
-
-Il file `.scena-gbc.json` non dà fastidio a GB Studio (legge solo i `.png`) e
-contiene le posizioni degli oggetti in coordinate tile, così puoi ricontrollarle
-o usarle in uno script:
+Il JSON non dà fastidio a GB Studio, che legge solo i PNG, e serve a ricontrollare le
+posizioni o a riusarle in uno script:
 
 ```json
 {
@@ -274,9 +269,7 @@ o usarle in uno script:
 }
 ```
 
-### I quattro colori Game Boy
-
-Uno sfondo per Game Boy Color può usare **solo** questi colori:
+### I quattro colori
 
 | Colore | Codice |
 | --- | --- |
@@ -285,134 +278,152 @@ Uno sfondo per Game Boy Color può usare **solo** questi colori:
 | chiaro | `#86c06c` |
 | più chiaro | `#e0f8cf` |
 
-L'app li applica da sola: quando importi un tileset, ogni pixel viene riportato
-al colore ufficiale più simile. Non puoi esportare qualcosa fuori norma.
+Ogni volta che entra un'immagine, tileset importato o asset scaricato, i pixel vengono
+riportati al colore ufficiale più vicino. Non si può esportare qualcosa fuori norma.
 
----
+## Scorciatoie
 
-## Come aggiungere funzioni
+| Tasto | Cosa fa |
+| --- | --- |
+| P, E, F, S, O | pennello, gomma, riempi, selezione, oggetti |
+| M, G | magnete, griglia da 8 pixel |
+| 1 - 9 | sceglie il tile numero N (con Shift lo aggiunge) |
+| `[` e `]` | gira la lista dei tile |
+| Alt + clic | prende il tile sotto il mouse |
+| tasto destro | cancella |
+| Ctrl+Z, Ctrl+Y | annulla, ripeti |
+| Ctrl+C, Ctrl+V | copia, incolla |
+| Ctrl+0 | adatta la scena alla finestra |
+| Ctrl++ e Ctrl+- | zoom avanti e indietro |
+| Spazio + trascina | sposta la vista |
+| rotellina | zoom sul puntatore |
+| Canc | svuota la selezione o cancella l'oggetto scelto |
+| Esc | annulla l'incolla o la selezione |
+| Ctrl+S, Ctrl+O | salva, apri |
 
-Il codice è diviso in tre parti, ognuna con i suoi commenti in italiano.
+## Dove finiscono i dati
+
+Tutto in `~/.config/Top-Down Scene Maker/`:
+
+```
+~/.config/Top-Down Scene Maker/
+├── progetto.json      il lavoro in corso, salvato da solo
+├── timbri.json        i timbri
+├── libreria/          gli asset aggiunti, uno per cartella con la sua scheda
+└── edifici/           gli edifici pronti, uno per cartella
+```
+
+Per fare un backup basta copiare quella cartella. Per ripartire da zero si cancella, ma
+prima salva quello che ti serve.
+
+Le prove automatiche usano una cartella temporanea: non toccano niente di tuo.
+
+## Com'è fatto il codice
+
+Electron con TypeScript. Tre pezzi, ognuno con i suoi commenti in italiano:
 
 ```
 src/
-├── shared/            ← calcoli puri, nessuna finestra: li coprono i test
-│   ├── palette.ts        i 4 colori Game Boy e la riduzione automatica
-│   ├── doc.ts            la scena di tile: leggere, scrivere, copiare, unire
-│   ├── snap.ts           gli agganci magnetici
-│   ├── validate.ts       i controlli da fare prima di esportare
-│   ├── history.ts        annulla e ripeti
-│   ├── gbstudio.ts       nomi sicuri e metadati dei progetti GB Studio
-│   ├── asset.ts          catalogo curato, licenze, lettura delle risposte
-│   └── api.ts            cosa l'interfaccia può chiedere al disco
-├── main/              ← la parte che tocca il disco (finestre, file, dialoghi)
-│   └── index.ts
-├── preload/           ← il ponte di sicurezza tra interfaccia e disco
-│   └── index.ts
-└── renderer/          ← quello che vedi
-    ├── index.html        la struttura della pagina
-    └── src/
-        ├── avvio.ts      collega i pulsanti alle funzioni
-        ├── tela.ts       il disegno, il mouse, le guide, gli oggetti
-        ├── sessione.ts   il progetto aperto, con salvataggio automatico
-        ├── asset.ts      la finestra "Asset gratuiti"
-        ├── immagini.ts   conversioni PNG ↔ pixel
-        ├── tileset-esempio.ts  i 16 tile pronti all'uso
-        └── stile.css     l'aspetto
+├── shared/      calcoli puri, senza finestre: li coprono i test
+├── main/        la parte che tocca il disco: finestre, file, dialoghi di sistema
+├── preload/     il ponte di sicurezza tra interfaccia e disco
+└── renderer/    quello che vedi: index.html, src/*.ts, stile.css
 ```
 
-### Dove mettere le mani per le cose più comuni
+I file che si toccano più spesso:
 
-| Voglio… | File |
+| Cosa vuoi cambiare | File |
 | --- | --- |
-| cambiare i colori o aggiungerne uno | `src/shared/palette.ts` |
-| cambiare o aggiungere i tile del kit base | `src/shared/kit-base.ts` |
-| cambiare le regole del disegno a pixel | `src/shared/pixel.ts` |
-| cambiare l'editor degli asset | `src/renderer/src/disegno.ts` |
-| cambiare gli edifici pronti (piani, pezzi usati) | `src/shared/edificio.ts` |
-| cambiare come si ritaglia e si riusa un timbro | `src/shared/timbri.ts` |
-| cambiare i tile di esempio | `src/renderer/src/tileset-esempio.ts` |
-| cambiare quanto "tira" il magnete | `SOGLIA_AGGANCIO` in `src/renderer/src/tela.ts` |
-| cambiare le regole di GB Studio | `src/shared/validate.ts` |
-| aggiungere o togliere un link alle fonti | `LINK_CURATI` in `src/shared/asset.ts` |
-| cambiare quali licenze sono accettate | `licenzaLibera` in `src/shared/asset.ts` |
-| cambiare l'aspetto | `src/renderer/src/stile.css` |
+| i colori della tavolozza | `src/shared/palette.ts` |
+| i tile del kit | `src/shared/kit-base.ts` |
+| le regole del disegno a pixel | `src/shared/pixel.ts` |
+| l'editor degli asset | `src/renderer/src/disegno.ts` |
+| gli edifici pronti | `src/shared/edificio.ts` |
+| i timbri | `src/shared/timbri.ts` |
+| i tile di esempio | `src/renderer/src/tileset-esempio.ts` |
+| la forza del magnete | `SOGLIA_AGGANCIO` in `src/renderer/src/tela.ts` |
+| i controlli prima dell'esportazione | `src/shared/validate.ts` |
+| i link della ricerca asset | `LINK_CURATI` in `src/shared/asset.ts` |
+| l'aspetto | `src/renderer/src/stile.css` |
 
-### Le tre modifiche più comuni
+Tre modifiche tipiche:
 
-**Aggiungere un colore o cambiare la palette**
-Tocca `src/shared/palette.ts`, in cima. I quattro colori sono in un elenco solo.
+**Aggiungere un tile al kit.** Apri `src/shared/kit-base.ts`, copia un blocco esistente e
+cambia i numeri: ogni tile è fatto di otto righe da otto cifre, dove 0 è il colore più
+scuro e 3 il più chiaro.
 
-**Aggiungere tile al tileset di esempio**
-Apri `src/renderer/src/tileset-esempio.ts`: ogni tile è un disegno di 8 righe da
-8 caratteri, dove `0` è il colore più scuro e `3` il più chiaro. Copia un blocco,
-cambia i numeri, salva.
+**Aggiungere un pulsante.** In `src/renderer/index.html` aggiungi il pulsante con un `id`,
+poi in `src/renderer/src/avvio.ts` scrivi
+`elemento('id').addEventListener('click', ...)` e chiama la funzione che ti serve.
 
-**Aggiungere un pulsante**
-In `src/renderer/index.html` aggiungi il pulsante con un `id`. Poi in
-`src/renderer/src/avvio.ts` scrivi `elemento('id').addEventListener('click', ...)`
-e chiama la funzione che ti serve. Le funzioni pronte sono in `src/shared/`.
+**Cambiare l'aspetto.** Tutto in `src/renderer/src/stile.css`, in cima ci sono le
+variabili dei colori.
 
 Dopo ogni modifica:
 
 ```bash
-npm run typecheck   # controlla che il codice non abbia errori
-npm test            # prove sui calcoli
-npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prove
+npm run typecheck
+npm test
+npm run test:e2e
 ```
 
----
+## Prove automatiche
 
-## Come è stato verificato
+Il progetto ha due giri di prove, e li ho tenuti verdi prima di ogni commit.
 
-- **89 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
-  agganci, regole di GB Studio, annulla e ripeti, nomi dei file, licenze,
-  lettura delle risposte di GitHub e del registro di GB Studio, le regole del
-  disegno a pixel (secchio, specchio, contorno, ridimensionamento, ritaglio) e i
-  timbri (ritaglio della selezione, nomi ripuliti, file rotti scartati).
-- **109 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
-  comanda come farebbe una persona — clic, trascinamenti, rotellina, tasti — poi
-  controlla il risultato leggendo lo stato interno, i file scritti sul disco e i
-  pixel dello schermo (per esempio che la linea di aggancio sia davvero magenta).
-- L'esportazione è provata su un progetto GB Studio finto con la struttura vera:
-  il PNG finisce in `assets/backgrounds/`, ha la misura giusta e non più di
-  quattro colori (verificato con ImageMagick), e il JSON contiene l'attore nelle
-  coordinate attese.
-- Il download della ricerca asset è stato provato con un file vero preso da
-  GitHub: salvato nella libreria con la sua scheda di licenza, poi caricato
-  nell'editor come tileset e riportato ai quattro colori.
-- La lista dei siti contattabili è chiusa: un indirizzo fuori elenco viene
-  rifiutato (provato).
-- Il kit base è provato caricando una categoria dal menu e controllando che i
-  pixel siano solo i quattro colori ufficiali, che le categorie siano sedici e
-  che i tile in tutto siano 232.
-- Il pennello misto, il tasto destro e i tasti rapidi sono provati come li userebbe
-  una persona: Shift + clic sui tile, tratto sul disegno, cancellazione col tasto destro,
-  tasto 1 e parentesi quadra.
-- Gli edifici pronti sono provati creando un edificio dal modulo (stile, piani,
-  ascensore, tetto), controllando i file scritti sul disco, aprendo un piano e
-  tornando alla facciata con un clic.
-- La modalità Asset è provata come la userebbe una persona: clic sulla tavolozza,
-  tratto col pennello trascinando, annulla, salvataggio nella libreria (con
-  controllo del file scritto sul disco) e "Usa come tileset" con ritorno alla
-  scena.
+`npm test` fa 89 prove sui calcoli, senza aprire finestre: colori e riduzione alla
+tavolozza, scena, copia e incolla, agganci magnetici, regole di GB Studio, annulla e
+ripeti, nomi dei file, licenze, lettura delle risposte di GitHub e del registro di GB
+Studio, regole del disegno a pixel (secchia, specchio, contorno, ridimensionamento,
+ritaglio) e timbri.
 
-## Requisiti
+`npm run test:e2e` fa 109 prove sull'app vera: la apre con il ponte di debug di Electron
+e la comanda come farebbe una persona. Clic, trascinamenti, rotellina, tasti; poi
+controlla lo stato interno, i file scritti sul disco e in qualche caso i pixel dello
+schermo (per esempio che la linea di aggancio sia davvero magenta). Gli screenshot
+finiscono in `/tmp/scena-gbc-prove`. Serve un display: su una macchina senza schermo va
+lanciato con `DISPLAY=:0` o dentro xvfb.
 
-- Linux (testato su Debian 13 con Cinnamon)
-- Node.js 20 o superiore (l'app include già Electron, non serve installarlo)
+Cosa coprono, in pratica: disegno e strumenti, kit, modalità asset con salvataggio nella
+libreria, edifici con i file su disco e il passaggio da un piano all'altro, timbri con
+miniatura, esportazione su un progetto GB Studio finto con la struttura vera (PNG
+controllato con ImageMagick, JSON con le posizioni), download di un asset da GitHub con
+la sua scheda di licenza, e il rifiuto degli indirizzi fuori dall'elenco permesso.
 
----
+## Cosa è provato e cosa no
 
-## Note
+Provato, con le prove automatiche e a mano:
 
-- I dati di lavoro stanno in `~/.config/Top-Down Scene Maker/`: il progetto in
-  corso, la libreria degli asset scaricati, gli edifici pronti e i timbri.
-- Le prove automatiche usano una cartella temporanea: non toccano i tuoi progetti.
-- `package.json` e `electron-builder.yml` contengono un nome e un indirizzo
-  fittizi (`tommaso@example.com`, `https://scenagbc.example`): servono solo a
-  compilare il pacchetto `.deb`. Sostituiscili con i tuoi se pubblichi l'app.
+- tutti i giri di prove qui sopra, su Debian 13 con Cinnamon e X11;
+- la costruzione dei pacchetti `.deb` e AppImage con `npm run dist`;
+- l'apertura dell'app compilata e il salvataggio automatico.
+
+Non provato, o provato solo in parte, da sapere prima di fidarsi:
+
+- **GB Studio vero.** L'esportazione è provata su una cartella che imita un progetto GB
+  Studio (`.gbsproj` compreso), non su un progetto creato da GB Studio e mai compilato in
+  una ROM. La prima cosa da fare è aprire l'app su un progetto tuo, esportare uno sfondo
+  e vedere se GB Studio lo mostra e se il gioco compila.
+- **Wayland.** Solo X11. Spazio più trascinamento e il trascinamento delle guide
+  potrebbero comportarsi in modo diverso.
+- **Scene molto grandi.** I limiti (2040 px per lato, 1.048.320 px di superficie) sono
+  controllati dai test, ma non ho disegnato a mano una mappa da un milione di pixel per
+  vedere come si comporta lo zoom.
+- **Resa sul Game Boy.** I quattro colori sono verificati pixel per pixel nei file
+  esportati; come si vedono su una console vera o su un emulatore non l'ho guardato.
+- **Il pacchetto `.deb`** è stato costruito e ispezionato, non installato su un sistema
+  pulito. L'AppImage invece è stata aperta.
+- **Il registro dei pacchetti di GB Studio** viene letto e mostrato; non ho scaricato
+  tutti i pacchetti, solo qualcuno.
+- **Tastiere non italiane.** Le scorciatoie seguono il tasto che premi, non la posizione
+  sulla tastiera fisica, quindi con layout diversi dovrebbero funzionare, ma non li ho
+  provati.
+- **macOS e Windows.** Il progetto è configurato solo per Linux.
 
 ## Licenza
 
-MIT.
+MIT, vedi `LICENSE`. Copyright (c) 2026 toctocduck.
+
+Il programma è fornito così com'è, senza garanzie di nessun tipo. Non c'è un supporto
+promesso: se trovi un bug apri una issue e, se posso e mi va, lo sistemo. Chi vuole può
+fare un fork e portarlo avanti per conto suo, la licenza lo permette.

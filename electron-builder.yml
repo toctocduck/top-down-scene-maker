@@ -1,7 +1,7 @@
 # Come si impacchetta l'app per Linux (file .deb e AppImage)
 appId: it.scenagbc.app
 productName: Top-Down Scene Maker
-copyright: Top-Down Scene Maker
+copyright: toctocduck
 
 directories:
   output: dist
@@ -12,8 +12,8 @@ files:
   - package.json
 
 linux:
-  # Questi dati finiscono nel pacchetto .deb: puoi cambiarli con i tuoi.
-  maintainer: Tommaso <tommaso@example.com>
+  # Questi dati finiscono nel pacchetto .deb.
+  maintainer: toctocduck <toctocduck@users.noreply.github.com>
   target:
     - AppImage
     - deb
