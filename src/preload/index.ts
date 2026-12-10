@@ -37,6 +37,12 @@ const api: ApiScena = {
       salvaDisegno: (richiesta) => ipcRenderer.invoke('libreria:salvaDisegno', richiesta)
     }
   },
+  edifici: {
+    elenca: () => ipcRenderer.invoke('edifici:elenca'),
+    crea: (richiesta) => ipcRenderer.invoke('edifici:crea', richiesta),
+    apri: (cartella: string, file: string) => ipcRenderer.invoke('edifici:apri', cartella, file),
+    elimina: (cartella: string) => ipcRenderer.invoke('edifici:elimina', cartella)
+  },
   sistema: {
     apriCollegamento: (url: string) => ipcRenderer.invoke('sistema:apriCollegamento', url),
     piattaforma: process.platform

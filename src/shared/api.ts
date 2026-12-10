@@ -96,6 +96,41 @@ export interface ApiAsset {
   }
 }
 
+export interface RichiestaCreaEdificio {
+  /** Nome dell'edificio: diventa anche il nome della cartella. */
+  nome: string
+  /** Riga di riepilogo da mostrare nel pannello. */
+  riepilogo: string
+  /** Il modello scelto (piani, larghezza, ascensore...). */
+  modello: {
+    nome: string
+    stile: string
+    piani: number
+    larghezza: number
+    ascensore: boolean
+    scale: boolean
+    rooftop: boolean
+  }
+  /** Una scena per piano: il nome da mostrare e il progetto gia' pronto. */
+  piani: Array<{ nome: string; json: string }>
+}
+
+export interface EdificioSalvato {
+  cartella: string
+  nome: string
+  riepilogo: string
+  creato: string
+  piani: Array<{ nome: string; file: string }>
+}
+
+export interface ApiEdifici {
+  elenca(): Promise<EdificioSalvato[]>
+  crea(richiesta: RichiestaCreaEdificio): Promise<EdificioSalvato>
+  /** Legge il progetto di un piano, pronto da aprire nell'editor. */
+  apri(cartella: string, file: string): Promise<string>
+  elimina(cartella: string): Promise<void>
+}
+
 export interface ApiScena {
   /** Salvataggio automatico, senza che l'utente scelga niente. */
   autosalva: {
@@ -122,6 +157,7 @@ export interface ApiScena {
     mostraFile(percorso: string): Promise<void>
   }
   asset: ApiAsset
+  edifici: ApiEdifici
   sistema: {
     apriCollegamento(url: string): Promise<void>
     piattaforma: string

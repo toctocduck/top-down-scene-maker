@@ -53,6 +53,9 @@ import {
   normalizzaNomeSfondo
 } from '../src/shared/gbstudio'
 import { Cronologia, fotografia } from '../src/shared/history'
+import { descriviModello, generaEdificio, normalizzaModello } from '../src/shared/edificio'
+import { tilesetDelleCategorie } from '../src/shared/kit-tileset'
+import { trovaCategoria } from '../src/shared/kit-base'
 import { RGB_GB, indiceColorePiuVicino, quantizzaPixels } from '../src/shared/palette'
 import { calcolaAggancio } from '../src/shared/snap'
 import { validaSfondo } from '../src/shared/validate'
@@ -863,5 +866,118 @@ describe('disegno di un asset', () => {
     const copia = copiaDisegno(d)
     mettiPixel(copia, 0, 0, 0)
     expect(leggiPixel(d, 0, 0)).toBe(3)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Gli edifici pronti: facciata + una scena per ogni piano.
+// ---------------------------------------------------------------------------
+
+describe('edifici pronti', () => {
+  const modelloBase = normalizzaModello({
+    nome: 'prova',
+    stile: 'palazzo',
+    piani: 3,
+    larghezza: 6,
+    scale: true,
+    ascensore: true,
+    rooftop: true
+  })
+
+  it('tiene i numeri dentro limiti sensati', () => {
+    const m = normalizzaModello({ piani: 99, larghezza: 1, stile: 'palazzo' })
+    expect(m.piani).toBe(6)
+    expect(m.larghezza).toBe(4)
+    expect(m.nome).toBe('edificio')
+    const sbagliato = normalizzaModello({ stile: 'castello' as never })
+    expect(sbagliato.stile).toBe('palazzo')
+  })
+
+  it('disegna una facciata larga come chiesto e alta quanto i piani', () => {
+    const edificio = generaEdificio(modelloBase)
+    expect(edificio.colonne).toBe(6)
+    // un parapetto + il tetto + tre piani
+    expect(edificio.righe).toBe(6)
+    expect(edificio.tile).toHaveLength(36)
+    expect(edificio.tile.every((t) => t >= 0)).toBe(true)
+  })
+
+  it('mette il tetto in cima e la porta al centro in basso', () => {
+    const edificio = generaEdificio(modelloBase)
+    const tetto = edificio.indice('palazzi', 'Tetto di ghiaia')
+    const porta = edificio.indice('palazzi', 'Porta a vetri')
+    const ultimaRiga = edificio.righe - 1
+    expect(edificio.tile[1 * edificio.colonne + 0]).toBe(tetto)
+    expect(edificio.tile[ultimaRiga * edificio.colonne + 3]).toBe(porta)
+    expect(edificio.uscite).toHaveLength(1)
+    expect(edificio.uscite[0].x).toBe(3 * 8)
+  })
+
+  it('crea una scena per piano e, se richiesto, quella del tetto', () => {
+    const edificio = generaEdificio(modelloBase)
+    expect(edificio.piani).toHaveLength(4)
+    expect(edificio.piani.map((p) => p.nome)).toEqual(['Piano terra', 'Piano 1', 'Piano 2', 'Tetto'])
+    const senzaTetto = generaEdificio({ ...modelloBase, rooftop: false })
+    expect(senzaTetto.piani).toHaveLength(3)
+    expect(senzaTetto.righe).toBe(5)
+  })
+
+  it('ogni piano ha i muri attorno e il pavimento dentro', () => {
+    const edificio = generaEdificio(modelloBase)
+    const piano = edificio.piani[0]
+    const muro = edificio.indice('interni', 'Muro interno chiaro')
+    const pavimento = edificio.indice('interni', 'Pavimento in legno')
+    expect(piano.scena.colonne).toBe(20)
+    expect(piano.scena.righe).toBe(18)
+    expect(piano.scena.tile[0]).toBe(muro)
+    expect(piano.scena.tile[1]).toBe(muro)
+    expect(piano.scena.tile[1 * piano.scena.colonne + 2]).toBe(pavimento)
+  })
+
+  it('mette scale e ascensore solo se li hai chiesti', () => {
+    const conTutto = generaEdificio(modelloBase)
+    const scala = conTutto.indice('interni', 'Scala')
+    const ascensore = conTutto.indice('interni', 'Ascensore')
+    const piano = conTutto.piani[0]
+    const colonne = piano.scena.colonne
+    const righe = piano.scena.righe
+    expect(piano.scena.tile[(righe - 3) * colonne + 1]).toBe(scala)
+    expect(piano.scena.tile[(righe - 3) * colonne + (colonne - 2)]).toBe(ascensore)
+    expect(piano.oggetti.map((o) => o.nome)).toContain('Ascensore')
+
+    const senza = generaEdificio({ ...modelloBase, scale: false, ascensore: false })
+    const semplice = senza.piani[0]
+    expect(semplice.scena.tile.includes(scala)).toBe(false)
+    expect(semplice.scena.tile.includes(ascensore)).toBe(false)
+    expect(semplice.oggetti).toHaveLength(1)
+  })
+
+  it('il tetto praticabile ha il parapetto attorno', () => {
+    const edificio = generaEdificio(modelloBase)
+    const tetto = edificio.piani[3]
+    const parapetto = edificio.indice('palazzi', 'Parapetto chiaro')
+    expect(tetto.scena.tile[0]).toBe(parapetto)
+    expect(tetto.oggetti[0].nome).toBe('Scendi dal tetto')
+  })
+
+  it('il riepilogo dice stile, piani e optional', () => {
+    const testo = descriviModello(modelloBase)
+    expect(testo).toContain('Palazzo moderno')
+    expect(testo).toContain('3 piani')
+    expect(testo).toContain('ascensore')
+    expect(testo).toContain('tetto praticabile')
+  })
+
+  it('il tileset mette in fila le categorie usate', () => {
+    const interni = trovaCategoria('interni')
+    const palazzi = trovaCategoria('palazzi')
+    expect(interni && palazzi).toBeTruthy()
+    const costruito = tilesetDelleCategorie([interni!, palazzi!])
+    expect(costruito.tileset.larghezza).toBe(64)
+    expect(costruito.indice('interni', 'Ascensore')).toBe(interni!.tile.length - 1)
+    expect(costruito.indice('palazzi', 'Tetto di ghiaia')).toBe(
+      interni!.tile.length + palazzi!.tile.findIndex((t) => t.nome === 'Tetto di ghiaia')
+    )
+    expect(() => costruito.indice('interni', 'Non esiste')).toThrow()
   })
 })

@@ -155,6 +155,18 @@
           </section>
 
           <section>
+            <h2 class="sezione-titolo">Edifici pronti</h2>
+            <p class="nota">
+              Facciata disegnata nella scena e una scena per ogni piano, con scale, ascensore e
+              tetto se li vuoi.
+            </p>
+            <div class="riga" style="margin-top: 8px">
+              <button id="crea-edificio" class="primario" style="width: 100%">Crea un edificio</button>
+            </div>
+            <div id="elenco-edifici" style="margin-top: 10px"></div>
+          </section>
+
+          <section>
             <h2 class="sezione-titolo">Guide</h2>
             <p id="conteggio-guide" class="nota">Nessuna guida.</p>
             <div class="riga" style="margin-top: 8px">
@@ -336,6 +348,44 @@
         </span>
         <span id="salvataggio" class="salvataggio"></span>
       </footer>
+    </div>
+
+    <div class="velo" id="velo-edificio">
+      <div class="dialogo edificio-modulo">
+        <h2>Crea un edificio</h2>
+        <p>
+          L'app disegna la facciata nella scena e prepara una scena pronta per ogni piano.
+          Potrai aprirle dal pannello "Edifici pronti".
+        </p>
+        <div class="riga">
+          <span class="etichetta">Nome</span>
+          <input id="ed-nome" type="text" value="palazzo-1" style="flex: 1" />
+        </div>
+        <div class="riga">
+          <span class="etichetta">Stile</span>
+          <select id="ed-stile" style="flex: 1"></select>
+        </div>
+        <div class="riga">
+          <span class="etichetta">Piani</span>
+          <input id="ed-piani" type="number" min="1" max="6" value="3" style="width: 64px" />
+          <span class="etichetta">Larghezza (tile)</span>
+          <input id="ed-larghezza" type="number" min="4" max="10" value="6" style="width: 64px" />
+        </div>
+        <div class="riga">
+          <label><input id="ed-scale" type="checkbox" checked /> Scale</label>
+          <label><input id="ed-ascensore" type="checkbox" /> Ascensore</label>
+          <label><input id="ed-rooftop" type="checkbox" /> Tetto praticabile</label>
+        </div>
+        <p id="ed-riepilogo" class="nota"></p>
+        <p class="nota">
+          La scena attuale viene salvata come "Esterno" dell'edificio e il tileset diventa quello
+          del kit che serve alla facciata e agli interni.
+        </p>
+        <div class="azioni">
+          <button id="ed-annulla">Annulla</button>
+          <button id="ed-crea" class="primario">Crea l'edificio</button>
+        </div>
+      </div>
     </div>
 
     <script type="module" src="./src/avvio.ts"></script>

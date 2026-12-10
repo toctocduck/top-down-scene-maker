@@ -55,7 +55,7 @@ Alla fine, nella cartella `dist/`, trovi due file:
   mouse, senza cambiare strumento.
 - **Righelli in tile** ai bordi dello schermo.
 
-### Il kit base di tile (231 tile pronti, 16 categorie)
+### Il kit base di tile (232 tile pronti, 16 categorie)
 
 Nel pannello **Tileset** c'è un menu **Kit**: scegli una categoria e i tile
 compaiono subito, pronti da usare col pennello. Ci sono:
@@ -90,6 +90,35 @@ Sono disegnati dentro l'app (file `src/shared/kit-base.ts`), quindi:
 
 Per aggiungerne altri basta copiare un blocco esistente dentro `kit-base.ts` e
 cambiare i pixel: ogni tile è una fila di otto numeri da 0 a 3.
+
+### Edifici pronti: facciata + interni collegati
+
+Nel pannello **Edifici pronti** (a destra) c'è il pulsante **Crea un edificio**.
+Si apre un modulo con:
+
+- **Nome** dell'edificio;
+- **Stile**: palazzo moderno, casa di campagna, negozio;
+- **Piani** (da 1 a 6) e **larghezza** della facciata in tile (4-10);
+- **Scale** sì/no, **Ascensore** sì/no, **Tetto praticabile** sì/no;
+- un riepilogo che si aggiorna mentre scegli.
+
+Quando confermi, l'app fa tutto da sola:
+
+1. prepara il **tileset** con i pezzi giusti (facciata, tetti, pavimenti, ascensore...);
+2. disegna la **facciata** nella scena, appoggiata in basso al centro, e mette l'uscita
+   "Entra in ..." sulla porta;
+3. crea **una scena per ogni piano**, con muri attorno, pavimento, porta d'ingresso,
+   le **scale** (salita e discesa) e l'**ascensore** se li hai chiesti, piu' il
+   **tetto** con il parapetto;
+4. salvale nella cartella dell'edificio insieme alla scena esterna.
+
+Nel pannello compaiono i pulsanti **Esterno (facciata)**, **Piano terra**, **Piano 1**...
+e **Tetto**: un clic apre quella scena nell'editor, con il suo tileset, e da lì la
+esporti in GB Studio come qualsiasi altro sfondo. L'esterno resta sempre salvato,
+quindi si torna indietro con un clic.
+
+I file dell'edificio stanno nella cartella dati dell'app (`edifici/<nome>/`): sono
+progetti Scena GBC normali, uno per scena.
 
 ### Disegnare gli asset (modalità Asset)
 
@@ -272,6 +301,7 @@ src/
 | cambiare o aggiungere i tile del kit base | `src/shared/kit-base.ts` |
 | cambiare le regole del disegno a pixel | `src/shared/pixel.ts` |
 | cambiare l'editor degli asset | `src/renderer/src/disegno.ts` |
+| cambiare gli edifici pronti (piani, pezzi usati) | `src/shared/edificio.ts` |
 | cambiare i tile di esempio | `src/renderer/src/tileset-esempio.ts` |
 | cambiare quanto "tira" il magnete | `SOGLIA_AGGANCIO` in `src/renderer/src/tela.ts` |
 | cambiare le regole di GB Studio | `src/shared/validate.ts` |
@@ -306,11 +336,11 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
 
 ## Come è stato verificato
 
-- **75 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
+- **84 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
   agganci, regole di GB Studio, annulla e ripeti, nomi dei file, licenze,
   lettura delle risposte di GitHub e del registro di GB Studio, e le regole del
   disegno a pixel (secchio, specchio, contorno, ridimensionamento, ritaglio).
-- **75 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
+- **91 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
   comanda come farebbe una persona — clic, trascinamenti, rotellina, tasti — poi
   controlla il risultato leggendo lo stato interno, i file scritti sul disco e i
   pixel dello schermo (per esempio che la linea di aggancio sia davvero magenta).
@@ -325,7 +355,10 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
   rifiutato (provato).
 - Il kit base è provato caricando una categoria dal menu e controllando che i
   pixel siano solo i quattro colori ufficiali, che le categorie siano sedici e
-  che i tile in tutto siano 231.
+  che i tile in tutto siano 232.
+- Gli edifici pronti sono provati creando un edificio dal modulo (stile, piani,
+  ascensore, tetto), controllando i file scritti sul disco, aprendo un piano e
+  tornando alla facciata con un clic.
 - La modalità Asset è provata come la userebbe una persona: clic sulla tavolozza,
   tratto col pennello trascinando, annulla, salvataggio nella libreria (con
   controllo del file scritto sul disco) e "Usa come tileset" con ritorno alla

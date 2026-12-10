@@ -1011,7 +1011,7 @@ async function main() {
       };
     `)
     verifica('Il kit ha sedici categorie', catalogo.categorie === 16, `${catalogo.categorie}`)
-    verifica('Il kit ha 231 tile pronti', catalogo.tile === 231, `${catalogo.tile} tile`)
+    verifica('Il kit ha 232 tile pronti', catalogo.tile === 232, `${catalogo.tile} tile`)
     verifica(
       'Ci sono i pacchi nuovi (palazzi, villaggio, grotta, spiaggia, neve)',
       ['palazzi', 'villaggio', 'grotta', 'spiaggia', 'neve'].every((id) => catalogo.nomi.includes(id)),
@@ -1103,6 +1103,130 @@ async function main() {
     )
     verifica('Dopo l\u2019uso si torna alla scena', dopoUsoAsset.modo === 'scena', dopoUsoAsset.modo)
     await app.screenshot('fase5-03-asset-usato')
+
+
+    // ---------- 11. Gli edifici pronti ----------
+    const bottoneEdificio = await app.posizione('#crea-edificio')
+    await app.clic(bottoneEdificio.x, bottoneEdificio.y)
+    await attendi(300)
+    const moduloAperto = await app.valuta(`
+      return {
+        aperto: document.getElementById('velo-edificio').classList.contains('aperto'),
+        stili: document.querySelectorAll('#ed-stile option').length,
+        riepilogo: document.getElementById('ed-riepilogo').textContent
+      };
+    `)
+    verifica('Il modulo degli edifici si apre', moduloAperto.aperto, 'velo non aperto')
+    verifica('Ci sono i tre stili di edificio', moduloAperto.stili === 3, `${moduloAperto.stili} stili`)
+    verifica(
+      'Il riepilogo del modulo si aggiorna',
+      moduloAperto.riepilogo.includes('piani'),
+      moduloAperto.riepilogo
+    )
+
+    await app.valuta(`
+      document.getElementById('ed-nome').value = 'prova-edificio';
+      document.getElementById('ed-stile').value = 'casa';
+      document.getElementById('ed-piani').value = '2';
+      document.getElementById('ed-larghezza').value = '5';
+      document.getElementById('ed-ascensore').checked = true;
+      document.getElementById('ed-rooftop').checked = true;
+      for (const id of ['ed-nome', 'ed-stile', 'ed-piani', 'ed-larghezza', 'ed-ascensore', 'ed-rooftop']) {
+        document.getElementById(id).dispatchEvent(new Event('change'));
+      }
+    `)
+    const bottoneCreaEdificio = await app.posizione('#ed-crea')
+    await app.clic(bottoneCreaEdificio.x, bottoneCreaEdificio.y)
+    await attendi(1500)
+
+    const dopoEdificio = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      return {
+        tileset: s.nomeTileset,
+        ingresso: s.oggetti.some((o) => o.nome === 'Entra in prova-edificio'),
+        tessere: s.scena.tile.filter((t) => t >= 0).length,
+        moduloChiuso: !document.getElementById('velo-edificio').classList.contains('aperto'),
+        schede: document.querySelectorAll('#elenco-edifici .scheda-edificio').length,
+        bottoni: document.querySelectorAll('#elenco-edifici .scheda-edificio .azioni button').length
+      };
+    `)
+    verifica(
+      'Il tileset diventa quello dell\u2019edificio',
+      dopoEdificio.tileset === 'Edificio: prova-edificio',
+      dopoEdificio.tileset
+    )
+    verifica('Nasce l\u2019uscita della porta d\u2019ingresso', dopoEdificio.ingresso === true, 'uscita mancante')
+    verifica('La facciata e\u0300 disegnata nella scena', dopoEdificio.tessere > 0, `${dopoEdificio.tessere} tile`)
+    verifica('Il modulo si chiude dopo la creazione', dopoEdificio.moduloChiuso === true)
+    verifica('Il pannello mostra l\u2019edificio creato', dopoEdificio.schede === 1, `${dopoEdificio.schede} schede`)
+    verifica(
+      'Ci sono esterno, due piani e tetto',
+      dopoEdificio.bottoni === 4,
+      `${dopoEdificio.bottoni} pulsanti`
+    )
+
+    const cartellaEdificio = join(datiUtente, 'edifici', 'prova-edificio')
+    verifica(
+      'Sul disco ci sono la scheda e le scene',
+      existsSync(join(cartellaEdificio, 'edificio.json')) &&
+        existsSync(join(cartellaEdificio, 'piano-0.scenagbc')) &&
+        existsSync(join(cartellaEdificio, 'piano-3.scenagbc')),
+      cartellaEdificio
+    )
+    const schedaEdificio = JSON.parse(readFileSync(join(cartellaEdificio, 'edificio.json'), 'utf8'))
+    verifica(
+      'La scheda ricorda il modello scelto',
+      schedaEdificio.modello.piani === 2 && schedaEdificio.modello.ascensore === true,
+      JSON.stringify(schedaEdificio.modello)
+    )
+    verifica('La scheda elenca quattro scene', schedaEdificio.piani.length === 4, `${schedaEdificio.piani.length}`)
+    await app.screenshot('fase6-01-edificio-creato')
+
+    // Apriamo il piano 1 e controlliamo che sia una stanza vera.
+    const bottonePiano = await app.posizione('#elenco-edifici .scheda-edificio .azioni button:nth-child(3)')
+    await app.clic(bottonePiano.x, bottonePiano.y)
+    await attendi(900)
+    const interno = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      const ufficiali = ['7,24,33', '48,104,80', '134,192,108', '224,248,207'];
+      let fuori = 0;
+      for (let i = 0; i < s.tileset.dati.length; i += 4) {
+        const chiave = [s.tileset.dati[i], s.tileset.dati[i+1], s.tileset.dati[i+2]].join(',');
+        if (!ufficiali.includes(chiave)) fuori++;
+      }
+      return {
+        colonne: s.scena.colonne,
+        righe: s.scena.righe,
+        oggetti: s.oggetti.map((o) => o.nome),
+        fuori
+      };
+    `)
+    verifica(
+      'Il piano 1 e\u0300 una stanza di 20 x 18 tile (una schermata Game Boy)',
+      interno.colonne === 20 && interno.righe === 18,
+      `${interno.colonne}x${interno.righe}`
+    )
+    verifica(
+      'Nella stanza ci sono le uscite di scale e ascensore',
+      interno.oggetti.some((n) => n.includes('Scale')) && interno.oggetti.includes('Ascensore'),
+      interno.oggetti.join(', ')
+    )
+    verifica('La scena interna usa i quattro colori', interno.fuori === 0, `${interno.fuori} fuori palette`)
+    await app.screenshot('fase6-02-interno')
+
+    // E si torna all'esterno con un clic.
+    const bottoneEsterno = await app.posizione('#elenco-edifici .scheda-edificio .azioni button:nth-child(1)')
+    await app.clic(bottoneEsterno.x, bottoneEsterno.y)
+    await attendi(900)
+    const tornato = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      return { colonne: s.scena.colonne, righe: s.scena.righe };
+    `)
+    verifica(
+      'Dal piano si torna alla scena esterna',
+      tornato.colonne === 10 && tornato.righe === 10,
+      `${tornato.colonne}x${tornato.righe}`
+    )
 
     verifica('Nessun errore JavaScript durante le prove', app.errori.length === 0, app.errori[0] ?? '')
   } finally {

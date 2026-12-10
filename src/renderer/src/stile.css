@@ -651,3 +651,44 @@ button.scheda.attiva {
 .campione-colore.scelto {
   outline: 2px solid var(--testo);
 }
+
+/* Il modulo degli edifici pronti. */
+.edificio-modulo {
+  width: min(520px, 92vw);
+}
+
+.edificio-modulo .riga {
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.edificio-modulo label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+}
+
+/* Le schede degli edifici creati. */
+.scheda-edificio {
+  border: 1px solid rgba(224, 248, 207, 0.18);
+  border-radius: 6px;
+  padding: 8px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scheda-edificio .azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.scheda-edificio .azioni button {
+  font-size: 11px;
+  padding: 4px 6px;
+}

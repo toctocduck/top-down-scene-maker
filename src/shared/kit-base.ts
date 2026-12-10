@@ -1051,6 +1051,20 @@ function interniStrutture(): TileKit[] {
     return t
   }
 
+  // Ascensore: due ante con le frecce.
+  const ascensore = (): Colore[] => {
+    const t = nuovo(2)
+    rettangolo(t, 1, 0, 6, 7, 0)
+    rettangolo(t, 2, 1, 5, 7, 3)
+    rigaVerticale(t, 3, 1, 1, 7)
+    rigaVerticale(t, 4, 1, 1, 7)
+    metti(t, 3, 2, 0)
+    metti(t, 4, 3, 0)
+    metti(t, 3, 5, 0)
+    metti(t, 4, 5, 0)
+    return t
+  }
+
   const scala = (diritta: boolean): Colore[] => {
     const t = nuovo(2)
     for (let y = 0; y < 8; y += 2) {
@@ -1078,7 +1092,8 @@ function interniStrutture(): TileKit[] {
     con('Carta da parati chiara', carta(3, 2)),
     con('Carta da parati scura', carta(2, 1)),
     con('Porta interna', portaInterna()),
-    con('Scala', scala(true))
+    con('Scala', scala(true)),
+    con('Ascensore', ascensore())
   ]
 }
 

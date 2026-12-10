@@ -11,6 +11,15 @@ import {
 } from '../../shared/doc'
 import type { ProgettoGbStudio } from '../../shared/api'
 import { istruzioniDopoEsportazione, normalizzaNomeSfondo } from '../../shared/gbstudio'
+import {
+  STILI,
+  descriviModello,
+  generaEdificio,
+  misuraEsterno,
+  normalizzaModello,
+  type ModelloEdificio,
+  type StileEdificio
+} from '../../shared/edificio'
 import { KIT_BASE, trovaCategoria } from '../../shared/kit-base'
 import { COLORI_GB } from '../../shared/palette'
 import { validaSfondo } from '../../shared/validate'
@@ -18,7 +27,7 @@ import { apriFinestraAsset } from './asset'
 import { EditorDisegno, type StrumentoDisegno } from './disegno'
 import { dataUrlDaTileset, leggiFileComeDataUrl, pngDaPixels } from './immagini'
 import { nomeTilesetKit, tilesetDaCategoria } from './kit'
-import { Sessione } from './sessione'
+import { Sessione, jsonProgetto } from './sessione'
 import { Tela, type Strumento } from './tela'
 
 // ------------------------------ Aiuti per la pagina ------------------------------
@@ -677,6 +686,15 @@ for (const colore of COLORI_GB) {
 
 let ultimoAggiornamento = 0
 
+/**
+ * Rifa' il pannello adesso, senza aspettare il turno: serve dopo aver aperto
+ * un progetto, quando i numeri a schermo sono tutti da rinnovare.
+ */
+function aggiornaInterfacciaSubito(): void {
+  ultimoAggiornamento = 0
+  aggiornaInterfaccia()
+}
+
 function aggiornaInterfaccia(): void {
   // Evita di rifare tutto cento volte al secondo mentre trascini.
   const adesso = performance.now()
@@ -889,6 +907,203 @@ elemento('asset-tipo').addEventListener('change', () => {
   }
   elemento('asset-messaggio').textContent = suggerimenti[tipo] ?? ''
 })
+
+
+// ------------------------------ Edifici pronti ------------------------------
+
+const selettoreStile = elemento<HTMLSelectElement>('ed-stile')
+for (const stile of STILI) {
+  const opzione = document.createElement('option')
+  opzione.value = stile.id
+  opzione.textContent = stile.nome
+  selettoreStile.appendChild(opzione)
+}
+
+function modelloDalModulo(): ModelloEdificio {
+  return normalizzaModello({
+    nome: elemento<HTMLInputElement>('ed-nome').value,
+    stile: selettoreStile.value as StileEdificio,
+    piani: numero(elemento<HTMLInputElement>('ed-piani').value, 1),
+    larghezza: numero(elemento<HTMLInputElement>('ed-larghezza').value, 4),
+    ascensore: elemento<HTMLInputElement>('ed-ascensore').checked,
+    scale: elemento<HTMLInputElement>('ed-scale').checked,
+    rooftop: elemento<HTMLInputElement>('ed-rooftop').checked
+  })
+}
+
+function aggiornaRiepilogoEdificio(): void {
+  const modello = modelloDalModulo()
+  const misura = misuraEsterno(modello)
+  const scene = modello.piani + (modello.rooftop ? 1 : 0)
+  elemento('ed-riepilogo').textContent =
+    `${descriviModello(modello)}. Facciata ${misura.colonne} x ${misura.righe} tile, ` +
+    `${scene} scene interne.`
+}
+
+for (const id of ['ed-nome', 'ed-piani', 'ed-larghezza', 'ed-scale', 'ed-ascensore', 'ed-rooftop']) {
+  elemento(id).addEventListener('input', aggiornaRiepilogoEdificio)
+  elemento(id).addEventListener('change', aggiornaRiepilogoEdificio)
+}
+selettoreStile.addEventListener('change', aggiornaRiepilogoEdificio)
+
+function apriModuloEdificio(): void {
+  elemento('velo-edificio').classList.add('aperto')
+  aggiornaRiepilogoEdificio()
+  elemento<HTMLInputElement>('ed-nome').focus()
+}
+
+function chiudiModuloEdificio(): void {
+  elemento('velo-edificio').classList.remove('aperto')
+}
+
+elemento('crea-edificio').addEventListener('click', apriModuloEdificio)
+elemento('ed-annulla').addEventListener('click', chiudiModuloEdificio)
+
+/** Disegna la facciata nella scena attuale e mette le uscite della porta. */
+function incollaFacciata(generato: ReturnType<typeof generaEdificio>): void {
+  const x0 = Math.max(0, Math.floor((sessione.scena.colonne - generato.colonne) / 2))
+  const y0 = Math.max(0, sessione.scena.righe - generato.righe - 1)
+
+  for (let y = 0; y < generato.righe; y++) {
+    for (let x = 0; x < generato.colonne; x++) {
+      const numero = generato.tile[y * generato.colonne + x]
+      if (numero < 0) continue
+      const cx = x0 + x
+      const cy = y0 + y
+      if (cx >= sessione.scena.colonne || cy >= sessione.scena.righe) continue
+      sessione.scena.tile[cy * sessione.scena.colonne + cx] = numero
+    }
+  }
+
+  for (const uscita of generato.uscite) {
+    sessione.oggetti.push({
+      ...uscita,
+      id: `${uscita.id}-${sessione.oggetti.length}`,
+      x: uscita.x + x0 * LATO_TILE,
+      y: uscita.y + y0 * LATO_TILE
+    })
+  }
+}
+
+async function creaEdificio(): Promise<void> {
+  const modello = modelloDalModulo()
+  const generato = generaEdificio(modello)
+  const png = dataUrlDaTileset(generato.tileset)
+  chiudiModuloEdificio()
+  try {
+    // 1. Il tileset che serve all'edificio (facciata e interni insieme).
+    await sessione.impostaTilesetDaPng(png, `Edificio: ${modello.nome}`)
+
+    // 2. La facciata, appoggiata in basso al centro della scena.
+    sessione.iniziaModifica()
+    incollaFacciata(generato)
+    sessione.fineModifica()
+
+    // 3. Le scene da conservare: prima l'esterno, cosi' si torna sempre.
+    const scene: Array<{ nome: string; json: string }> = [
+      { nome: 'Esterno (facciata)', json: sessione.versoJson() }
+    ]
+    for (const piano of generato.piani) {
+      scene.push({
+        nome: piano.nome,
+        json: jsonProgetto({
+          scena: piano.scena,
+          oggetti: piano.oggetti,
+          guide: [],
+          tilesetPng: png,
+          nomeTileset: `Edificio: ${modello.nome}`,
+          gbStudio: { percorsoProgetto: sessione.gbStudio.percorsoProgetto, nomeSfondo: null }
+        })
+      })
+    }
+
+    const salvato = await window.scena.edifici.crea({
+      nome: modello.nome,
+      riepilogo: descriviModello(modello),
+      modello,
+      piani: scene
+    })
+
+    disegnaPannelloTileset()
+    tela.adattaAllaFinestra()
+    aggiornaInterfaccia()
+    await aggiornaElencoEdifici()
+    messaggio(
+      `Edificio "${salvato.nome}" creato: facciata nella scena e ${generato.piani.length} ` +
+        'scene interne pronte nel pannello Edifici.'
+    )
+  } catch (errore) {
+    await mostraDialogo('Non sono riuscito a creare l\u2019edificio', [
+      'La scena e i tuoi disegni sono ancora qui.',
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+}
+
+elemento('ed-crea').addEventListener('click', () => void creaEdificio())
+
+const elencoEdifici = elemento('elenco-edifici')
+let firmaEdifici = ''
+
+/** Apre una delle scene dell'edificio (l'esterno o un piano). */
+async function apriScenaEdificio(cartella: string, file: string, nome: string): Promise<void> {
+  try {
+    await sessione.salvaSubito()
+    const testo = await window.scena.edifici.apri(cartella, file)
+    await sessione.daJson(testo)
+    disegnaPannelloTileset()
+    tela.adattaAllaFinestra()
+    aggiornaInterfacciaSubito()
+    messaggio(`Aperta la scena "${nome}". L'elenco Edifici resta qui per tornare indietro.`)
+  } catch (errore) {
+    await mostraDialogo('Scena non aperta', [
+      'Il file della scena non e\u0300 leggibile.',
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+}
+
+async function aggiornaElencoEdifici(): Promise<void> {
+  const edifici = await window.scena.edifici.elenca()
+  const firma = edifici.map((e) => `${e.cartella}:${e.piani.length}`).join('|')
+  if (firma === firmaEdifici) return
+  firmaEdifici = firma
+  elencoEdifici.innerHTML = ''
+
+  if (edifici.length === 0) {
+    const nota = document.createElement('p')
+    nota.className = 'nota'
+    nota.textContent = 'Nessun edificio creato finora.'
+    elencoEdifici.appendChild(nota)
+    return
+  }
+
+  for (const edificio of edifici) {
+    const scheda = document.createElement('div')
+    scheda.className = 'scheda-edificio'
+
+    const titolo = document.createElement('strong')
+    titolo.textContent = edificio.nome
+    const dettaglio = document.createElement('span')
+    dettaglio.className = 'nota'
+    dettaglio.textContent = edificio.riepilogo
+
+    const azioni = document.createElement('div')
+    azioni.className = 'azioni'
+    for (const piano of edificio.piani) {
+      const bottone = document.createElement('button')
+      bottone.textContent = piano.nome
+      bottone.title = `Apri la scena: ${piano.nome}`
+      bottone.addEventListener('click', () => {
+        void apriScenaEdificio(edificio.cartella, piano.file, piano.nome)
+      })
+      azioni.appendChild(bottone)
+    }
+
+    scheda.append(titolo, dettaglio, azioni)
+    elencoEdifici.appendChild(scheda)
+  }
+}
 
 // ------------------------------ Pannello degli oggetti ------------------------------
 
@@ -1242,6 +1457,9 @@ async function avvio(): Promise<void> {
   })
 
   sessione.onCambia(() => aggiornaInterfaccia())
+
+  // L'elenco degli edifici gia' creati, per poterli riaprire.
+  await aggiornaElencoEdifici()
 }
 
 void avvio()
@@ -1257,6 +1475,8 @@ Object.assign(window as unknown as Record<string, unknown>, {
     preparaPng,
     apriAsset,
     kit: () => KIT_BASE.map((c) => ({ id: c.id, nome: c.nome, tile: c.tile.length })),
+    creaEdificio,
+    aggiornaElencoEdifici,
     impostaModo,
     editorAsset: () => editorAsset(),
     modo: () => modo,

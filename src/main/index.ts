@@ -7,9 +7,11 @@ import { basename, dirname, join } from 'node:path'
 import { dimensioniPng, nomeFileSicuro } from '../shared/asset'
 import { leggiMetadatiProgetto, normalizzaNomeSfondo } from '../shared/gbstudio'
 import type {
+  EdificioSalvato,
   EsitoEsportaSfondo,
   ProgettoGbStudio,
   RichiestaEsportaSfondo,
+  RichiestaCreaEdificio,
   RichiestaSalvaDisegno,
   RichiestaScarica,
   VoceLibreria
@@ -586,6 +588,89 @@ ipcMain.handle('libreria:leggi', async (_evento, cartella: string) => {
 
 ipcMain.handle('libreria:elimina', async (_evento, cartella: string) => {
   if (!dentroLibreria(cartella)) throw new Error('Percorso non consentito.')
+  await fs.rm(cartella, { recursive: true, force: true })
+})
+
+// -------------------------------- Edifici pronti --------------------------------
+// Ogni edificio e' una cartella con la sua scheda e una scena per piano.
+// Sono progetti Scena GBC normali: si aprono, si modificano e si esportano
+// in GB Studio come qualsiasi altra scena.
+
+function cartellaEdifici(): string {
+  return join(app.getPath('userData'), 'edifici')
+}
+
+/** Controlla che un percorso stia davvero dentro la cartella degli edifici. */
+function dentroEdifici(percorso: string): boolean {
+  const base = cartellaEdifici() + '/'
+  return percorso.startsWith(base) && !percorso.includes('/..')
+}
+
+interface SchedaEdificio {
+  nome: string
+  riepilogo: string
+  creato: string
+  modello: Record<string, unknown>
+  piani: Array<{ nome: string; file: string }>
+}
+
+ipcMain.handle('edifici:elenca', async (): Promise<EdificioSalvato[]> => {
+  const base = cartellaEdifici()
+  await fs.mkdir(base, { recursive: true })
+  const voci = await fs.readdir(base, { withFileTypes: true })
+  const risultato: EdificioSalvato[] = []
+  for (const voce of voci) {
+    if (!voce.isDirectory()) continue
+    try {
+      const scheda = JSON.parse(
+        await fs.readFile(join(base, voce.name, 'edificio.json'), 'utf8')
+      ) as SchedaEdificio
+      risultato.push({
+        cartella: join(base, voce.name),
+        nome: scheda.nome,
+        riepilogo: scheda.riepilogo,
+        creato: scheda.creato,
+        piani: scheda.piani
+      })
+    } catch {
+      // Cartella che non e' un edificio: la saltiamo senza disturbare.
+    }
+  }
+  return risultato.sort((a, b) => b.creato.localeCompare(a.creato))
+})
+
+ipcMain.handle('edifici:crea', async (_evento, richiesta: RichiestaCreaEdificio) => {
+  const nome = (richiesta.nome ?? '').trim() || 'edificio'
+  const cartella = join(cartellaEdifici(), nomeFileSicuro(nome) || 'edificio')
+  await fs.mkdir(cartella, { recursive: true })
+
+  const piani: Array<{ nome: string; file: string }> = []
+  for (let i = 0; i < richiesta.piani.length; i++) {
+    const piano = richiesta.piani[i]
+    const file = `piano-${i}.scenagbc`
+    await fs.writeFile(join(cartella, file), piano.json, 'utf8')
+    piani.push({ nome: piano.nome, file })
+  }
+
+  const scheda: SchedaEdificio = {
+    nome,
+    riepilogo: richiesta.riepilogo,
+    creato: new Date().toISOString(),
+    modello: richiesta.modello as unknown as Record<string, unknown>,
+    piani
+  }
+  await fs.writeFile(join(cartella, 'edificio.json'), JSON.stringify(scheda, null, 2), 'utf8')
+
+  return { cartella, nome, riepilogo: scheda.riepilogo, creato: scheda.creato, piani }
+})
+
+ipcMain.handle('edifici:apri', async (_evento, cartella: string, file: string) => {
+  if (!dentroEdifici(cartella)) throw new Error('Percorso non consentito.')
+  return fs.readFile(join(cartella, file), 'utf8')
+})
+
+ipcMain.handle('edifici:elimina', async (_evento, cartella: string) => {
+  if (!dentroEdifici(cartella)) throw new Error('Percorso non consentito.')
   await fs.rm(cartella, { recursive: true, force: true })
 })
 

@@ -33,6 +33,33 @@ interface FileProgetto {
   gbStudio: CollegamentoGbStudio
 }
 
+/** Il contenuto di un progetto, pronto per essere scritto su un file. */
+export interface ContenutoProgetto {
+  scena: Scena
+  oggetti: OggettoScena[]
+  guide: Guida[]
+  tilesetPng: string | null
+  nomeTileset: string
+  gbStudio: CollegamentoGbStudio
+}
+
+/**
+ * Trasforma una scena nel testo del file di progetto.
+ * Serve sia per salvare, sia per preparare le scene degli edifici pronti.
+ */
+export function jsonProgetto(contenuto: ContenutoProgetto): string {
+  const dati: FileProgetto = {
+    formato: 'scena-gbc',
+    versione: VERSIONE_FORMATO,
+    scena: contenuto.scena,
+    oggetti: contenuto.oggetti,
+    guide: contenuto.guide,
+    tileset: { png: contenuto.tilesetPng, nome: contenuto.nomeTileset },
+    gbStudio: contenuto.gbStudio
+  }
+  return JSON.stringify(dati, null, 1)
+}
+
 export class Sessione {
   scena: Scena = creaScena(20, 18)
   oggetti: OggettoScena[] = []
@@ -162,20 +189,20 @@ export class Sessione {
 
   // ---------------------------- Salvataggio ----------------------------
 
+  /** Il PNG del tileset attuale, anche se importato da un file. */
+  get tilesetPerFile(): string | null {
+    return this.tilesetPng ?? (this.tileset ? dataUrlDaTileset(this.tileset) : null)
+  }
+
   versoJson(): string {
-    const dati: FileProgetto = {
-      formato: 'scena-gbc',
-      versione: VERSIONE_FORMATO,
+    return jsonProgetto({
       scena: this.scena,
       oggetti: this.oggetti,
       guide: this.guide,
-      tileset: {
-        png: this.tilesetPng ?? (this.tileset ? dataUrlDaTileset(this.tileset) : null),
-        nome: this.nomeTileset
-      },
+      tilesetPng: this.tilesetPerFile,
+      nomeTileset: this.nomeTileset,
       gbStudio: this.gbStudio
-    }
-    return JSON.stringify(dati, null, 1)
+    })
   }
 
   /** Carica un progetto dal testo del file. Lancia un errore leggibile se illeggibile. */
