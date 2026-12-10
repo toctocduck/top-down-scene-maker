@@ -25,6 +25,17 @@ const api: ApiScena = {
     esportaSfondo: (richiesta) => ipcRenderer.invoke('gbstudio:esportaSfondo', richiesta),
     mostraFile: (percorso: string) => ipcRenderer.invoke('gbstudio:mostraFile', percorso)
   },
+  asset: {
+    json: (url: string) => ipcRenderer.invoke('asset:json', url),
+    libreria: {
+      elenca: () => ipcRenderer.invoke('libreria:elenca'),
+      scarica: (richiesta) => ipcRenderer.invoke('libreria:scarica', richiesta),
+      importa: () => ipcRenderer.invoke('libreria:importa'),
+      elimina: (cartella: string) => ipcRenderer.invoke('libreria:elimina', cartella),
+      apriCartella: () => ipcRenderer.invoke('libreria:apriCartella'),
+      leggi: (cartella: string) => ipcRenderer.invoke('libreria:leggi', cartella)
+    }
+  },
   sistema: {
     apriCollegamento: (url: string) => ipcRenderer.invoke('sistema:apriCollegamento', url),
     piattaforma: process.platform

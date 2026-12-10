@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' ws://localhost:* http://localhost:*"
+      content="default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' ws://localhost:* http://localhost:*"
     />
     <title>Scena GBC</title>
     <link rel="stylesheet" href="./src/stile.css" />
@@ -61,6 +61,16 @@
               <button id="importa-tileset" style="width: 100%">Importa tileset PNG</button>
             </div>
             <input id="file-tileset" type="file" accept="image/png" hidden />
+          </section>
+
+          <section>
+            <h2 class="sezione-titolo">Asset gratuiti</h2>
+            <p class="nota">
+              Tileset, sprite e sfondi liberi per il tuo gioco, con autore e licenza in chiaro.
+            </p>
+            <div class="riga" style="margin-top: 8px">
+              <button id="apri-asset" style="width: 100%">Cerca asset gratuiti</button>
+            </div>
           </section>
 
           <section>

@@ -82,6 +82,46 @@ Alla fine, nella cartella `dist/`, trovi due file:
   circa mezzo secondo dopo.
 - **Apri / Salva**: per tenere più progetti separati.
 
+### Cercare asset gratuiti
+
+Nel pannello a sinistra c'è **Cerca asset gratuiti**. Si apre una finestra con
+due schede.
+
+**Cerca** — tre gruppi di risultati:
+
+1. **Posti dove cercare**: OpenGameArt, itch.io, Kenney, GB Studio Community
+   Assets, Lospec. Si aprono nel browser, già impostati sulla ricerca Game Boy.
+2. **Pacchetti ufficiali di GB Studio**: presi dal registro ufficiale, con
+   anteprima, autore e licenza.
+3. **Repository su GitHub**: cercati con l'API ufficiale, con la licenza in
+   chiaro. Puoi sfogliare le immagini di un repository e aggiungerle alla
+   libreria.
+
+**La mia libreria** — gli asset che hai aggiunto, ciascuno nella sua cartella
+con un `scheda.json` accanto che dice autore, licenza, provenienza e data.
+Da qui puoi usare un PNG come tileset con un clic, oppure aggiungere un PNG che
+hai scaricato tu.
+
+#### Cosa si può fare e cosa no (verificato leggendo i termini dei siti)
+
+| Fonte | Ricerca dentro l'app | Download automatico |
+| --- | --- | --- |
+| GitHub (API ufficiale) | sì | sì, ma solo se il repository dichiara una licenza |
+| Registro ufficiale di GB Studio | sì | sì, ma solo per le licenze libere |
+| OpenGameArt | no: non ha API e lo scraping può far bloccare l'IP | no: si apre il browser |
+| itch.io | no: i termini vietano la raccolta automatica | no: si apre il browser |
+| Kenney | no: nessuna API, e `robots.txt` vieta le cartelle di download | no: si apre il browser |
+
+Per questo l'app non scarica mai niente da quei tre siti: mostra un pulsante che
+li apre nel browser. Kenney resta comunque la fonte più comoda da usare a mano,
+perché è tutta CC0.
+
+L'app contatta solo `plugins.gbstudio.dev`, `api.github.com` e
+`raw.githubusercontent.com`, e solo quando premi **Cerca**: nessun dato viene
+inviato e nessun'altra richiesta parte da sola. GitHub, senza un account,
+concede 60 richieste all'ora: se le finisci l'app te lo dice in italiano invece
+di dare errore.
+
 ### Esportare in GB Studio
 
 1. Nel riquadro **GB Studio** a destra premi **Collega progetto GB Studio**.
@@ -151,6 +191,8 @@ src/
 │   ├── snap.ts           gli agganci magnetici
 │   ├── validate.ts       i controlli da fare prima di esportare
 │   ├── history.ts        annulla e ripeti
+│   ├── gbstudio.ts       nomi sicuri e metadati dei progetti GB Studio
+│   ├── asset.ts          catalogo curato, licenze, lettura delle risposte
 │   └── api.ts            cosa l'interfaccia può chiedere al disco
 ├── main/              ← la parte che tocca il disco (finestre, file, dialoghi)
 │   └── index.ts
@@ -162,6 +204,7 @@ src/
         ├── avvio.ts      collega i pulsanti alle funzioni
         ├── tela.ts       il disegno, il mouse, le guide, gli oggetti
         ├── sessione.ts   il progetto aperto, con salvataggio automatico
+        ├── asset.ts      la finestra "Asset gratuiti"
         ├── immagini.ts   conversioni PNG ↔ pixel
         ├── tileset-esempio.ts  i 16 tile pronti all'uso
         └── stile.css     l'aspetto
@@ -175,6 +218,8 @@ src/
 | cambiare i tile di esempio | `src/renderer/src/tileset-esempio.ts` |
 | cambiare quanto "tira" il magnete | `SOGLIA_AGGANCIO` in `src/renderer/src/tela.ts` |
 | cambiare le regole di GB Studio | `src/shared/validate.ts` |
+| aggiungere o togliere un link alle fonti | `LINK_CURATI` in `src/shared/asset.ts` |
+| cambiare quali licenze sono accettate | `licenzaLibera` in `src/shared/asset.ts` |
 | cambiare l'aspetto | `src/renderer/src/stile.css` |
 
 ### Le tre modifiche più comuni
@@ -204,9 +249,10 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
 
 ## Come è stato verificato
 
-- **43 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
-  agganci, regole di GB Studio, annulla e ripeti, nomi dei file.
-- **52 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
+- **64 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
+  agganci, regole di GB Studio, annulla e ripeti, nomi dei file, licenze e
+  lettura delle risposte di GitHub e del registro di GB Studio.
+- **59 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
   comanda come farebbe una persona — clic, trascinamenti, rotellina, tasti — poi
   controlla il risultato leggendo lo stato interno, i file scritti sul disco e i
   pixel dello schermo (per esempio che la linea di aggancio sia davvero magenta).
@@ -214,6 +260,11 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
   il PNG finisce in `assets/backgrounds/`, ha la misura giusta e non più di
   quattro colori (verificato con ImageMagick), e il JSON contiene l'attore nelle
   coordinate attese.
+- Il download della ricerca asset è stato provato con un file vero preso da
+  GitHub: salvato nella libreria con la sua scheda di licenza, poi caricato
+  nell'editor come tileset e riportato ai quattro colori.
+- La lista dei siti contattabili è chiusa: un indirizzo fuori elenco viene
+  rifiutato (provato).
 
 ## Requisiti
 

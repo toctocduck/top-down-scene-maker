@@ -13,6 +13,7 @@ import type { ProgettoGbStudio } from '../../shared/api'
 import { istruzioniDopoEsportazione, normalizzaNomeSfondo } from '../../shared/gbstudio'
 import { COLORI_GB } from '../../shared/palette'
 import { validaSfondo } from '../../shared/validate'
+import { apriFinestraAsset } from './asset'
 import { leggiFileComeDataUrl, pngDaPixels } from './immagini'
 import { Sessione } from './sessione'
 import { Tela, type Strumento } from './tela'
@@ -255,6 +256,27 @@ elemento('elimina-oggetto').addEventListener('click', () => tela.eliminaOggettoS
 // ------------------------------ Guide ------------------------------
 
 elemento('cancella-guide').addEventListener('click', () => tela.cancellaGuide())
+
+// ------------------------------ Asset gratuiti ------------------------------
+
+elemento('apri-asset').addEventListener('click', () => apriAsset())
+
+function apriAsset(): void {
+  apriFinestraAsset({
+    onMessaggio: messaggio,
+    onUsaTileset: async (pngDataUrl: string, nome: string) => {
+      await sessione.impostaTilesetDaPng(pngDataUrl, nome)
+      tela.tileSelezionato = 0
+      disegnaPannelloTileset()
+      tela.richiediDisegno()
+      messaggio(
+        `Tileset "${nome}" caricato dalla tua libreria. Se i tile escono sfasati, ` +
+          'controlla che ognuno sia 8x8 pixel.'
+      )
+      aggiornaInterfaccia()
+    }
+  })
+}
 
 elemento('magnete').addEventListener('click', () => {
   tela.magnete = !tela.magnete
@@ -1006,6 +1028,7 @@ Object.assign(window as unknown as Record<string, unknown>, {
     messaggio,
     ultimoMessaggio: () => messaggioCorrente,
     preparaPng,
+    apriAsset,
     collegaGbStudio,
     esportaInGbStudio,
     progettoGb: () => progettoGb

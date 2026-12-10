@@ -4,11 +4,14 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
+import { dimensioniPng, nomeFileSicuro } from '../shared/asset'
 import { leggiMetadatiProgetto, normalizzaNomeSfondo } from '../shared/gbstudio'
 import type {
   EsitoEsportaSfondo,
   ProgettoGbStudio,
-  RichiestaEsportaSfondo
+  RichiestaEsportaSfondo,
+  RichiestaScarica,
+  VoceLibreria
 } from '../shared/api'
 
 const NOME_APP = 'Scena GBC'
@@ -318,6 +321,246 @@ ipcMain.handle(
 ipcMain.handle('gbstudio:mostraFile', async (_evento, percorso: string) => {
   if (typeof percorso !== 'string' || percorso.length === 0) return
   shell.showItemInFolder(percorso)
+})
+
+// ------------------------------ Ricerca asset ------------------------------
+
+/** Solo questi siti: nessun altro indirizzo puo' essere contattato dall'app. */
+const SITI_CONSENTITI = new Set([
+  'plugins.gbstudio.dev',
+  'api.github.com',
+  'raw.githubusercontent.com',
+  'github.com',
+  'codeload.github.com'
+])
+
+/** Come si presenta l'app ai servizi che contatta. */
+const NOME_PER_IL_WEB = 'ScenaGBC/0.1 (editor di sfondi per GB Studio)'
+
+/** Il massimo che accettiamo di scaricare per un singolo asset. */
+const DIMENSIONE_MASSIMA = 25 * 1024 * 1024
+
+function messaggioErroreRete(stato: number): string {
+  if (stato === 403 || stato === 429) {
+    return (
+      'Il servizio ha bloccato temporaneamente le richieste (ne sono arrivate troppe). ' +
+      'Aspetta qualche minuto e riprova, oppure usa il pulsante che apre il browser.'
+    )
+  }
+  if (stato === 404) {
+    return 'Contenuto non trovato: forse e\u0300 stato spostato o rinominato.'
+  }
+  if (stato >= 500) {
+    return 'Il servizio non risponde in questo momento. Riprova piu\u0300 tardi.'
+  }
+  return `Risposta inattesa dal servizio (codice ${stato}).`
+}
+
+/** Contatta un indirizzo della lista bianca e restituisce la risposta grezza. */
+async function scaricaDaWeb(url: string, tipo: 'json' | 'binario'): Promise<Response> {
+  let indirizzo: URL
+  try {
+    indirizzo = new URL(url)
+  } catch {
+    throw new Error('Indirizzo non valido.')
+  }
+  if (indirizzo.protocol !== 'https:') {
+    throw new Error('Si possono contattare solo indirizzi https.')
+  }
+  if (!SITI_CONSENTITI.has(indirizzo.hostname)) {
+    throw new Error(`Non posso contattare ${indirizzo.hostname}.`)
+  }
+
+  let risposta: Response
+  try {
+    risposta = await fetch(indirizzo, {
+      headers: {
+        'User-Agent': NOME_PER_IL_WEB,
+        Accept: tipo === 'json' ? 'application/vnd.github+json, application/json' : '*/*'
+      },
+      redirect: 'follow'
+    })
+  } catch {
+    throw new Error(
+      'Non riesco a collegarmi a internet. Controlla la connessione e riprova.'
+    )
+  }
+
+  // Anche dopo un reindirizzamento il sito deve restare tra quelli consentiti.
+  if (risposta.url) {
+    const finale = new URL(risposta.url)
+    if (!SITI_CONSENTITI.has(finale.hostname)) {
+      throw new Error('Il servizio ha rimandato a un sito non consentito.')
+    }
+  }
+  if (!risposta.ok) throw new Error(messaggioErroreRete(risposta.status))
+  return risposta
+}
+
+ipcMain.handle('asset:json', async (_evento, url: string) => {
+  const risposta = await scaricaDaWeb(url, 'json')
+  return risposta.json()
+})
+
+/** Dove teniamo gli asset scaricati: dentro la cartella dati dell'app. */
+function cartellaLibreria(): string {
+  return join(app.getPath('userData'), 'libreria')
+}
+
+/** Controlla che un percorso stia davvero dentro la libreria. */
+function dentroLibreria(percorso: string): boolean {
+  const base = cartellaLibreria() + '/'
+  return percorso.startsWith(base) && !percorso.includes('/..')
+}
+
+interface SchedaSalvata {
+  nome: string
+  file: string
+  formato: 'png' | 'zip'
+  autore: string
+  licenza: string
+  fonte: string
+  pagina: string
+  aggiunto: string
+  larghezza: number
+  altezza: number
+}
+
+async function leggiVoce(cartella: string): Promise<VoceLibreria | null> {
+  try {
+    const scheda = JSON.parse(await fs.readFile(join(cartella, 'scheda.json'), 'utf8')) as SchedaSalvata
+    const file = join(cartella, scheda.file)
+    const dati = await fs.readFile(file)
+    const anteprima =
+      scheda.formato === 'png' && dati.length < 2 * 1024 * 1024
+        ? `data:image/png;base64,${dati.toString('base64')}`
+        : ''
+    return {
+      cartella,
+      nome: scheda.nome,
+      file,
+      formato: scheda.formato,
+      autore: scheda.autore,
+      licenza: scheda.licenza,
+      fonte: scheda.fonte,
+      pagina: scheda.pagina,
+      aggiunto: scheda.aggiunto,
+      larghezza: scheda.larghezza,
+      altezza: scheda.altezza,
+      anteprima
+    }
+  } catch {
+    return null
+  }
+}
+
+ipcMain.handle('libreria:elenca', async () => {
+  const base = cartellaLibreria()
+  await fs.mkdir(base, { recursive: true })
+  const voci = await fs.readdir(base, { withFileTypes: true })
+  const risultato: VoceLibreria[] = []
+  for (const voce of voci) {
+    if (!voce.isDirectory()) continue
+    const letta = await leggiVoce(join(base, voce.name))
+    if (letta) risultato.push(letta)
+  }
+  return risultato.sort((a, b) => b.aggiunto.localeCompare(a.aggiunto))
+})
+
+ipcMain.handle('libreria:scarica', async (_evento, richiesta: RichiestaScarica) => {
+  const risposta = await scaricaDaWeb(richiesta.url, 'binario')
+  const contenuto = Buffer.from(await risposta.arrayBuffer())
+  if (contenuto.length > DIMENSIONE_MASSIMA) {
+    throw new Error('Il file e\u0300 troppo grande (oltre 25 MB): scaricalo dal browser.')
+  }
+
+  const misure = dimensioniPng(contenuto)
+  const eZip = contenuto.length > 4 && contenuto[0] === 0x50 && contenuto[1] === 0x4b
+  if (!misure && !eZip) {
+    throw new Error(
+      'Il file scaricato non e\u0300 un\u2019immagine PNG ne\u0300 un pacchetto: non so cosa farne.'
+    )
+  }
+
+  const nomeCartella = nomeFileSicuro(richiesta.nome) || 'asset'
+  const cartella = join(cartellaLibreria(), nomeCartella)
+  await fs.mkdir(cartella, { recursive: true })
+
+  const formato: 'png' | 'zip' = misure ? 'png' : 'zip'
+  const nomeFile = formato === 'png' ? 'asset.png' : 'pacchetto.zip'
+  await fs.writeFile(join(cartella, nomeFile), contenuto)
+
+  const scheda: SchedaSalvata = {
+    nome: richiesta.nome,
+    file: nomeFile,
+    formato,
+    autore: richiesta.autore,
+    licenza: richiesta.licenza,
+    fonte: richiesta.fonte,
+    pagina: richiesta.pagina,
+    aggiunto: new Date().toISOString(),
+    larghezza: misure?.larghezza ?? 0,
+    altezza: misure?.altezza ?? 0
+  }
+  await fs.writeFile(join(cartella, 'scheda.json'), JSON.stringify(scheda, null, 2), 'utf8')
+
+  const letta = await leggiVoce(cartella)
+  if (!letta) throw new Error('Ho salvato il file ma non riesco a rileggerlo.')
+  return letta
+})
+
+ipcMain.handle('libreria:importa', async () => {
+  const risultato = await dialogoApri({
+    title: 'Aggiungi un PNG alla tua libreria',
+    properties: ['openFile'],
+    filters: [{ name: 'Immagine PNG', extensions: ['png'] }]
+  })
+  if (risultato.canceled || risultato.filePaths.length === 0) return null
+
+  const origine = risultato.filePaths[0]
+  const contenuto = await fs.readFile(origine)
+  const misure = dimensioniPng(contenuto)
+  if (!misure) throw new Error('Il file scelto non e\u0300 un PNG valido.')
+
+  const nome = basename(origine).replace(/\.png$/i, '')
+  const cartella = join(cartellaLibreria(), nomeFileSicuro(nome))
+  await fs.mkdir(cartella, { recursive: true })
+  await fs.writeFile(join(cartella, 'asset.png'), contenuto)
+
+  const scheda: SchedaSalvata = {
+    nome,
+    file: 'asset.png',
+    formato: 'png',
+    autore: 'aggiunto da te',
+    licenza: 'da verificare',
+    fonte: origine,
+    pagina: '',
+    aggiunto: new Date().toISOString(),
+    larghezza: misure.larghezza,
+    altezza: misure.altezza
+  }
+  await fs.writeFile(join(cartella, 'scheda.json'), JSON.stringify(scheda, null, 2), 'utf8')
+
+  const letta = await leggiVoce(cartella)
+  if (!letta) throw new Error('Ho copiato il file ma non riesco a rileggerlo.')
+  return letta
+})
+
+ipcMain.handle('libreria:leggi', async (_evento, cartella: string) => {
+  if (!dentroLibreria(cartella)) throw new Error('Percorso non consentito.')
+  const contenuto = await fs.readFile(join(cartella, 'asset.png'))
+  return `data:image/png;base64,${contenuto.toString('base64')}`
+})
+
+ipcMain.handle('libreria:elimina', async (_evento, cartella: string) => {
+  if (!dentroLibreria(cartella)) throw new Error('Percorso non consentito.')
+  await fs.rm(cartella, { recursive: true, force: true })
+})
+
+ipcMain.handle('libreria:apriCartella', async () => {
+  const base = cartellaLibreria()
+  await fs.mkdir(base, { recursive: true })
+  await shell.openPath(base)
 })
 
 // -------------------------------- Avvio --------------------------------

@@ -18,6 +18,7 @@ linux:
     - AppImage
     - deb
   category: Graphics
+  syncDesktopName: true
   icon: build/icon.png
   synopsis: Editor di sfondi a tile per Game Boy Color
   description: >

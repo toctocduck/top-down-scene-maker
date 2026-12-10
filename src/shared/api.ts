@@ -44,6 +44,47 @@ export interface EsitoEsportaSfondo {
   nomeUsato: string
 }
 
+export interface VoceLibreria {
+  /** Cartella dell'asset dentro la libreria. */
+  cartella: string
+  nome: string
+  /** Percorso completo del file principale. */
+  file: string
+  formato: 'png' | 'zip'
+  autore: string
+  licenza: string
+  fonte: string
+  pagina: string
+  aggiunto: string
+  larghezza: number
+  altezza: number
+  /** Anteprima come data URL, pronta da mostrare. Vuota per i pacchetti zip. */
+  anteprima: string
+}
+
+export interface RichiestaScarica {
+  url: string
+  nome: string
+  autore: string
+  licenza: string
+  fonte: string
+  pagina: string
+}
+
+export interface ApiAsset {
+  /** Legge un indirizzo JSON (solo dai siti consentiti). */
+  json(url: string): Promise<unknown>
+  libreria: {
+    elenca(): Promise<VoceLibreria[]>
+    scarica(richiesta: RichiestaScarica): Promise<VoceLibreria>
+    importa(): Promise<VoceLibreria | null>
+    elimina(cartella: string): Promise<void>
+    apriCartella(): Promise<void>
+    /** Il PNG della libreria come data URL, per usarlo come tileset. */
+    leggi(cartella: string): Promise<string>
+  }
+}
+
 export interface ApiScena {
   /** Salvataggio automatico, senza che l'utente scelga niente. */
   autosalva: {
@@ -69,6 +110,7 @@ export interface ApiScena {
     /** Mostra il file nella cartella del sistema. */
     mostraFile(percorso: string): Promise<void>
   }
+  asset: ApiAsset
   sistema: {
     apriCollegamento(url: string): Promise<void>
     piattaforma: string

@@ -28,5 +28,6 @@
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
-  "homepage": "https://scenagbc.example"
+  "homepage": "https://scenagbc.example",
+  "desktopName": "scena-gbc.desktop"
 }

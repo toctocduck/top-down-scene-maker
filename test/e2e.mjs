@@ -234,6 +234,20 @@ class App {
     `)
   }
 
+  /** Clic sul primo elemento che contiene questo testo. */
+  async clicPerTesto(selettore, testo) {
+    const p = await this.valuta(`
+      const b = [...document.querySelectorAll(${JSON.stringify(selettore)})]
+        .find((x) => x.textContent.trim().toLowerCase().includes(${JSON.stringify(testo.toLowerCase())}));
+      if (!b) return null;
+      const r = b.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    `)
+    if (!p) throw new Error(`Non trovo un elemento con il testo "${testo}"`)
+    await this.clic(p.x, p.y)
+    await attendi(300)
+  }
+
   /** Clic sul bottone della finestra di avviso che contiene questo testo. */
   async clicDialogo(testo) {
     const p = await this.valuta(`
@@ -303,8 +317,45 @@ function preparaProgettoGbStudio() {
   writeFileSync(join(CARTELLA_GB, 'assets', 'backgrounds', 'prato.png'), Buffer.from('finto'))
 }
 
+// Una libreria gia' pronta, scritta dove l'app la cerca. Serve per provare
+// "Usa come tileset" senza dipendere dalla rete.
+function preparaLibreria() {
+  const cartella = join(datiUtente, 'libreria', 'prato-di-prova')
+  mkdirSync(cartella, { recursive: true })
+  execFileSync('convert', [
+    '-size',
+    '32x16',
+    'xc:#ff0000',
+    '-fill',
+    '#00ff00',
+    '-draw',
+    'rectangle 16,0 31,15',
+    join(cartella, 'asset.png')
+  ])
+  writeFileSync(
+    join(cartella, 'scheda.json'),
+    JSON.stringify(
+      {
+        nome: 'prato-di-prova',
+        file: 'asset.png',
+        formato: 'png',
+        autore: 'Prove automatiche',
+        licenza: 'CC0-1.0',
+        fonte: 'cartella di prova',
+        pagina: '',
+        aggiunto: '2026-01-01T00:00:00.000Z',
+        larghezza: 32,
+        altezza: 16
+      },
+      null,
+      2
+    )
+  )
+}
+
 async function main() {
   preparaProgettoGbStudio()
+  preparaLibreria()
   console.log('Avvio dell\u2019app…')
   const app = await App.avvia()
 
@@ -798,6 +849,118 @@ async function main() {
       (avvisoErrore?.righe.join(' ') ?? '').includes('troppo piccola')
     )
     if (avvisoErrore) await app.clicDialogo('capito')
+
+    // ---------- 18. Finestra degli asset gratuiti ----------
+    await app.clicSu('#apri-asset')
+    await attendi(600)
+    // Se la libreria ha gia' qualcosa la finestra si apre li': passo a "Cerca".
+    await app.clicPerTesto('.velo.aperto button.scheda', 'cerca')
+    await attendi(300)
+    const finestra = await app.valuta(`
+      const v = document.querySelector('.velo.aperto .dialogo.largo');
+      if (!v) return null;
+      return {
+        titolo: v.querySelector('h2')?.textContent ?? '',
+        schede: [...v.querySelectorAll('button.scheda')].map((b) => b.textContent.trim()),
+        carte: v.querySelectorAll('.carta').length,
+        licenze: v.querySelectorAll('.licenza').length,
+        licenzeLibere: v.querySelectorAll('.licenza.libera').length
+      };
+    `)
+    verifica(
+      'La finestra degli asset si apre con le due schede',
+      finestra && finestra.titolo === 'Asset gratuiti' && finestra.schede.length === 2,
+      JSON.stringify(finestra?.schede)
+    )
+    verifica(
+      'Il catalogo curato mostra i link con la licenza in chiaro',
+      finestra && finestra.carte >= 6 && finestra.licenze >= 6,
+      `${finestra?.carte} carte, ${finestra?.licenze} licenze`
+    )
+    await app.screenshot('fase4-01-catalogo')
+
+    // ---------- 19. Ricerca live (rete) ----------
+    await app.valuta(`
+      const campo = document.querySelector('.velo.aperto input[type=search]');
+      campo.value = 'tileset';
+      return 1;
+    `)
+    await app.clicPerTesto('.velo.aperto .riga-ricerca button', 'cerca')
+    await attendi(6000)
+    const dopoRicerca = await app.valuta(`
+      const v = document.querySelector('.velo.aperto .dialogo.largo');
+      if (!v) return null;
+      return {
+        carte: v.querySelectorAll('.carta').length,
+        gruppi: [...v.querySelectorAll('.gruppo-risultati')].map((g) => g.textContent.trim()),
+        avvisi: [...v.querySelectorAll('.avviso')].map((a) => a.textContent.trim()),
+        immagini: v.querySelectorAll('.carta img').length
+      };
+    `)
+    verifica(
+      'Dopo la ricerca i link curati restano al loro posto',
+      dopoRicerca && dopoRicerca.carte >= 6,
+      `${dopoRicerca?.carte} carte`
+    )
+    console.log(
+      `     (rete: ${dopoRicerca?.gruppi.length ?? 0} gruppi di risultati, ` +
+        `${dopoRicerca?.immagini ?? 0} anteprime, ${dopoRicerca?.avvisi.length ?? 0} avvisi)`
+    )
+    for (const avviso of dopoRicerca?.avvisi ?? []) console.log(`     avviso: ${avviso}`)
+    // Scorro fino in fondo per vedere anche i risultati di GitHub.
+    await app.valuta(`
+      const r = document.querySelector('.velo.aperto .risultati');
+      if (r) r.scrollTop = r.scrollHeight;
+      return 1;
+    `)
+    await attendi(200)
+    await app.screenshot('fase4-02-ricerca')
+
+    // ---------- 20. La libreria e "Usa come tileset" ----------
+    await app.clicPerTesto('.velo.aperto button.scheda', 'la mia libreria')
+    await attendi(500)
+    const libreria = await app.valuta(`
+      const v = document.querySelector('.velo.aperto .dialogo.largo');
+      return {
+        carte: v.querySelectorAll('.carta').length,
+        nomi: [...v.querySelectorAll('.titolo-carta')].map((t) => t.textContent.trim()),
+        libere: v.querySelectorAll('.licenza.libera').length,
+        anteprime: v.querySelectorAll('.anteprima').length
+      };
+    `)
+    verifica(
+      'La libreria mostra l\u2019asset preparato, con anteprima e licenza verde',
+      libreria.carte >= 1 && libreria.nomi.includes('prato-di-prova') && libreria.libere >= 1 &&
+        libreria.anteprime >= 1,
+      JSON.stringify(libreria)
+    )
+
+    await app.clicPerTesto('.velo.aperto .azioni-carta button', 'usa come tileset')
+    await attendi(700)
+    const dopoUso = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      if (!s.tileset) return null;
+      const ufficiali = ['7,24,33', '48,104,80', '134,192,108', '224,248,207'];
+      let fuori = 0;
+      for (let i = 0; i < s.tileset.dati.length; i += 4) {
+        const chiave = [s.tileset.dati[i], s.tileset.dati[i+1], s.tileset.dati[i+2]].join(',');
+        if (!ufficiali.includes(chiave)) fuori++;
+      }
+      return { nome: s.nomeTileset, larghezza: s.tileset.larghezza,
+               altezza: s.tileset.altezza, fuoriPalette: fuori,
+               finestraAperta: document.querySelector('.velo.aperto') !== null };
+    `)
+    verifica(
+      'Usa come tileset carica il PNG della libreria',
+      dopoUso && dopoUso.larghezza === 32 && dopoUso.altezza === 16,
+      JSON.stringify({ l: dopoUso?.larghezza, a: dopoUso?.altezza })
+    )
+    verifica(
+      'Il tileset importato viene riportato ai 4 colori Game Boy',
+      dopoUso && dopoUso.fuoriPalette === 0,
+      `${dopoUso?.fuoriPalette} pixel fuori palette`
+    )
+    verifica('La finestra si chiude dopo la scelta', dopoUso?.finestraAperta === false)
 
     verifica('Nessun errore JavaScript durante le prove', app.errori.length === 0, app.errori[0] ?? '')
   } finally {

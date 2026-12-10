@@ -18,6 +18,19 @@ import {
   type Tileset
 } from '../src/shared/doc'
 import {
+  LINK_CURATI,
+  consigliaTileset,
+  costruisciQueryGitHub,
+  contaAssetPack,
+  daContenutiGitHub,
+  daRegistroPlugin,
+  daRicercaGitHub,
+  descriviLicenza,
+  dimensioniPng,
+  filtraLinkCurati,
+  nomeFileSicuro
+} from '../src/shared/asset'
+import {
   istruzioniDopoEsportazione,
   leggiMetadatiProgetto,
   nomeSfondoValido,
@@ -489,5 +502,237 @@ describe('istruzioni dopo l\u2019esportazione', () => {
     expect(righe.join(' ')).toContain('prato.png')
     expect(righe.join(' ')).toContain('prato.scena-gbc.json')
     expect(righe.join(' ')).toContain('riapri il progetto')
+  })
+})
+
+// ------------------------------ Ricerca asset ------------------------------
+
+describe('lettura del registro di GB Studio', () => {
+  const risposta = {
+    name: 'GB Studio Plugins',
+    plugins: [
+      {
+        id: 'Tomo/Dotton_Font_jaJP',
+        name: 'Dotton Font',
+        author: 'Tomo',
+        description: 'Font giapponese',
+        version: '1.0.0',
+        type: 'assetPack',
+        license: 'Exclusive License',
+        url: 'https://example.org/font',
+        images: ['screenshots/font_bitmap.png']
+      },
+      {
+        id: 'Nekobungi/Amaitorte Japanese',
+        name: 'Amaitorte',
+        author: 'Nekobungi',
+        type: 'assetPack',
+        license: 'OFL-1.1',
+        images: []
+      },
+      {
+        id: 'pau-tomas/Smooth Fade',
+        type: 'enginePlugin',
+        license: 'MIT'
+      }
+    ]
+  }
+
+  it('legge nome, autore, licenza e tipo', () => {
+    const voci = daRegistroPlugin(risposta)
+    expect(voci).toHaveLength(3)
+    expect(voci[0].nome).toBe('Dotton Font')
+    expect(voci[0].autore).toBe('Tomo')
+    expect(voci[0].tipo).toBe('assetPack')
+    expect(contaAssetPack(voci)).toBe(2)
+  })
+
+  it('riconosce le licenze non libere', () => {
+    const voci = daRegistroPlugin(risposta)
+    expect(voci[0].libera).toBe(false) // Exclusive License
+    expect(voci[1].libera).toBe(true) // OFL-1.1
+  })
+
+  it('costruisce l\u2019indirizzo dell\u2019anteprima codificando gli spazi', () => {
+    const voci = daRegistroPlugin(risposta)
+    expect(voci[0].immagine).toBe(
+      'https://plugins.gbstudio.dev/Tomo/Dotton_Font_jaJP/screenshots/font_bitmap.png'
+    )
+    expect(voci[1].immagine).toBeNull()
+  })
+
+  it('codifica gli spazi nel percorso del pacchetto', () => {
+    const voci = daRegistroPlugin(risposta)
+    expect(voci[1].download).toBe(
+      'https://plugins.gbstudio.dev/Nekobungi/Amaitorte%20Japanese/plugin.zip'
+    )
+  })
+
+  it('non si rompe con risposte strane', () => {
+    expect(daRegistroPlugin(null)).toEqual([])
+    expect(daRegistroPlugin({ plugins: 'boh' })).toEqual([])
+    expect(daRegistroPlugin([1, 2, 3])).toEqual([])
+  })
+})
+
+describe('ricerca su GitHub', () => {
+  const risposta = {
+    items: [
+      {
+        full_name: 'DeerTears/GB-Studio-Community-Assets',
+        description: 'Asset per GB Studio',
+        license: { spdx_id: 'MIT' },
+        stargazers_count: 120,
+        default_branch: 'master',
+        html_url: 'https://github.com/DeerTears/GB-Studio-Community-Assets'
+      },
+      {
+        full_name: 'tizio/senza-licenza',
+        description: '',
+        license: null,
+        stargazers_count: 3
+      },
+      {
+        full_name: 'altro/repo',
+        license: { spdx_id: 'NOASSERTION' },
+        stargazers_count: 1
+      }
+    ]
+  }
+
+  it('legge i repository con licenza', () => {
+    const voci = daRicercaGitHub(risposta)
+    expect(voci).toHaveLength(3)
+    expect(voci[0].nomeCompleto).toBe('DeerTears/GB-Studio-Community-Assets')
+    expect(voci[0].proprietario).toBe('DeerTears')
+    expect(voci[0].licenza).toBe('MIT')
+    expect(voci[0].libera).toBe(true)
+    expect(voci[0].stelle).toBe(120)
+  })
+
+  it('mette davanti i repository con licenza utilizzabile', () => {
+    const voci = daRicercaGitHub({
+      items: [
+        { full_name: 'a/senza', license: null, stargazers_count: 900 },
+        { full_name: 'b/con-licenza', license: { spdx_id: 'MIT' }, stargazers_count: 2 },
+        { full_name: 'c/popolare', license: { spdx_id: 'CC0-1.0' }, stargazers_count: 50 }
+      ]
+    })
+    expect(voci.map((v) => v.nomeCompleto)).toEqual(['c/popolare', 'b/con-licenza', 'a/senza'])
+  })
+
+  it('tratta la licenza assente come non libera', () => {
+    const voci = daRicercaGitHub(risposta)
+    expect(voci[1].libera).toBe(false)
+    expect(voci[2].licenza).toBe('')
+    expect(voci[2].libera).toBe(false)
+  })
+
+  it('costruisce una ricerca centrata sul Game Boy', () => {
+    expect(costruisciQueryGitHub('tileset')).toBe('tileset gameboy')
+    expect(costruisciQueryGitHub('gameboy tileset')).toBe('gameboy tileset')
+    expect(costruisciQueryGitHub('GBC sprite')).toBe('GBC sprite')
+    expect(costruisciQueryGitHub('')).toBe('gameboy pixel art tileset')
+  })
+})
+
+describe('file di un repository GitHub', () => {
+  it('tiene solo cartelle e PNG', () => {
+    const voci = daContenutiGitHub([
+      { name: 'Tilesets', path: 'Tilesets', type: 'dir' },
+      { name: 'prato.png', path: 'Tilesets/prato.png', type: 'file', download_url: 'https://raw/x', size: 100 },
+      { name: 'leggimi.md', path: 'Tilesets/leggimi.md', type: 'file', size: 10 },
+      { name: 'albero.PNG', path: 'Tilesets/albero.PNG', type: 'file', download_url: 'https://raw/y', size: 50 }
+    ])
+    expect(voci.map((v) => v.nome)).toEqual(['Tilesets', 'albero.PNG', 'prato.png'])
+    expect(voci[0].tipo).toBe('cartella')
+    expect(voci[1].scarica).toBe('https://raw/y')
+  })
+
+  it('non si rompe con risposte strane', () => {
+    expect(daContenutiGitHub(null)).toEqual([])
+    expect(daContenutiGitHub({})).toEqual([])
+  })
+})
+
+describe('licenze spiegate in italiano', () => {
+  it('dice quando e\u0300 libera e senza attribuzione', () => {
+    expect(descriviLicenza('CC0-1.0').libera).toBe(true)
+    expect(descriviLicenza('CC0-1.0').testo).toContain('nessuna attribuzione')
+  })
+
+  it('dice quando serve citare l\u2019autore', () => {
+    const d = descriviLicenza('CC-BY-4.0')
+    expect(d.libera).toBe(true)
+    expect(d.testo).toContain('citare')
+  })
+
+  it('blocca le licenze esclusive', () => {
+    const d = descriviLicenza('Exclusive License')
+    expect(d.libera).toBe(false)
+    expect(d.testo).toContain('non e\u0300 libera')
+  })
+
+  it('tratta la licenza assente come da verificare', () => {
+    expect(descriviLicenza('').libera).toBe(false)
+    expect(descriviLicenza('').testo).toContain('chiedi all\u2019autore')
+  })
+})
+
+describe('catalogo curato', () => {
+  it('ha almeno sei fonti con indirizzo https', () => {
+    expect(LINK_CURATI.length).toBeGreaterThanOrEqual(6)
+    for (const link of LINK_CURATI) {
+      expect(link.url.startsWith('https://')).toBe(true)
+      expect(link.licenza.length).toBeGreaterThan(0)
+      expect(['libera', 'varia']).toContain(link.statoLicenza)
+    }
+  })
+
+  it('si filtra per parola', () => {
+    expect(filtraLinkCurati('kenney').length).toBe(2)
+    expect(filtraLinkCurati('itch').length).toBe(2)
+    expect(filtraLinkCurati('xyz-inventato')).toEqual([])
+    expect(filtraLinkCurati('').length).toBe(LINK_CURATI.length)
+  })
+})
+
+describe('file e PNG', () => {
+  it('legge le misure da un\u2019intestazione PNG', () => {
+    const png = new Uint8Array(24)
+    png.set([137, 80, 78, 71, 13, 10, 26, 10], 0)
+    png[8] = 0
+    png[9] = 0
+    png[10] = 0
+    png[11] = 13
+    png[12] = 73
+    png[13] = 72
+    png[14] = 68
+    png[15] = 82
+    png[16] = 0
+    png[17] = 0
+    png[18] = 0
+    png[19] = 128
+    png[20] = 0
+    png[21] = 0
+    png[22] = 0
+    png[23] = 64
+    expect(dimensioniPng(png)).toEqual({ larghezza: 128, altezza: 64 })
+  })
+
+  it('rifiuta i file che non sono PNG', () => {
+    expect(dimensioniPng(new Uint8Array([1, 2, 3]))).toBeNull()
+    expect(dimensioniPng(new Uint8Array(30))).toBeNull()
+  })
+
+  it('consiglia come usare un tileset', () => {
+    expect(consigliaTileset({ larghezza: 64, altezza: 16 })).toContain('16 tile')
+    expect(consigliaTileset({ larghezza: 60, altezza: 16 })).toContain('non sono multiple di 8')
+  })
+
+  it('genera nomi di cartella sicuri', () => {
+    expect(nomeFileSicuro('Selva Nera / 2')).toBe('selva-nera-2')
+    expect(nomeFileSicuro('')).toBe('')
+    expect(nomeFileSicuro('...')).toBe('')
   })
 })
