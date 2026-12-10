@@ -33,7 +33,8 @@ const api: ApiScena = {
       importa: () => ipcRenderer.invoke('libreria:importa'),
       elimina: (cartella: string) => ipcRenderer.invoke('libreria:elimina', cartella),
       apriCartella: () => ipcRenderer.invoke('libreria:apriCartella'),
-      leggi: (cartella: string) => ipcRenderer.invoke('libreria:leggi', cartella)
+      leggi: (cartella: string) => ipcRenderer.invoke('libreria:leggi', cartella),
+      salvaDisegno: (richiesta) => ipcRenderer.invoke('libreria:salvaDisegno', richiesta)
     }
   },
   sistema: {

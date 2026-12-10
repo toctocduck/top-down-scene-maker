@@ -11,10 +11,13 @@ import {
 } from '../../shared/doc'
 import type { ProgettoGbStudio } from '../../shared/api'
 import { istruzioniDopoEsportazione, normalizzaNomeSfondo } from '../../shared/gbstudio'
+import { KIT_BASE, trovaCategoria } from '../../shared/kit-base'
 import { COLORI_GB } from '../../shared/palette'
 import { validaSfondo } from '../../shared/validate'
 import { apriFinestraAsset } from './asset'
-import { leggiFileComeDataUrl, pngDaPixels } from './immagini'
+import { EditorDisegno, type StrumentoDisegno } from './disegno'
+import { dataUrlDaTileset, leggiFileComeDataUrl, pngDaPixels } from './immagini'
+import { nomeTilesetKit, tilesetDaCategoria } from './kit'
 import { Sessione } from './sessione'
 import { Tela, type Strumento } from './tela'
 
@@ -27,6 +30,9 @@ function elemento<T extends HTMLElement>(id: string): T {
 }
 
 const sessione = new Sessione()
+
+// In quale delle due modalita' siamo: la scena oppure il disegno degli asset.
+let modo: 'scena' | 'asset' = 'scena'
 
 let messaggioCorrente = ''
 function messaggio(testo: string): void {
@@ -120,9 +126,11 @@ function disegnaPannelloTileset(): void {
   const ctx = telaTileset.getContext('2d')
   if (!ts || !ctx) return
 
-  // Scegliamo l'ingrandimento migliore per stare nel pannello.
-  const larghezzaDisponibile = 200
-  scalaTileset = Math.max(2, Math.min(6, Math.floor(larghezzaDisponibile / ts.larghezza) || 2))
+  // Scegliamo l'ingrandimento migliore per stare nel pannello, misurando
+  // lo spazio vero a disposizione invece di indovinarlo.
+  const scatola = telaTileset.parentElement
+  const larghezzaDisponibile = Math.max(120, (scatola?.clientWidth ?? 200) - 8)
+  scalaTileset = Math.max(2, Math.min(8, Math.floor(larghezzaDisponibile / ts.larghezza) || 2))
 
   telaTileset.width = ts.larghezza * scalaTileset
   telaTileset.height = ts.altezza * scalaTileset
@@ -187,6 +195,37 @@ inputFileTileset.addEventListener('change', async () => {
   } catch (errore) {
     await mostraDialogo('Tileset non caricato', [
       'Il file scelto non e\u0300 un\u2019immagine PNG leggibile.',
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+})
+
+// ------------------------------ Kit base ------------------------------
+
+const selettoreKit = elemento<HTMLSelectElement>('kit-categoria')
+for (const categoria of KIT_BASE) {
+  const opzione = document.createElement('option')
+  opzione.value = categoria.id
+  opzione.textContent = `${categoria.nome} (${categoria.tile.length} tile)`
+  selettoreKit.appendChild(opzione)
+}
+
+selettoreKit.addEventListener('change', async () => {
+  const categoria = trovaCategoria(selettoreKit.value)
+  if (!categoria) return
+  try {
+    const tileset = tilesetDaCategoria(categoria)
+    await sessione.impostaTilesetDaPng(dataUrlDaTileset(tileset), nomeTilesetKit(categoria))
+    tela.tileSelezionato = 0
+    disegnaPannelloTileset()
+    tela.richiediDisegno()
+    messaggio(
+      `Kit "${categoria.nome}" caricato: ${categoria.tile.length} tile pronti. ` +
+        'Scegli il tile qui a sinistra e disegna.'
+    )
+  } catch (errore) {
+    await mostraDialogo('Kit non caricato', [
+      'Non sono riuscito a preparare i tile del kit.',
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -468,7 +507,8 @@ window.addEventListener('keydown', (evento) => {
 
   if (evento.code === 'Space' && !inCampoDiTesto) {
     evento.preventDefault()
-    tela.impostaSpazio(true)
+    if (modo === 'asset') editorAsset().impostaSpazio(true)
+    else tela.impostaSpazio(true)
     return
   }
 
@@ -476,6 +516,20 @@ window.addEventListener('keydown', (evento) => {
 
   const ctrl = evento.ctrlKey || evento.metaKey
   const tasto = evento.key.toLowerCase()
+
+  if (ctrl && (tasto === '1' || tasto === '2')) {
+    evento.preventDefault()
+    impostaModo(tasto === '1' ? 'scena' : 'asset')
+    return
+  }
+
+  // Nella modalita' asset annulla e ripeti riguardano il disegno, non la scena.
+  if (modo === 'asset' && ctrl && (tasto === 'z' || tasto === 'y')) {
+    evento.preventDefault()
+    if (tasto === 'z' && !evento.shiftKey) editorAsset().annulla()
+    else editorAsset().ripeti()
+    return
+  }
 
   if (ctrl && tasto === 'z') {
     evento.preventDefault()
@@ -569,7 +623,9 @@ window.addEventListener('keydown', (evento) => {
 })
 
 window.addEventListener('keyup', (evento) => {
-  if (evento.code === 'Space') tela.impostaSpazio(false)
+  if (evento.code !== 'Space') return
+  tela.impostaSpazio(false)
+  if (modo === 'asset') editorAsset().impostaSpazio(false)
 })
 
 // ------------------------------ Comandi dal menu ------------------------------
@@ -660,8 +716,179 @@ function aggiornaInterfaccia(): void {
   aggiornaElencoOggetti()
   aggiornaGuide()
   aggiornaSezioneGb()
+  aggiornaInterfacciaAsset()
   disegnaPannelloTileset()
 }
+
+
+// ------------------------------ Modalita' asset ------------------------------
+
+const telaAsset = elemento<HTMLCanvasElement>('tela-asset')
+let editor: EditorDisegno | null = null
+const campioniAsset = elemento('asset-palette')
+const bottoniColore: HTMLButtonElement[] = []
+
+/** L'editor dei pixel si prepara la prima volta che serve. */
+function editorAsset(): EditorDisegno {
+  if (!editor) {
+    editor = new EditorDisegno(
+      { onMessaggio: messaggio, onCambia: () => aggiornaInterfacciaAsset() },
+      telaAsset
+    )
+    preparaPalette()
+  }
+  return editor
+}
+
+/** I quattro campioni di colore, dal piu' chiaro al piu' scuro. */
+function preparaPalette(): void {
+  if (bottoniColore.length > 0) return
+  COLORI_GB.forEach((colore, indice) => {
+    const bottone = document.createElement('button')
+    bottone.className = 'campione-colore'
+    bottone.style.background = colore
+    bottone.title = `Colore ${indice + 1}: ${colore}`
+    bottone.addEventListener('click', () => editorAsset().impostaColore(indice))
+    campioniAsset.appendChild(bottone)
+    bottoniColore.push(bottone)
+  })
+}
+
+/** Rinfresca i numeri e i pulsanti della modalita' asset. */
+function aggiornaInterfacciaAsset(): void {
+  if (!editor) return
+  elemento('asset-info').textContent = editor.riepilogo
+  elemento('asset-annulla').toggleAttribute('disabled', !editor.puoAnnullare)
+  elemento('asset-ripeti').toggleAttribute('disabled', !editor.puoRipetere)
+  bottoniColore.forEach((bottone, indice) => {
+    bottone.classList.toggle('scelto', indice === editor?.colore)
+  })
+}
+
+function impostaModo(nuovo: 'scena' | 'asset'): void {
+  modo = nuovo
+  elemento('corpo-scena').hidden = nuovo !== 'scena'
+  elemento('corpo-asset').hidden = nuovo !== 'asset'
+  elemento('modo-scena').classList.toggle('attivo', nuovo === 'scena')
+  elemento('modo-asset').classList.toggle('attivo', nuovo === 'asset')
+  // I comandi della scena spariscono quando si disegna un asset.
+  document.body.classList.toggle('modo-asset', nuovo === 'asset')
+  if (nuovo === 'asset') {
+    editorAsset().adatta()
+    messaggio(
+      'Modalita\u0300 asset: disegna i pixel, poi salva nella libreria o usa il disegno come tileset.'
+    )
+  } else {
+    tela.richiediDisegno()
+    messaggio('Modalita\u0300 scena: qui componi lo sfondo con i tile.')
+  }
+}
+
+elemento('modo-scena').addEventListener('click', () => impostaModo('scena'))
+elemento('modo-asset').addEventListener('click', () => impostaModo('asset'))
+
+// Le dimensioni del disegno.
+elemento('asset-ridimensiona').addEventListener('click', () => {
+  const colonne = numero(elemento<HTMLInputElement>('asset-colonne').value, 1)
+  const righe = numero(elemento<HTMLInputElement>('asset-righe').value, 1)
+  editorAsset().cambiaDimensioni(colonne, righe)
+})
+
+// Gli strumenti del disegno.
+const bottoniStrumentoAsset = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-strumento-asset]')
+)
+
+function impostaStrumentoAsset(nuovo: StrumentoDisegno): void {
+  editorAsset().impostaStrumento(nuovo)
+  for (const bottone of bottoniStrumentoAsset) {
+    bottone.classList.toggle('attivo', bottone.dataset.strumentoAsset === nuovo)
+  }
+}
+
+for (const bottone of bottoniStrumentoAsset) {
+  bottone.addEventListener('click', () => {
+    impostaStrumentoAsset((bottone.dataset.strumentoAsset ?? 'pennello') as StrumentoDisegno)
+  })
+}
+
+// Le azioni sul disegno.
+elemento('asset-specchia').addEventListener('click', () => editorAsset().specchiaDisegno())
+elemento('asset-inverti').addEventListener('click', () => editorAsset().invertiColori())
+elemento('asset-contorno').addEventListener('click', () => editorAsset().aggiungiContorno())
+elemento('asset-svuota').addEventListener('click', () => editorAsset().svuota(3))
+elemento('asset-annulla').addEventListener('click', () => editorAsset().annulla())
+elemento('asset-ripeti').addEventListener('click', () => editorAsset().ripeti())
+
+function nomeAsset(): string {
+  return elemento<HTMLInputElement>('asset-nome').value.trim() || 'mio-asset'
+}
+
+elemento('asset-salva').addEventListener('click', async () => {
+  const e = editorAsset()
+  try {
+    const png = await e.png()
+    const voce = await window.scena.asset.libreria.salvaDisegno({
+      nome: nomeAsset(),
+      png,
+      larghezza: e.disegno.colonne,
+      altezza: e.disegno.righe
+    })
+    messaggio(`Asset "${voce.nome}" salvato nella tua libreria.`)
+    elemento('asset-messaggio').textContent = `Salvato in: ${voce.file}`
+  } catch (errore) {
+    await mostraDialogo('Non sono riuscito a salvare l’asset', [
+      'Il disegno è ancora qui: puoi riprovare.',
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+})
+
+elemento('asset-usa').addEventListener('click', async () => {
+  const e = editorAsset()
+  if (!e.adattoComeTileset) {
+    await mostraDialogo('Misure non adatte a un tileset', [
+      `Il disegno misura ${e.disegno.colonne} x ${e.disegno.righe} pixel.`,
+      'Per usarlo come tileset servono misure multiple di 8, per esempio 32 x 16 oppure 64 x 64.',
+      'Cambia le dimensioni qui a sinistra e riprova.'
+    ])
+    return
+  }
+  try {
+    await sessione.impostaTilesetDaPng(await e.dataUrl(), 'Il mio asset')
+    tela.tileSelezionato = 0
+    disegnaPannelloTileset()
+    tela.richiediDisegno()
+    impostaModo('scena')
+    messaggio('Il tuo disegno è ora il tileset della scena: scegli un tile e disegna.')
+  } catch (errore) {
+    await mostraDialogo('Disegno non usabile come tileset', [
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+})
+
+elemento('asset-esporta').addEventListener('click', async () => {
+  const e = editorAsset()
+  try {
+    const percorso = await window.scena.png.esporta(await e.png(), `${nomeAsset()}.png`)
+    if (percorso) messaggio(`PNG salvato in ${percorso}`)
+  } catch (errore) {
+    await mostraDialogo('Non sono riuscito a esportare il PNG', [
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+})
+
+elemento('asset-tipo').addEventListener('change', () => {
+  const tipo = elemento<HTMLSelectElement>('asset-tipo').value
+  const suggerimenti: Record<string, string> = {
+    sprite: 'Per uno sprite: 16 x 16 è la misura più comune, 8 x 8 per gli oggetti piccoli.',
+    tileset: 'Per un tileset: 64 x 64 (8 x 8 tile) oppure 128 x 64. Le misure devono essere multiple di 8.',
+    sfondo: 'Per uno sfondo: 160 x 144 è una schermata Game Boy. Puoi farlo più largo.'
+  }
+  elemento('asset-messaggio').textContent = suggerimenti[tipo] ?? ''
+})
 
 // ------------------------------ Pannello degli oggetti ------------------------------
 
@@ -1029,6 +1256,9 @@ Object.assign(window as unknown as Record<string, unknown>, {
     ultimoMessaggio: () => messaggioCorrente,
     preparaPng,
     apriAsset,
+    impostaModo,
+    editorAsset: () => editorAsset(),
+    modo: () => modo,
     collegaGbStudio,
     esportaInGbStudio,
     progettoGb: () => progettoGb

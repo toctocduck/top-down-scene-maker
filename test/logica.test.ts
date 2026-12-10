@@ -3,6 +3,22 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  contaColori,
+  contorno,
+  copiaDisegno,
+  creaDisegno,
+  disegnoDaTesto,
+  inverti,
+  leggiPixel,
+  mettiPixel,
+  pixelRgba,
+  ridimensionaDisegno,
+  riempi,
+  ritaglia,
+  specchia,
+  testoDaDisegno
+} from '../src/shared/pixel'
+import {
   componiPixels,
   contaTileUnici,
   copiaBlocco,
@@ -734,5 +750,118 @@ describe('file e PNG', () => {
     expect(nomeFileSicuro('Selva Nera / 2')).toBe('selva-nera-2')
     expect(nomeFileSicuro('')).toBe('')
     expect(nomeFileSicuro('...')).toBe('')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// L'editor degli asset: le regole del disegno a pixel.
+// ---------------------------------------------------------------------------
+
+describe('disegno di un asset', () => {
+  it('nasce tutto del colore di fondo scelto', () => {
+    const d = creaDisegno(8, 8, 2)
+    expect(d.colonne).toBe(8)
+    expect(d.righe).toBe(8)
+    expect(d.pixel).toHaveLength(64)
+    expect(d.pixel.every((v) => v === 2)).toBe(true)
+  })
+
+  it('non lascia uscire dal foglio', () => {
+    const d = creaDisegno(8, 8, 3)
+    expect(mettiPixel(d, -1, 2, 0)).toBe(false)
+    expect(mettiPixel(d, 8, 2, 0)).toBe(false)
+    expect(mettiPixel(d, 2, 8, 0)).toBe(false)
+    expect(mettiPixel(d, 2, 2, 0)).toBe(true)
+    expect(leggiPixel(d, 2, 2)).toBe(0)
+    expect(leggiPixel(d, 99, 99)).toBe(-1)
+  })
+
+  it('il secchio riempie solo la zona collegata', () => {
+    const d = creaDisegno(8, 8, 3)
+    // Un muro verticale divide il foglio in due meta'.
+    for (let y = 0; y < 8; y++) mettiPixel(d, 4, y, 0)
+    const cambiati = riempi(d, 0, 0, 1)
+    expect(cambiati).toBe(4 * 8)
+    expect(leggiPixel(d, 0, 0)).toBe(1)
+    expect(leggiPixel(d, 7, 7)).toBe(3)
+    expect(leggiPixel(d, 4, 4)).toBe(0)
+  })
+
+  it('lo specchio riflette senza perdere pixel', () => {
+    const d = creaDisegno(8, 2, 3)
+    mettiPixel(d, 0, 0, 0)
+    mettiPixel(d, 1, 1, 1)
+    const prima = contaColori(d)
+    specchia(d, 'orizzontale')
+    expect(leggiPixel(d, 7, 0)).toBe(0)
+    expect(leggiPixel(d, 6, 1)).toBe(1)
+    expect(contaColori(d)).toEqual(prima)
+  })
+
+  it('invertire i colori due volte torna al punto di partenza', () => {
+    const d = creaDisegno(4, 4, 3)
+    mettiPixel(d, 1, 1, 0)
+    const prima = testoDaDisegno(d)
+    inverti(d)
+    expect(testoDaDisegno(d)).not.toEqual(prima)
+    inverti(d)
+    expect(testoDaDisegno(d)).toEqual(prima)
+  })
+
+  it('il contorno gira attorno alla figura e lascia lo sfondo lontano', () => {
+    const d = creaDisegno(8, 8, 3)
+    mettiPixel(d, 3, 3, 1)
+    const quanti = contorno(d, 0, 3)
+    expect(quanti).toBe(4)
+    expect(leggiPixel(d, 2, 3)).toBe(0)
+    expect(leggiPixel(d, 4, 3)).toBe(0)
+    expect(leggiPixel(d, 3, 2)).toBe(0)
+    expect(leggiPixel(d, 3, 4)).toBe(0)
+    expect(leggiPixel(d, 3, 3)).toBe(1)
+    expect(leggiPixel(d, 0, 0)).toBe(3)
+  })
+
+  it('cambiare dimensioni non perde quello che c\u2019e\u0300', () => {
+    const d = creaDisegno(4, 4, 3)
+    mettiPixel(d, 1, 1, 0)
+    const grande = ridimensionaDisegno(d, 8, 8, 2)
+    expect(grande.colonne).toBe(8)
+    expect(leggiPixel(grande, 1, 1)).toBe(0)
+    expect(leggiPixel(grande, 7, 7)).toBe(2)
+    const piccolo = ridimensionaDisegno(d, 2, 2, 3)
+    expect(leggiPixel(piccolo, 1, 1)).toBe(0)
+  })
+
+  it('ritaglia prende solo la porzione chiesta', () => {
+    const d = creaDisegno(8, 8, 3)
+    mettiPixel(d, 5, 6, 0)
+    const tile = ritaglia(d, 4, 4, 4, 4)
+    expect(tile.colonne).toBe(4)
+    expect(leggiPixel(tile, 1, 2)).toBe(0)
+    expect(leggiPixel(tile, 0, 0)).toBe(3)
+  })
+
+  it('testo e disegno si convertono a vicenda', () => {
+    const righe = ['.o+#', '####']
+    const d = disegnoDaTesto(righe)
+    expect(d.colonne).toBe(4)
+    expect(d.righe).toBe(2)
+    expect(testoDaDisegno(d)).toEqual(righe)
+  })
+
+  it('i pixel diventano RGBA coi quattro colori ufficiali', () => {
+    const d = creaDisegno(2, 1, 3)
+    mettiPixel(d, 0, 0, 0)
+    const dati = pixelRgba(d, RGB_GB)
+    expect(dati).toHaveLength(8)
+    expect([dati[0], dati[1], dati[2], dati[3]]).toEqual([7, 24, 33, 255])
+    expect([dati[4], dati[5], dati[6], dati[7]]).toEqual([224, 248, 207, 255])
+  })
+
+  it('una copia non cambia il disegno originale', () => {
+    const d = creaDisegno(4, 4, 3)
+    const copia = copiaDisegno(d)
+    mettiPixel(copia, 0, 0, 0)
+    expect(leggiPixel(d, 0, 0)).toBe(3)
   })
 })

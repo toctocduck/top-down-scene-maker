@@ -62,6 +62,15 @@ export interface VoceLibreria {
   anteprima: string
 }
 
+export interface RichiestaSalvaDisegno {
+  /** Nome con cui l'asset comparira' nella libreria. */
+  nome: string
+  /** Il PNG gia' pronto, in byte. */
+  png: Uint8Array
+  larghezza: number
+  altezza: number
+}
+
 export interface RichiestaScarica {
   url: string
   nome: string
@@ -82,6 +91,8 @@ export interface ApiAsset {
     apriCartella(): Promise<void>
     /** Il PNG della libreria come data URL, per usarlo come tileset. */
     leggi(cartella: string): Promise<string>
+    /** Salva un disegno fatto con l'editor degli asset. */
+    salvaDisegno(richiesta: RichiestaSalvaDisegno): Promise<VoceLibreria>
   }
 }
 

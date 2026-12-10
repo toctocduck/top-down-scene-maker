@@ -55,6 +55,55 @@ Alla fine, nella cartella `dist/`, trovi due file:
   mouse, senza cambiare strumento.
 - **Righelli in tile** ai bordi dello schermo.
 
+### Il kit base di tile (152 tile pronti)
+
+Nel pannello **Tileset** c'è un menu **Kit**: scegli una categoria e i tile
+compaiono subito, pronti da usare col pennello. Ci sono:
+
+| Categoria | Cosa contiene |
+| --- | --- |
+| Terreno | erba, prato fiorito, terra, sentiero, sabbia, ghiaia, asfalto, marciapiede, neve, fango |
+| Acqua | mare in quattro varianti, mare profondo, rive, schiuma, scogli, pozze |
+| Muri e facciate | intonaco, mattoni, pietra, finestre (anche con tendina), porte, vetrine, saracinesche, cornicione, zoccolo |
+| Tetti e comignoli | quattro tipi di tegole, colmo, gronda, angoli, ardesia, comignolo, abbaino |
+| Bosco e piante | alberi, pini, cespugli, fiori, rocce, tronchi, ceppi, funghi, canne, muschio |
+| Montagna | rocce chiare e scure, neve, ghiaione, crepaccio |
+| Città | quattro campane della raccolta differenziata, cestino, panchine, lampioni, semaforo, cartello, fontana, cassetta delle lettere, idrante, pozzanghere, tombino |
+| Negozi | insegne, tende da sole a righe, porte e vetrine del negozio, distributore, orologio |
+| Interni | pavimenti in legno, piastrelle (anche a scacchi), muri interni, carta da parati, porta interna, scala |
+| Mobili | letto completo, tavoli, sedie, armadi, divano in tre pezzi, tappeti, scaffale, camino |
+| Cucina e bagno | piano cucina, frigo, lavandino, fornello, WC, vasca, doccia, lampade, quadri |
+
+Sono disegnati dentro l'app (file `src/shared/kit-base.ts`), quindi:
+
+- non serve scaricare niente e non ci sono dubbi sulla licenza: sono **tuoi**,
+  licenza MIT come il resto dell'app;
+- puoi modificarli: apri la categoria, scegli il tile e ridisegnalo con la
+  modalità **Asset**, poi "Usa come tileset";
+- sono già nei quattro colori ufficiali, quindi quello che vedi è quello che
+  GB Studio esporterà.
+
+Per aggiungerne altri basta copiare un blocco esistente dentro `kit-base.ts` e
+cambiare i pixel: ogni tile è una fila di otto numeri da 0 a 3.
+
+### Disegnare gli asset (modalità Asset)
+
+In alto, accanto al marchio, ci sono due pulsanti: **Scena** e **Asset**.
+Passando ad **Asset** l'app diventa un piccolo editor di pixel per disegnare
+sprite, oggetti, tile e piccoli sfondi:
+
+- quattro colori soli (quelli Game Boy), pennello, gomma, secchio e contagocce;
+- dimensioni libere da 1 a 128 pixel per lato, con **Applica dimensioni** che
+  non perde quello che hai già disegnato;
+- **Specchio**, **Inverti**, **Contorno** (aggiunge il bordo scuro attorno alla
+  figura), **Svuota**, **Annulla** e **Ripeti**;
+- linee ogni 8 pixel: sono i confini dei tile del Game Boy;
+- **Salva nella libreria**: il disegno finisce nella tua libreria con la sua
+  scheda (autore: tu, licenza: tua);
+- **Usa come tileset**: il disegno diventa subito il tileset della scena (servono
+  misure multiple di 8);
+- **Esporta PNG**: salvi il file dove vuoi.
+
 ### Guide e oggetti
 
 - **Guide trascinabili**: trascina dal righello in alto (guida orizzontale) o da
@@ -215,6 +264,9 @@ src/
 | Voglio… | File |
 | --- | --- |
 | cambiare i colori o aggiungerne uno | `src/shared/palette.ts` |
+| cambiare o aggiungere i tile del kit base | `src/shared/kit-base.ts` |
+| cambiare le regole del disegno a pixel | `src/shared/pixel.ts` |
+| cambiare l'editor degli asset | `src/renderer/src/disegno.ts` |
 | cambiare i tile di esempio | `src/renderer/src/tileset-esempio.ts` |
 | cambiare quanto "tira" il magnete | `SOGLIA_AGGANCIO` in `src/renderer/src/tela.ts` |
 | cambiare le regole di GB Studio | `src/shared/validate.ts` |
@@ -249,10 +301,11 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
 
 ## Come è stato verificato
 
-- **64 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
-  agganci, regole di GB Studio, annulla e ripeti, nomi dei file, licenze e
-  lettura delle risposte di GitHub e del registro di GB Studio.
-- **59 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
+- **75 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
+  agganci, regole di GB Studio, annulla e ripeti, nomi dei file, licenze,
+  lettura delle risposte di GitHub e del registro di GB Studio, e le regole del
+  disegno a pixel (secchio, specchio, contorno, ridimensionamento, ritaglio).
+- **72 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
   comanda come farebbe una persona — clic, trascinamenti, rotellina, tasti — poi
   controlla il risultato leggendo lo stato interno, i file scritti sul disco e i
   pixel dello schermo (per esempio che la linea di aggancio sia davvero magenta).
@@ -265,6 +318,12 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
   nell'editor come tileset e riportato ai quattro colori.
 - La lista dei siti contattabili è chiusa: un indirizzo fuori elenco viene
   rifiutato (provato).
+- Il kit base è provato caricando una categoria dal menu e controllando che i
+  pixel siano solo i quattro colori ufficiali.
+- La modalità Asset è provata come la userebbe una persona: clic sulla tavolozza,
+  tratto col pennello trascinando, annulla, salvataggio nella libreria (con
+  controllo del file scritto sul disco) e "Usa come tileset" con ritorno alla
+  scena.
 
 ## Requisiti
 

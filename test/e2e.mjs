@@ -962,6 +962,129 @@ async function main() {
     )
     verifica('La finestra si chiude dopo la scelta', dopoUso?.finestraAperta === false)
 
+
+    // ---------- 9. Il kit base di tile ----------
+    await app.valuta(`
+      const selettore = document.getElementById('kit-categoria');
+      selettore.value = 'tetti';
+      selettore.dispatchEvent(new Event('change'));
+    `)
+    await attendi(700)
+    const kitBase = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      const ufficiali = ['7,24,33', '48,104,80', '134,192,108', '224,248,207'];
+      let fuori = 0;
+      for (let i = 0; i < s.tileset.dati.length; i += 4) {
+        const chiave = [s.tileset.dati[i], s.tileset.dati[i+1], s.tileset.dati[i+2]].join(',');
+        if (!ufficiali.includes(chiave)) fuori++;
+      }
+      return {
+        nome: s.nomeTileset,
+        larghezza: s.tileset.larghezza,
+        altezza: s.tileset.altezza,
+        fuori,
+        opzioni: document.querySelectorAll('#kit-categoria option').length
+      };
+    `)
+    verifica(
+      'Il kit base si carica scegliendolo dal pannello',
+      kitBase.nome === 'Kit base: Tetti e comignoli',
+      kitBase.nome
+    )
+    verifica(
+      'Il kit dispone i tile otto per riga',
+      kitBase.larghezza === 64 && kitBase.altezza === 16,
+      `${kitBase.larghezza}x${kitBase.altezza}`
+    )
+    verifica('Il kit usa solo i quattro colori ufficiali', kitBase.fuori === 0, `${kitBase.fuori} fuori palette`)
+    verifica('Il menu del kit elenca tutte le categorie', kitBase.opzioni === 12, `${kitBase.opzioni} voci`)
+    await app.screenshot('fase5-01-kit')
+
+    // ---------- 10. La modalita' asset ----------
+    const bottoneAsset = await app.posizione('#modo-asset')
+    await app.clic(bottoneAsset.x, bottoneAsset.y)
+    await attendi(500)
+    const vistaAsset = await app.valuta(`
+      return {
+        scenaNascosta: document.getElementById('corpo-scena').hidden,
+        assetVisibile: !document.getElementById('corpo-asset').hidden,
+        campioni: document.querySelectorAll('#asset-palette .campione-colore').length,
+        modo: window.__scenaGbc.modo(),
+        info: document.getElementById('asset-info').textContent
+      };
+    `)
+    verifica('Il pulsante Asset mostra l\u2019editor dei pixel', vistaAsset.assetVisibile && vistaAsset.scenaNascosta, JSON.stringify(vistaAsset))
+    verifica('Ci sono i quattro colori nella tavolozza', vistaAsset.campioni === 4, `${vistaAsset.campioni} campioni`)
+    verifica('Il riepilogo del disegno e\u0300 scritto in chiaro', vistaAsset.info.includes('16 x 16'), vistaAsset.info)
+    await app.screenshot('fase5-02-modalita-asset')
+
+    const campione = await app.posizione('#asset-palette .campione-colore:nth-child(1)')
+    await app.clic(campione.x, campione.y)
+    const centroAsset = await app.posizione('#tela-asset')
+    // Un tratto orizzontale, come farebbe una persona tenendo premuto il mouse.
+    await app.trascina(
+      { x: centroAsset.x - 100, y: centroAsset.y },
+      { x: centroAsset.x + 100, y: centroAsset.y }
+    )
+    const disegnoAsset = await app.valuta(`
+      const e = window.__scenaGbc.editorAsset();
+      return {
+        colore: e.colore,
+        neri: e.disegno.pixel.filter((v) => v === 0).length,
+        pixel: e.disegno.pixel.length
+      };
+    `)
+    verifica('Il clic sulla tavolozza sceglie il colore', disegnoAsset.colore === 0, `colore ${disegnoAsset.colore}`)
+    verifica('Il pennello disegna sulla tela degli asset', disegnoAsset.neri >= 4, `${disegnoAsset.neri} pixel scuri`)
+
+    const bottoneAnnullaAsset = await app.posizione('#asset-annulla')
+    await app.clic(bottoneAnnullaAsset.x, bottoneAnnullaAsset.y)
+    const dopoAnnullaAsset = await app.valuta(`
+      return window.__scenaGbc.editorAsset().disegno.pixel.filter((v) => v === 0).length;
+    `)
+    verifica('Annulla toglie il tratto appena fatto', dopoAnnullaAsset === 0, `${dopoAnnullaAsset} pixel scuri`)
+
+    const bottoneSalva = await app.posizione('#asset-salva')
+    await app.clic(bottoneSalva.x, bottoneSalva.y)
+    await attendi(800)
+    const salvatoAsset = await app.valuta(`
+      return {
+        esito: document.getElementById('asset-messaggio').textContent,
+        messaggio: window.__scenaGbc.ultimoMessaggio()
+      };
+    `)
+    verifica(
+      'Il disegno si salva nella libreria',
+      salvatoAsset.esito.includes('Salvato in'),
+      salvatoAsset.esito || salvatoAsset.messaggio
+    )
+
+    await app.valuta(`
+      document.getElementById('asset-colonne').value = '8';
+      document.getElementById('asset-righe').value = '8';
+    `)
+    const bottoneRidimensiona = await app.posizione('#asset-ridimensiona')
+    await app.clic(bottoneRidimensiona.x, bottoneRidimensiona.y)
+    const bottoneUsa = await app.posizione('#asset-usa')
+    await app.clic(bottoneUsa.x, bottoneUsa.y)
+    await attendi(700)
+    const dopoUsoAsset = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      return {
+        nome: s.nomeTileset,
+        larghezza: s.tileset.larghezza,
+        altezza: s.tileset.altezza,
+        modo: window.__scenaGbc.modo()
+      };
+    `)
+    verifica(
+      'Il disegno diventa il tileset della scena',
+      dopoUsoAsset.nome === 'Il mio asset' && dopoUsoAsset.larghezza === 8 && dopoUsoAsset.altezza === 8,
+      `${dopoUsoAsset.nome} ${dopoUsoAsset.larghezza}x${dopoUsoAsset.altezza}`
+    )
+    verifica('Dopo l\u2019uso si torna alla scena', dopoUsoAsset.modo === 'scena', dopoUsoAsset.modo)
+    await app.screenshot('fase5-03-asset-usato')
+
     verifica('Nessun errore JavaScript durante le prove', app.errori.length === 0, app.errori[0] ?? '')
   } finally {
     await app.chiudi()

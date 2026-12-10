@@ -218,7 +218,8 @@ select {
   overflow: hidden;
 }
 
-#tela {
+#tela,
+#tela-asset {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -606,4 +607,47 @@ button.scheda.attiva {
   margin-top: 12px;
   border-top: 1px solid var(--bordo);
   padding-top: 10px;
+}
+
+/* La vista dell'editor di asset riusa la stessa impaginazione della scena,
+   cambia solo lo spazio del pannello sinistro. */
+#corpo-asset .pannello.sinistra {
+  min-width: 220px;
+}
+
+/* I campioni di colore della tavolozza dell'editor di asset. */
+.campione-colore {
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.campione-colore.scelto {
+  border-color: var(--testo);
+}
+
+/* La regola del browser per gli elementi nascosti vale anche per le due viste,
+   che altrimenti resterebbero visibili per via del display: grid. */
+.corpo[hidden] {
+  display: none;
+}
+
+/* Quando disegni un asset i comandi della scena non servono: li nascondiamo
+   per lasciare spazio a quelli del disegno. */
+.modo-asset .solo-scena {
+  display: none;
+}
+
+/* Il campione scelto si riconosce anche quando e' il colore piu' scuro,
+   che altrimenti si confonderebbe con lo sfondo del pannello. */
+.campione-colore {
+  outline: 2px solid rgba(224, 248, 207, 0.3);
+  outline-offset: 1px;
+}
+
+.campione-colore.scelto {
+  outline: 2px solid var(--testo);
 }

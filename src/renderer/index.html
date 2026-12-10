@@ -14,7 +14,16 @@
       <header class="barra">
         <div class="marchio">Scena GBC</div>
 
-        <div class="gruppo" role="group" aria-label="Strumenti">
+        <div class="gruppo" role="group" aria-label="Modalita">
+          <button id="modo-scena" class="strumento attivo" title="Disegna la scena (Ctrl+1)">
+            Scena
+          </button>
+          <button id="modo-asset" class="strumento" title="Disegna un asset (Ctrl+2)">
+            Asset
+          </button>
+        </div>
+
+        <div class="gruppo solo-scena" role="group" aria-label="Strumenti">
           <button class="strumento attivo" data-strumento="pennello" title="Pennello (P)">
             Pennello
           </button>
@@ -26,14 +35,14 @@
           <button class="strumento" data-strumento="oggetti" title="Oggetti (O)">Oggetti</button>
         </div>
 
-        <div class="gruppo">
+        <div class="gruppo solo-scena">
           <button id="magnete" class="attivo" title="Aggancio magnetico (M)">Magnete</button>
           <button id="griglia" class="attivo" title="Aggancia alla griglia di 8 pixel (G)">
             Griglia 8px
           </button>
         </div>
 
-        <div class="gruppo">
+        <div class="gruppo solo-scena">
           <button id="annulla" class="icona" title="Annulla (Ctrl+Z)" disabled>Annulla</button>
           <button id="ripeti" class="icona" title="Ripeti (Ctrl+Y)" disabled>Ripeti</button>
         </div>
@@ -47,7 +56,7 @@
         </div>
       </header>
 
-      <div class="corpo">
+      <div class="corpo" id="corpo-scena">
         <aside class="pannello sinistra">
           <section>
             <h2 class="sezione-titolo">Tileset</h2>
@@ -56,6 +65,15 @@
             </div>
             <p id="tileset-info" class="nota" style="margin-top: 8px">
               Clicca un tile per sceglierlo.
+            </p>
+            <div class="riga" style="margin-top: 8px">
+              <select id="kit-categoria" style="width: 100%" title="Scegli un kit base gia' disegnato">
+                <option value="">Scegli un kit...</option>
+              </select>
+            </div>
+            <p class="nota" style="margin-top: 4px">
+              Il kit base: tile pronti (tetti, muri, mare, bosco, negozi, interni) disegnati
+              apposta per questa app. Licenza MIT, li puoi cambiare come vuoi.
             </p>
             <div class="riga" style="margin-top: 8px">
               <button id="importa-tileset" style="width: 100%">Importa tileset PNG</button>
@@ -208,10 +226,109 @@
         </aside>
       </div>
 
+      <div class="corpo" id="corpo-asset" hidden>
+        <aside class="pannello sinistra">
+          <section>
+            <h2 class="sezione-titolo">Disegno</h2>
+            <div class="riga">
+              <span class="etichetta">Colonne</span>
+              <input id="asset-colonne" type="number" min="1" max="128" value="16" style="flex: 1" />
+            </div>
+            <div class="riga">
+              <span class="etichetta">Righe</span>
+              <input id="asset-righe" type="number" min="1" max="128" value="16" style="flex: 1" />
+            </div>
+            <div class="riga" style="margin-top: 8px">
+              <button id="asset-ridimensiona" style="width: 100%">Applica dimensioni</button>
+            </div>
+            <p id="asset-info" class="nota" style="margin-top: 8px">-</p>
+          </section>
+
+          <section>
+            <h2 class="sezione-titolo">Colori</h2>
+            <div class="riga" id="asset-palette" style="margin-top: 8px"></div>
+            <p class="nota" style="margin-top: 8px">
+              Sono i quattro colori ufficiali: quello scelto ha il bordo chiaro.
+            </p>
+          </section>
+
+          <section>
+            <h2 class="sezione-titolo">Strumenti</h2>
+            <div class="riga">
+              <button class="strumento attivo" data-strumento-asset="pennello">Pennello</button>
+              <button class="strumento" data-strumento-asset="gomma">Gomma</button>
+            </div>
+            <div class="riga">
+              <button class="strumento" data-strumento-asset="riempi">Riempi</button>
+              <button class="strumento" data-strumento-asset="contagocce">Prendi colore</button>
+            </div>
+            <div class="riga" style="margin-top: 8px">
+              <button id="asset-specchia" title="Riflette il disegno">Specchio</button>
+              <button id="asset-inverti" title="Scambia i colori">Inverti</button>
+            </div>
+            <div class="riga">
+              <button id="asset-contorno" title="Aggiunge un contorno scuro">Contorno</button>
+              <button id="asset-svuota" title="Cancella tutto">Svuota</button>
+            </div>
+            <div class="riga">
+              <button id="asset-annulla" disabled>Annulla</button>
+              <button id="asset-ripeti" disabled>Ripeti</button>
+            </div>
+          </section>
+        </aside>
+
+        <div class="area-disegno" id="area-asset">
+          <canvas id="tela-asset"></canvas>
+        </div>
+
+        <aside class="pannello destra">
+          <section>
+            <h2 class="sezione-titolo">Il tuo asset</h2>
+            <div class="riga">
+              <span class="etichetta">Nome</span>
+              <input id="asset-nome" type="text" value="mio-asset" style="flex: 1" />
+            </div>
+            <div class="riga">
+              <span class="etichetta">Tipo</span>
+              <select id="asset-tipo" style="flex: 1">
+                <option value="sprite">Sprite o oggetto</option>
+                <option value="tileset">Tileset (griglia di tile)</option>
+                <option value="sfondo">Sfondo o scenario</option>
+              </select>
+            </div>
+            <p class="nota" style="margin-top: 8px">
+              Per uno sprite bastano 8x8, 16x16 o 16x24 pixel. Per un tileset le misure devono
+              essere multiple di 8.
+            </p>
+            <div class="riga" style="margin-top: 8px">
+              <button id="asset-salva" class="primario" style="width: 100%">
+                Salva nella libreria
+              </button>
+            </div>
+            <div class="riga">
+              <button id="asset-usa" style="width: 100%">Usa come tileset</button>
+            </div>
+            <div class="riga">
+              <button id="asset-esporta" style="width: 100%">Esporta PNG</button>
+            </div>
+            <p id="asset-messaggio" class="nota" style="margin-top: 8px"></p>
+          </section>
+
+          <section>
+            <h2 class="sezione-titolo">Uso rapido</h2>
+            <p class="nota">
+              Rotellina: zoom. Spazio + trascina: sposta la vista. Pennello, gomma, riempi e
+              contagocce funzionano come negli altri programmi di disegno. Le linee piu' marcate
+              ogni 8 pixel sono i confini dei tile del Game Boy.
+            </p>
+          </section>
+        </aside>
+      </div>
+
       <footer class="stato">
         <span id="coordinate" class="coordinate">x 0 y 0 px</span>
         <span id="messaggio" class="messaggio"></span>
-        <span class="gruppo zoom">
+        <span class="gruppo zoom solo-scena">
           <button id="zoom-meno" class="icona" title="Riduci lo zoom">-</button>
           <span id="zoom-valore" class="etichetta valore-zoom">450%</span>
           <button id="zoom-piu" class="icona" title="Aumenta lo zoom">+</button>

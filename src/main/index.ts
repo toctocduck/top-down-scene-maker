@@ -10,6 +10,7 @@ import type {
   EsitoEsportaSfondo,
   ProgettoGbStudio,
   RichiestaEsportaSfondo,
+  RichiestaSalvaDisegno,
   RichiestaScarica,
   VoceLibreria
 } from '../shared/api'
@@ -543,6 +544,37 @@ ipcMain.handle('libreria:importa', async () => {
 
   const letta = await leggiVoce(cartella)
   if (!letta) throw new Error('Ho copiato il file ma non riesco a rileggerlo.')
+  return letta
+})
+
+// Salvataggio di un disegno fatto con l'editor degli asset: il PNG finisce
+// nella libreria con la sua scheda, esattamente come gli asset scaricati.
+ipcMain.handle('libreria:salvaDisegno', async (_evento, richiesta: RichiestaSalvaDisegno) => {
+  const nome = (richiesta.nome ?? '').trim() || 'mio-asset'
+  const contenuto = Buffer.from(richiesta.png)
+  const misure = dimensioniPng(contenuto)
+  if (!misure) throw new Error('Il disegno non e\u0300 diventato un PNG valido: riprova.')
+
+  const cartella = join(cartellaLibreria(), nomeFileSicuro(nome))
+  await fs.mkdir(cartella, { recursive: true })
+  await fs.writeFile(join(cartella, 'asset.png'), contenuto)
+
+  const scheda: SchedaSalvata = {
+    nome,
+    file: 'asset.png',
+    formato: 'png',
+    autore: 'disegnato da te',
+    licenza: 'tua: usalo come vuoi',
+    fonte: 'Editor di asset di Scena GBC',
+    pagina: '',
+    aggiunto: new Date().toISOString(),
+    larghezza: misure.larghezza,
+    altezza: misure.altezza
+  }
+  await fs.writeFile(join(cartella, 'scheda.json'), JSON.stringify(scheda, null, 2), 'utf8')
+
+  const letta = await leggiVoce(cartella)
+  if (!letta) throw new Error('Ho salvato il disegno ma non riesco a rileggerlo.')
   return letta
 })
 
