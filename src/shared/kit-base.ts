@@ -1328,7 +1328,874 @@ function cucinaBagno(): TileKit[] {
   ]
 }
 
+
+// ------------------------------ Palazzi moderni ------------------------------
+
+function palazzi(): TileKit[] {
+  // Facciata a pannelli di cemento, come i condomini.
+  const pannelli = (base: Colore, giunto: Colore): Colore[] => {
+    const t = nuovo(base)
+    rigaOrizzontale(t, 0, giunto)
+    rigaOrizzontale(t, 4, giunto)
+    rigaVerticale(t, 3, giunto, 1, 3)
+    rigaVerticale(t, 7, giunto, 5, 7)
+    return t
+  }
+
+  // Vetrata continua: montanti scuri e vetri chiari.
+  const vetrata = (telaio: Colore, vetro: Colore, luce: Colore): Colore[] => {
+    const t = nuovo(vetro)
+    cornice(t, telaio)
+    rigaVerticale(t, 3, telaio)
+    rigaOrizzontale(t, 3, telaio)
+    metti(t, 1, 1, luce)
+    metti(t, 1, 2, luce)
+    metti(t, 5, 6, luce)
+    return t
+  }
+
+  // Balcone: ringhiera, soletta e ombra sotto.
+  const balcone = (muro: Colore, soletta: Colore, ringhiera: Colore): Colore[] => {
+    const t = nuovo(muro)
+    rigaOrizzontale(t, 1, ringhiera)
+    for (let x = 0; x < 8; x += 2) rigaVerticale(t, x, ringhiera, 1, 4)
+    rettangolo(t, 0, 5, 7, 6, soletta)
+    rigaOrizzontale(t, 7, 0)
+    return t
+  }
+
+  // Finestra a nastro: una fascia di vetro lunga tutto il muro.
+  const nastro = (muro: Colore, telaio: Colore, vetro: Colore): Colore[] => {
+    const t = nuovo(muro)
+    rettangolo(t, 0, 2, 7, 5, telaio)
+    rettangolo(t, 0, 3, 7, 4, vetro)
+    metti(t, 1, 3, 3)
+    metti(t, 5, 3, 3)
+    return t
+  }
+
+  // Tetto piano col parapetto.
+  const parapetto = (muro: Colore, copertura: Colore, ombra: Colore): Colore[] => {
+    const t = nuovo(muro)
+    rettangolo(t, 0, 0, 7, 1, copertura)
+    rigaOrizzontale(t, 2, ombra)
+    for (let x = 1; x < 8; x += 3) metti(t, x, 3, ombra)
+    rigaOrizzontale(t, 7, ombra)
+    return t
+  }
+
+  const antenna = (): Colore[] => {
+    const t = nuovo(3)
+    rigaVerticale(t, 4, 1, 0, 7)
+    rettangolo(t, 2, 2, 5, 2, 1)
+    rettangolo(t, 3, 4, 5, 4, 1)
+    metti(t, 4, 0, 0)
+    metti(t, 1, 6, 2)
+    metti(t, 7, 6, 2)
+    return t
+  }
+
+  const condizionatore = (): Colore[] => {
+    const t = nuovo(2)
+    rettangolo(t, 1, 2, 6, 5, 1)
+    rettangolo(t, 2, 3, 4, 4, 0)
+    metti(t, 3, 3, 2)
+    metti(t, 5, 4, 0)
+    rigaOrizzontale(t, 6, 0, 1, 6)
+    return t
+  }
+
+  const insegna = (): Colore[] => {
+    const t = nuovo(1)
+    rettangolo(t, 0, 2, 7, 5, 0)
+    rettangolo(t, 1, 3, 6, 4, 3)
+    metti(t, 2, 3, 1)
+    metti(t, 5, 3, 1)
+    rigaOrizzontale(t, 6, 2)
+    return t
+  }
+
+  const portaVetri = (): Colore[] => {
+    const t = nuovo(2)
+    rettangolo(t, 1, 0, 6, 7, 0)
+    rettangolo(t, 2, 1, 5, 7, 3)
+    rigaVerticale(t, 3, 0, 1, 7)
+    rigaOrizzontale(t, 4, 0)
+    metti(t, 1, 6, 2)
+    metti(t, 6, 6, 2)
+    return t
+  }
+
+  // Gradini visti di lato.
+  const gradini = (): Colore[] => {
+    const t = nuovo(2)
+    for (let y = 1; y < 8; y += 3) {
+      rigaOrizzontale(t, y, 0)
+      rigaOrizzontale(t, y + 1, 3)
+      rigaOrizzontale(t, y + 2, 1)
+    }
+    return t
+  }
+
+  // Griglia di aerazione.
+  const griglia = (): Colore[] => {
+    const t = nuovo(2)
+    rettangolo(t, 0, 1, 7, 6, 0)
+    rigaOrizzontale(t, 2, 1, 1, 6)
+    rigaOrizzontale(t, 4, 1, 1, 6)
+    rettangolo(t, 1, 5, 6, 5, 1)
+    return t
+  }
+
+  const pilastro = (): Colore[] => {
+    const t = nuovo(2)
+    rettangolo(t, 2, 0, 5, 7, 3)
+    rigaVerticale(t, 2, 1)
+    rigaVerticale(t, 5, 1)
+    rettangolo(t, 1, 0, 6, 0, 0)
+    rettangolo(t, 1, 7, 6, 7, 0)
+    return t
+  }
+
+  // Tetto piano ricoperto di ghiaia.
+  const tettoGhiaia = (): Colore[] => {
+    const t = nuovo(2)
+    puntina(t, 1, 0.3, 90)
+    puntina(t, 3, 0.15, 91)
+    rigaOrizzontale(t, 0, 0)
+    rigaOrizzontale(t, 7, 0)
+    return t
+  }
+
+  const muroVetro = (): Colore[] => {
+    const t = nuovo(0)
+    rettangolo(t, 1, 1, 3, 3, 2)
+    rettangolo(t, 5, 1, 7, 3, 2)
+    rettangolo(t, 1, 5, 3, 7, 2)
+    rettangolo(t, 5, 5, 7, 7, 2)
+    metti(t, 1, 1, 3)
+    metti(t, 5, 5, 3)
+    return t
+  }
+
+  return [
+    con('Pannelli chiari', pannelli(2, 1)),
+    con('Pannelli scuri', pannelli(1, 0)),
+    con('Vetrata', vetrata(0, 1, 3)),
+    con('Vetrata chiara', vetrata(1, 3, 2)),
+    con('Muro di vetro', muroVetro()),
+    con('Balcone', balcone(3, 2, 0)),
+    con('Balcone scuro', balcone(2, 1, 0)),
+    con('Finestra a nastro', nastro(2, 1, 3)),
+    con('Parapetto chiaro', parapetto(3, 2, 1)),
+    con('Parapetto scuro', parapetto(2, 1, 0)),
+    con('Tetto di ghiaia', tettoGhiaia()),
+    con('Antenna', antenna()),
+    con('Condizionatore', condizionatore()),
+    con('Insegna luminosa', insegna()),
+    con('Porta a vetri', portaVetri()),
+    con('Gradini', gradini()),
+    con('Griglia di aerazione', griglia()),
+    con('Pilastro', pilastro())
+  ]
+}
+
+// ------------------------------ Villaggio ------------------------------
+
+function villaggio(): TileKit[] {
+  // Muro a graticcio: intonaco chiaro e travi di legno scure.
+  const graticcio = (muro: Colore, trave: Colore): Colore[] => {
+    const t = nuovo(muro)
+    rigaVerticale(t, 1, trave)
+    rigaVerticale(t, 6, trave)
+    rigaOrizzontale(t, 3, trave)
+    for (let i = 0; i < 3; i++) metti(t, 2 + i, 4 + i, trave)
+    puntina(t, muro === 3 ? 2 : muro, 0.06, 21)
+    return t
+  }
+
+  // Tetto di paglia: fili corti e irregolari.
+  const paglia = (base: Colore, scuro: Colore, chiaro: Colore): Colore[] => {
+    const t = nuovo(base)
+    for (let y = 1; y < 8; y += 2) {
+      rigaOrizzontale(t, y, scuro)
+      for (let x = y % 4 === 1 ? 0 : 2; x < 8; x += 4) metti(t, x, y + 1, chiaro)
+    }
+    return t
+  }
+
+  // Trave di legno, orizzontale o verticale.
+  const trave = (verticale: boolean): Colore[] => {
+    const t = nuovo(2)
+    if (verticale) {
+      rettangolo(t, 3, 0, 4, 7, 1)
+      rigaVerticale(t, 3, 0, 0, 7)
+      for (let y = 2; y < 8; y += 3) metti(t, 4, y, 0)
+    } else {
+      rettangolo(t, 0, 3, 7, 4, 1)
+      rigaOrizzontale(t, 3, 0)
+      for (let x = 2; x < 8; x += 3) metti(t, x, 4, 0)
+    }
+    return t
+  }
+
+  // Porta di stalla: due ante con le croci di rinforzo.
+  const portaStalla = (): Colore[] => {
+    const t = nuovo(2)
+    rettangolo(t, 0, 0, 7, 7, 0)
+    rettangolo(t, 1, 1, 6, 7, 1)
+    rigaOrizzontale(t, 3, 0, 1, 6)
+    rigaOrizzontale(t, 5, 0, 1, 6)
+    rigaVerticale(t, 3, 0, 1, 7)
+    rigaVerticale(t, 4, 0, 1, 7)
+    metti(t, 4, 6, 3)
+    return t
+  }
+
+  // Finestra con le persiane aperte.
+  const persiane = (muro: Colore, legno: Colore, vetro: Colore): Colore[] => {
+    const t = nuovo(muro)
+    rettangolo(t, 2, 1, 5, 5, 0)
+    rettangolo(t, 3, 2, 4, 4, vetro)
+    rigaVerticale(t, 1, legno, 1, 5)
+    rigaVerticale(t, 6, legno, 1, 5)
+    for (const y of [1, 3, 5]) {
+      metti(t, 1, y, 0)
+      metti(t, 6, y, 0)
+    }
+    return t
+  }
+
+  const pozzo = (): Colore[] => {
+    const t = nuovo(2)
+    rettangolo(t, 0, 0, 7, 1, 0)
+    metti(t, 0, 0, 2)
+    metti(t, 7, 0, 2)
+    rigaVerticale(t, 1, 0, 2, 4)
+    rigaVerticale(t, 6, 0, 2, 4)
+    rettangolo(t, 3, 2, 4, 2, 2)
+    metti(t, 3, 3, 0)
+    metti(t, 4, 3, 0)
+    rettangolo(t, 1, 4, 6, 7, 3)
+    rigaOrizzontale(t, 4, 0, 1, 6)
+    rigaOrizzontale(t, 6, 2, 1, 6)
+    metti(t, 2, 5, 2)
+    metti(t, 5, 7, 2)
+    return t
+  }
+
+  const staccionata = (palo: boolean): Colore[] => {
+    const t = nuovo(2)
+    if (palo) {
+      rettangolo(t, 3, 0, 4, 7, 1)
+      rigaVerticale(t, 3, 0, 0, 7)
+    } else {
+      rigaOrizzontale(t, 2, 1)
+      rigaOrizzontale(t, 5, 1)
+      for (const x of [1, 6]) {
+        rigaVerticale(t, x, 1, 0, 7)
+        metti(t, x, 0, 0)
+      }
+    }
+    return t
+  }
+
+  const fienile = (): Colore[] => {
+    const t = nuovo(2)
+    rettangolo(t, 1, 3, 6, 7, 1)
+    rettangolo(t, 2, 4, 5, 7, 3)
+    for (let i = 0; i < 3; i++) rigaOrizzontale(t, 5 + i, 1, 2 + i, 5 - i)
+    rigaOrizzontale(t, 3, 0, 1, 6)
+    return t
+  }
+
+  const botte = (): Colore[] => {
+    const t = nuovo(2)
+    rettangolo(t, 1, 1, 6, 7, 1)
+    for (let x = 2; x < 6; x += 2) rigaVerticale(t, x, 2, 1, 7)
+    rigaOrizzontale(t, 1, 0, 1, 6)
+    rigaOrizzontale(t, 3, 0, 1, 6)
+    rigaOrizzontale(t, 6, 0, 1, 6)
+    metti(t, 1, 7, 0)
+    metti(t, 6, 7, 0)
+    return t
+  }
+
+  const ruota = (): Colore[] => {
+    const t = nuovo(2)
+    const M = [
+      '..####..',
+      '.##..##.',
+      '##....##',
+      '#..##..#',
+      '#..##..#',
+      '##....##',
+      '.##..##.',
+      '..####..'
+    ]
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) if (M[y][x] === '#') metti(t, x, y, 1)
+    }
+    rigaOrizzontale(t, 4, 1, 1, 6)
+    rigaVerticale(t, 4, 1, 1, 6)
+    return t
+  }
+
+  // Campanile: arco e campana.
+  const campanile = (): Colore[] => {
+    const t = nuovo(2)
+    rettangolo(t, 1, 0, 6, 7, 1)
+    rettangolo(t, 2, 2, 5, 5, 0)
+    rettangolo(t, 3, 3, 4, 4, 3)
+    metti(t, 3, 5, 2)
+    metti(t, 4, 5, 2)
+    rigaOrizzontale(t, 1, 0, 1, 6)
+    rigaOrizzontale(t, 6, 0, 1, 6)
+    return t
+  }
+
+  // Muro di sassi di fiume.
+  const sassi = (): Colore[] => {
+    const t = nuovo(2)
+    const pietre: Array<[number, number, number, number]> = [
+      [0, 0, 2, 1],
+      [4, 0, 7, 1],
+      [0, 3, 1, 4],
+      [2, 2, 3, 3],
+      [5, 3, 7, 4],
+      [0, 5, 2, 6],
+      [4, 6, 7, 7]
+    ]
+    for (const [x0, y0, x1, y1] of pietre) rettangolo(t, x0, y0, x1, y1, 1)
+    for (const [x, y] of [[0, 0], [4, 0], [2, 2], [5, 3], [0, 5], [4, 6]]) metti(t, x, y, 3)
+    return t
+  }
+
+  return [
+    con('Graticcio chiaro', graticcio(3, 1)),
+    con('Graticcio scuro', graticcio(2, 0)),
+    con('Paglia chiara', paglia(2, 1, 3)),
+    con('Paglia scura', paglia(1, 0, 2)),
+    con('Trave orizzontale', trave(false)),
+    con('Trave verticale', trave(true)),
+    con('Porta di stalla', portaStalla()),
+    con('Finestra con persiane', persiane(3, 1, 0)),
+    con('Finestra rustica', persiane(2, 1, 3)),
+    con('Pozzo', pozzo()),
+    con('Staccionata', staccionata(false)),
+    con('Palo della staccionata', staccionata(true)),
+    con('Balla di fieno', fienile()),
+    con('Botte', botte()),
+    con('Ruota del carro', ruota()),
+    con('Campanile', campanile()),
+    con('Muro di sassi', sassi())
+  ]
+}
+
+// ------------------------------ Grotta ------------------------------
+
+function grotta(): TileKit[] {
+  const roccia = (base: Colore, chiaro: Colore, scuro: Colore): Colore[] => {
+    const t = nuovo(base)
+    puntina(t, chiaro, 0.18, 30)
+    puntina(t, scuro, 0.12, 31)
+    rigaOrizzontale(t, 0, scuro)
+    return t
+  }
+
+  const pavimento = (): Colore[] => {
+    const t = nuovo(1)
+    puntina(t, 0, 0.18, 40)
+    for (const punto of [[1, 1], [2, 2], [3, 3], [5, 5], [6, 6]] as const) {
+      metti(t, punto[0], punto[1], 0)
+    }
+    metti(t, 6, 1, 2)
+    metti(t, 1, 6, 2)
+    return t
+  }
+
+  const ciottoli = (): Colore[] => {
+    const t = nuovo(1)
+    const c: Array<[number, number]> = [
+      [1, 1], [4, 2], [0, 4], [5, 4], [2, 6], [6, 6]
+    ]
+    for (const [x, y] of c) {
+      rettangolo(t, x, y, x + 1, y + 1, 2)
+      metti(t, x, y, 3)
+    }
+    return t
+  }
+
+  const punta = (verso: 'su' | 'giu', colore: Colore): Colore[] => {
+    const t = nuovo(1)
+    const M = [
+      '########',
+      '.######.',
+      '.######.',
+      '..####..',
+      '..####..',
+      '...##...',
+      '...##...',
+      '....#...'
+    ]
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        if (M[y][x] !== '#') continue
+        metti(t, x, verso === 'su' ? 7 - y : y, colore)
+      }
+    }
+    return t
+  }
+
+  const cristallo = (colore: Colore, luce: Colore): Colore[] => {
+    const t = nuovo(1)
+    rettangolo(t, 2, 2, 4, 6, colore)
+    metti(t, 3, 1, colore)
+    metti(t, 2, 7, colore)
+    rettangolo(t, 5, 4, 6, 7, colore)
+    metti(t, 5, 3, colore)
+    rigaVerticale(t, 3, luce, 2, 5)
+    metti(t, 2, 2, luce)
+    metti(t, 5, 5, luce)
+    return t
+  }
+
+  const funghiLuce = (): Colore[] => {
+    const t = nuovo(1)
+    rettangolo(t, 1, 3, 4, 4, 3)
+    metti(t, 0, 4, 3)
+    metti(t, 5, 4, 3)
+    rettangolo(t, 2, 5, 3, 7, 2)
+    rettangolo(t, 5, 1, 7, 2, 3)
+    rettangolo(t, 6, 3, 6, 4, 2)
+    metti(t, 2, 3, 2)
+    metti(t, 6, 1, 2)
+    return t
+  }
+
+  const acquaFonda = (): Colore[] => {
+    const t = nuovo(0)
+    for (let y = 1; y < 8; y += 3) {
+      rigaOrizzontale(t, y, 1, 0, 6)
+      metti(t, 3, y, 2)
+    }
+    return t
+  }
+
+  const ossa = (): Colore[] => {
+    const t = nuovo(1)
+    rettangolo(t, 2, 1, 5, 4, 3)
+    rettangolo(t, 3, 5, 4, 5, 3)
+    metti(t, 3, 2, 0)
+    metti(t, 4, 2, 0)
+    metti(t, 3, 4, 0)
+    metti(t, 4, 4, 0)
+    metti(t, 0, 7, 3)
+    metti(t, 1, 6, 3)
+    metti(t, 2, 7, 3)
+    return t
+  }
+
+  const torcia = (): Colore[] => {
+    const t = nuovo(0)
+    rettangolo(t, 3, 0, 4, 2, 3)
+    metti(t, 3, 0, 2)
+    metti(t, 4, 1, 2)
+    rettangolo(t, 3, 3, 4, 4, 1)
+    rigaOrizzontale(t, 5, 2, 2, 5)
+    metti(t, 2, 6, 2)
+    metti(t, 5, 6, 2)
+    return t
+  }
+
+  const portaPietra = (): Colore[] => {
+    const t = nuovo(1)
+    rettangolo(t, 1, 1, 6, 7, 0)
+    rettangolo(t, 2, 2, 5, 7, 2)
+    rigaOrizzontale(t, 2, 3, 2, 5)
+    rigaVerticale(t, 4, 0, 3, 7)
+    metti(t, 3, 4, 0)
+    metti(t, 5, 4, 0)
+    return t
+  }
+
+  const scalaPietra = (): Colore[] => {
+    const t = nuovo(1)
+    for (let i = 0; i < 4; i++) {
+      rettangolo(t, 0, 1 + i * 2, 7, 1 + i * 2, 2)
+      rettangolo(t, 0, 2 + i * 2, 7, 2 + i * 2, 0)
+    }
+    return t
+  }
+
+  const pilastroRoccia = (): Colore[] => {
+    const t = nuovo(0)
+    rettangolo(t, 2, 0, 5, 7, 1)
+    rigaVerticale(t, 2, 0)
+    rigaVerticale(t, 5, 0)
+    for (let y = 1; y < 7; y += 2) {
+      metti(t, 3, y, 2)
+      metti(t, 4, y + 1, 2)
+    }
+    return t
+  }
+
+  const minerali = (): Colore[] => {
+    const t = nuovo(1)
+    puntina(t, 0, 0.15, 60)
+    for (const [x, y] of [[1, 1], [2, 2], [5, 4], [6, 5], [3, 6], [4, 3]]) metti(t, x, y, 2)
+    for (const [x, y] of [[1, 2], [5, 5], [3, 7]]) metti(t, x, y, 3)
+    return t
+  }
+
+  return [
+    con('Roccia di caverna', roccia(1, 2, 0)),
+    con('Roccia chiara', roccia(2, 3, 1)),
+    con('Pavimento di caverna', pavimento()),
+    con('Ciottoli', ciottoli()),
+    con("Stalattite (dall'alto)", punta('giu', 2)),
+    con('Stalattite chiara', punta('giu', 3)),
+    con('Stalagmite', punta('su', 2)),
+    con('Cristallo', cristallo(2, 3)),
+    con('Cristallo luminoso', cristallo(3, 2)),
+    con('Funghi luminosi', funghiLuce()),
+    con('Acqua sotterranea', acquaFonda()),
+    con('Teschio e ossa', ossa()),
+    con('Torcia a muro', torcia()),
+    con('Porta di pietra', portaPietra()),
+    con('Scala di pietra', scalaPietra()),
+    con('Pilastro di roccia', pilastroRoccia()),
+    con('Minerali', minerali())
+  ]
+}
+
+// ------------------------------ Spiaggia ------------------------------
+
+function spiaggia(): TileKit[] {
+  const sabbia = (base: Colore, scuro: Colore): Colore[] => {
+    const t = nuovo(base)
+    puntina(t, scuro, 0.08, 50)
+    return t
+  }
+
+  const conchiglie = (): Colore[] => {
+    const t = sabbia(3, 2)
+    for (const [x, y] of [[1, 2], [4, 5], [6, 1]]) {
+      rettangolo(t, x, y, x + 1, y + 1, 1)
+      metti(t, x, y, 2)
+    }
+    return t
+  }
+
+  const onda = (cresta: Colore, schiuma: Colore): Colore[] => {
+    const t = nuovo(1)
+    for (let x = 0; x < 8; x++) {
+      const y = 3 + Math.round(Math.sin((x / 8) * Math.PI * 2) * 1.5)
+      metti(t, x, y, cresta)
+      metti(t, x, y - 1, schiuma)
+      if (x % 3 === 0) metti(t, x, y + 1, cresta)
+    }
+    return t
+  }
+
+  const riva = (): Colore[] => {
+    const t = nuovo(3)
+    for (let y = 0; y < 3; y++) rigaOrizzontale(t, y, 1)
+    rigaOrizzontale(t, 3, 2)
+    puntina(t, 2, 0.1, 51)
+    return t
+  }
+
+  const ombrellone = (): Colore[] => {
+    const t = nuovo(3)
+    rettangolo(t, 1, 1, 6, 2, 2)
+    rettangolo(t, 2, 0, 5, 0, 2)
+    metti(t, 3, 0, 1)
+    metti(t, 2, 2, 1)
+    metti(t, 5, 2, 1)
+    rigaVerticale(t, 4, 1, 3, 7)
+    rettangolo(t, 3, 7, 5, 7, 2)
+    return t
+  }
+
+  const sdraio = (): Colore[] => {
+    const t = nuovo(3)
+    rettangolo(t, 2, 3, 6, 4, 2)
+    rigaVerticale(t, 1, 2, 1, 4)
+    metti(t, 1, 1, 1)
+    rigaVerticale(t, 2, 1, 4, 7)
+    rigaVerticale(t, 6, 1, 4, 7)
+    rigaOrizzontale(t, 7, 1, 1, 7)
+    return t
+  }
+
+  const palma = (chioma: Colore, ombra: Colore, tronco: Colore): Colore[] => {
+    const t = nuovo(3)
+    rettangolo(t, 2, 0, 5, 0, chioma)
+    rettangolo(t, 1, 1, 6, 3, chioma)
+    rettangolo(t, 0, 2, 7, 2, chioma)
+    rettangolo(t, 1, 4, 2, 4, chioma)
+    rettangolo(t, 5, 4, 6, 4, chioma)
+    metti(t, 4, 3, ombra)
+    metti(t, 6, 2, ombra)
+    metti(t, 2, 1, 3)
+    rettangolo(t, 3, 4, 4, 7, tronco)
+    metti(t, 2, 5, tronco)
+    return t
+  }
+
+  const pontile = (palo: boolean): Colore[] => {
+    const t = nuovo(1)
+    if (palo) {
+      rettangolo(t, 0, 1, 7, 2, 2)
+      rigaOrizzontale(t, 1, 3)
+      rigaVerticale(t, 1, 1, 2, 7)
+      rigaVerticale(t, 6, 1, 2, 7)
+      metti(t, 1, 3, 0)
+      metti(t, 6, 3, 0)
+    } else {
+      rettangolo(t, 0, 1, 7, 6, 2)
+      for (let y = 1; y < 7; y += 2) rigaOrizzontale(t, y, 0)
+      for (let x = 0; x < 8; x += 4) metti(t, x, 2, 0)
+      rigaOrizzontale(t, 1, 3)
+    }
+    return t
+  }
+
+  const barca = (): Colore[] => {
+    const t = nuovo(1)
+    const M = [
+      '........',
+      '...##...',
+      '...##...',
+      '..####..',
+      '.######.',
+      '#######.',
+      '######..',
+      '........'
+    ]
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) if (M[y][x] === '#') metti(t, x, y, 2)
+    }
+    rigaOrizzontale(t, 5, 3, 1, 6)
+    rigaOrizzontale(t, 6, 0, 2, 5)
+    rigaVerticale(t, 3, 3, 3, 4)
+    return t
+  }
+
+  const salvagente = (): Colore[] => {
+    const t = nuovo(1)
+    const M = [
+      '..####..',
+      '.##..##.',
+      '##....##',
+      '#......#',
+      '#......#',
+      '##....##',
+      '.##..##.',
+      '..####..'
+    ]
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) if (M[y][x] === '#') metti(t, x, y, 3)
+    }
+    metti(t, 3, 3, 0)
+    metti(t, 4, 3, 0)
+    metti(t, 3, 4, 0)
+    metti(t, 4, 4, 0)
+    return t
+  }
+
+  const castello = (): Colore[] => {
+    const t = nuovo(3)
+    rettangolo(t, 1, 4, 6, 7, 2)
+    rettangolo(t, 0, 2, 2, 7, 2)
+    rettangolo(t, 5, 2, 7, 7, 2)
+    metti(t, 0, 1, 2)
+    metti(t, 2, 1, 2)
+    metti(t, 5, 1, 2)
+    metti(t, 7, 1, 2)
+    rettangolo(t, 3, 6, 4, 7, 1)
+    rigaVerticale(t, 6, 1, 4, 7)
+    metti(t, 1, 5, 1)
+    return t
+  }
+
+  return [
+    con('Sabbia fine', sabbia(3, 2)),
+    con('Sabbia dorata', sabbia(2, 1)),
+    con('Sabbia con conchiglie', conchiglie()),
+    con('Ciottoli di spiaggia', (() => {
+      const t = sabbia(3, 2)
+      for (const [x, y] of [[1, 3], [5, 2], [3, 6], [6, 5]]) {
+        rettangolo(t, x, y, x + 1, y + 1, 1)
+      }
+      return t
+    })()),
+    con('Onda', onda(2, 3)),
+    con('Onda scura', onda(1, 2)),
+    con('Riva', riva()),
+    con('Ombrellone', ombrellone()),
+    con('Sdraio', sdraio()),
+    con('Palma', palma(1, 0, 2)),
+    con('Palma chiara', palma(2, 1, 1)),
+    con('Pontile', pontile(false)),
+    con('Palo del pontile', pontile(true)),
+    con('Barca', barca()),
+    con('Salvagente', salvagente()),
+    con('Castello di sabbia', castello())
+  ]
+}
+
+// ------------------------------ Neve ------------------------------
+
+function neve(): TileKit[] {
+  const manto = (base: Colore, ombra: Colore): Colore[] => {
+    const t = nuovo(base)
+    puntina(t, ombra, 0.07, 70)
+    return t
+  }
+
+  const impronte = (): Colore[] => {
+    const t = manto(3, 2)
+    for (const [x, y] of [[2, 1], [3, 3], [2, 5], [3, 7]]) {
+      rettangolo(t, x, y, x + 1, y, 2)
+      metti(t, x, y, 1)
+    }
+    return t
+  }
+
+  const ghiaccio = (crepe: boolean): Colore[] => {
+    const t = nuovo(3)
+    rettangolo(t, 1, 1, 6, 6, 2)
+    if (crepe) {
+      for (let i = 0; i < 4; i++) metti(t, 2 + i, 3 + (i % 2), 0)
+      metti(t, 5, 2, 0)
+      metti(t, 3, 5, 0)
+    } else {
+      metti(t, 2, 2, 3)
+      metti(t, 5, 5, 3)
+    }
+    return t
+  }
+
+  const cumulo = (): Colore[] => {
+    const t = nuovo(3)
+    rettangolo(t, 0, 5, 7, 7, 2)
+    rettangolo(t, 1, 4, 6, 4, 2)
+    metti(t, 2, 5, 3)
+    metti(t, 4, 6, 3)
+    return t
+  }
+
+  const pinoNeve = (): Colore[] => {
+    const t = nuovo(3)
+    const M = [
+      '...##...',
+      '..####..',
+      '.######.',
+      '..####..',
+      '.######.',
+      '########',
+      '...##...',
+      '...##...'
+    ]
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) if (M[y][x] === '#') metti(t, x, y, 1)
+    }
+    for (const [x, y] of [[2, 2], [3, 2], [4, 3], [5, 4], [2, 5], [6, 5]]) metti(t, x, y, 3)
+    rettangolo(t, 3, 6, 4, 7, 0)
+    return t
+  }
+
+  const pupazzo = (): Colore[] => {
+    const t = nuovo(3)
+    rettangolo(t, 3, 0, 4, 0, 0)
+    rettangolo(t, 2, 1, 5, 1, 0)
+    rettangolo(t, 2, 2, 5, 4, 2)
+    rettangolo(t, 1, 5, 6, 7, 2)
+    metti(t, 3, 2, 0)
+    metti(t, 4, 2, 0)
+    metti(t, 3, 6, 0)
+    metti(t, 4, 5, 0)
+    metti(t, 2, 3, 3)
+    metti(t, 5, 7, 3)
+    return t
+  }
+
+  const ghiacciolo = (): Colore[] => {
+    const t = nuovo(3)
+    rigaOrizzontale(t, 1, 2)
+    rettangolo(t, 1, 2, 2, 4, 2)
+    metti(t, 2, 5, 2)
+    rettangolo(t, 5, 2, 5, 3, 2)
+    metti(t, 5, 4, 2)
+    metti(t, 1, 2, 3)
+    metti(t, 6, 2, 3)
+    return t
+  }
+
+  const igloo = (): Colore[] => {
+    const t = nuovo(3)
+    const M = [
+      '........',
+      '..####..',
+      '.######.',
+      '########',
+      '########',
+      '########',
+      '########',
+      '########'
+    ]
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) if (M[y][x] === '#') metti(t, x, y, 2)
+    }
+    for (let y = 2; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        if (y % 2 === 0) metti(t, x, y, 2)
+      }
+    }
+    rettangolo(t, 3, 5, 4, 7, 0)
+    rigaOrizzontale(t, 3, 3, 0, 7)
+    return t
+  }
+
+  const slitta = (): Colore[] => {
+    const t = nuovo(3)
+    rettangolo(t, 1, 2, 5, 3, 1)
+    rigaOrizzontale(t, 2, 0, 1, 5)
+    rigaVerticale(t, 1, 1, 3, 5)
+    rigaVerticale(t, 5, 1, 3, 5)
+    rigaOrizzontale(t, 6, 0, 0, 6)
+    metti(t, 0, 5, 0)
+    metti(t, 7, 6, 0)
+    return t
+  }
+
+  return [
+    con('Neve', manto(3, 2)),
+    con('Neve con impronte', impronte()),
+    con('Neve alta', cumulo()),
+    con('Ghiaccio', ghiaccio(false)),
+    con('Ghiaccio crepato', ghiaccio(true)),
+    con('Pino innevato', pinoNeve()),
+    con('Pupazzo di neve', pupazzo()),
+    con('Ghiacciolo', ghiacciolo()),
+    con('Igloo', igloo()),
+    con('Slitta', slitta()),
+    con('Roccia innevata', (() => {
+      const t = nuovo(3)
+      rettangolo(t, 1, 3, 6, 7, 2)
+      rettangolo(t, 2, 2, 5, 2, 2)
+      rettangolo(t, 1, 2, 6, 3, 3)
+      metti(t, 4, 5, 1)
+      metti(t, 2, 6, 1)
+      return t
+    })())
+  ]
+}
+
 // ------------------------------ Il catalogo ------------------------------
+
 
 export const KIT_BASE: CategoriaKit[] = [
   {
@@ -1366,6 +2233,36 @@ export const KIT_BASE: CategoriaKit[] = [
     nome: 'Montagna',
     descrizione: 'Rocce, neve, ghiaioni e crepacci per i paesaggi in quota.',
     tile: montagna()
+  },
+  {
+    id: 'palazzi',
+    nome: 'Palazzi e citta\u0300 moderna',
+    descrizione: 'Vetrate, balconi, parapetti, antenne, insegne luminose e ingressi a vetri.',
+    tile: palazzi()
+  },
+  {
+    id: 'villaggio',
+    nome: 'Villaggio e case di campagna',
+    descrizione: 'Muri a graticcio, tetti di paglia, travi, pozzi, staccionate, botti e campanili.',
+    tile: villaggio()
+  },
+  {
+    id: 'grotta',
+    nome: 'Grotta e sotterraneo',
+    descrizione: 'Rocce, stalattiti, cristalli, funghi luminosi, torce, porte di pietra e ragnatele.',
+    tile: grotta()
+  },
+  {
+    id: 'spiaggia',
+    nome: 'Spiaggia e tropici',
+    descrizione: 'Sabbia, onde, rive, ombrelloni, palme, pontili, barche e castelli di sabbia.',
+    tile: spiaggia()
+  },
+  {
+    id: 'neve',
+    nome: 'Neve e ghiaccio',
+    descrizione: 'Manto nevoso, impronte, ghiaccio, pini innevati, pupazzi, igloo e slitte.',
+    tile: neve()
   },
   {
     id: 'citta',

@@ -55,7 +55,7 @@ Alla fine, nella cartella `dist/`, trovi due file:
   mouse, senza cambiare strumento.
 - **Righelli in tile** ai bordi dello schermo.
 
-### Il kit base di tile (152 tile pronti)
+### Il kit base di tile (231 tile pronti, 16 categorie)
 
 Nel pannello **Tileset** c'è un menu **Kit**: scegli una categoria e i tile
 compaiono subito, pronti da usare col pennello. Ci sono:
@@ -73,6 +73,11 @@ compaiono subito, pronti da usare col pennello. Ci sono:
 | Interni | pavimenti in legno, piastrelle (anche a scacchi), muri interni, carta da parati, porta interna, scala |
 | Mobili | letto completo, tavoli, sedie, armadi, divano in tre pezzi, tappeti, scaffale, camino |
 | Cucina e bagno | piano cucina, frigo, lavandino, fornello, WC, vasca, doccia, lampade, quadri |
+| Palazzi moderni | facciate a pannelli, vetrate, muri di vetro, balconi, finestre a nastro, parapetti, antenne, condizionatori, insegne luminose, porte a vetri, gradini, griglie, pilastri |
+| Villaggio | muri a graticcio, tetti di paglia, travi, porte di stalla, persiane, pozzi, staccionate, botti, ruote, campanili, muri di sassi |
+| Grotta | rocce, pavimenti, stalattiti e stalagmiti, cristalli, funghi luminosi, acqua sotterranea, teschi, torce, porte e scale di pietra, pilastri |
+| Spiaggia e tropici | sabbia (3 tipi), onde, rive, ombrelloni, sdraio, palme, pontili, barche, salvagenti, castelli di sabbia |
+| Neve e ghiaccio | manto nevoso, impronte, ghiaccio (anche crepato), pini e rocce innevate, pupazzi di neve, ghiaccioli, igloo, slitte |
 
 Sono disegnati dentro l'app (file `src/shared/kit-base.ts`), quindi:
 
@@ -305,7 +310,7 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
   agganci, regole di GB Studio, annulla e ripeti, nomi dei file, licenze,
   lettura delle risposte di GitHub e del registro di GB Studio, e le regole del
   disegno a pixel (secchio, specchio, contorno, ridimensionamento, ritaglio).
-- **72 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
+- **75 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
   comanda come farebbe una persona — clic, trascinamenti, rotellina, tasti — poi
   controlla il risultato leggendo lo stato interno, i file scritti sul disco e i
   pixel dello schermo (per esempio che la linea di aggancio sia davvero magenta).
@@ -319,7 +324,8 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
 - La lista dei siti contattabili è chiusa: un indirizzo fuori elenco viene
   rifiutato (provato).
 - Il kit base è provato caricando una categoria dal menu e controllando che i
-  pixel siano solo i quattro colori ufficiali.
+  pixel siano solo i quattro colori ufficiali, che le categorie siano sedici e
+  che i tile in tutto siano 231.
 - La modalità Asset è provata come la userebbe una persona: clic sulla tavolozza,
   tratto col pennello trascinando, annulla, salvataggio nella libreria (con
   controllo del file scritto sul disco) e "Usa come tileset" con ritorno alla

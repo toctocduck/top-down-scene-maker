@@ -1256,6 +1256,7 @@ Object.assign(window as unknown as Record<string, unknown>, {
     ultimoMessaggio: () => messaggioCorrente,
     preparaPng,
     apriAsset,
+    kit: () => KIT_BASE.map((c) => ({ id: c.id, nome: c.nome, tile: c.tile.length })),
     impostaModo,
     editorAsset: () => editorAsset(),
     modo: () => modo,

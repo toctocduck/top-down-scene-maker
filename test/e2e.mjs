@@ -997,7 +997,26 @@ async function main() {
       `${kitBase.larghezza}x${kitBase.altezza}`
     )
     verifica('Il kit usa solo i quattro colori ufficiali', kitBase.fuori === 0, `${kitBase.fuori} fuori palette`)
-    verifica('Il menu del kit elenca tutte le categorie', kitBase.opzioni === 12, `${kitBase.opzioni} voci`)
+    verifica(
+      'Il menu del kit elenca tutte le categorie',
+      kitBase.opzioni === 17,
+      `${kitBase.opzioni} voci`
+    )
+    const catalogo = await app.valuta(`
+      const categorie = window.__scenaGbc.kit();
+      return {
+        categorie: categorie.length,
+        tile: categorie.reduce((somma, c) => somma + c.tile, 0),
+        nomi: categorie.map((c) => c.id)
+      };
+    `)
+    verifica('Il kit ha sedici categorie', catalogo.categorie === 16, `${catalogo.categorie}`)
+    verifica('Il kit ha 231 tile pronti', catalogo.tile === 231, `${catalogo.tile} tile`)
+    verifica(
+      'Ci sono i pacchi nuovi (palazzi, villaggio, grotta, spiaggia, neve)',
+      ['palazzi', 'villaggio', 'grotta', 'spiaggia', 'neve'].every((id) => catalogo.nomi.includes(id)),
+      catalogo.nomi.join(', ')
+    )
     await app.screenshot('fase5-01-kit')
 
     // ---------- 10. La modalita' asset ----------
