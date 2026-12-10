@@ -137,13 +137,15 @@ albero, un pezzo di muro, una staccionata — e riposarlo dove vuoi con un clic.
 
 1. prendi lo strumento **Selezione** e trascina un rettangolo sulla scena;
 2. scrivi un nome nel campo (**albero**, **muro lungo**, ...) e premi **Salva timbro**;
-3. il timbro compare nell'elenco con la sua misura (per esempio `3 x 2 tile, 4 pieni`);
+3. il timbro compare nell'elenco con il suo **disegnino** e la sua misura
+   (per esempio `3 x 2 tile, 4 pieni`);
 4. per riusarlo, premi **Usa**: il timbro si attacca al mouse, basta cliccare dove lo vuoi;
 5. per liberartene, premi **Togli** accanto al suo nome.
 
 I timbri restano da un avvio all'altro: stanno in `timbri.json`, nella cartella dati
 dell'app. Un nome gia' usato sostituisce il timbro vecchio, cosi' l'elenco non si
-riempie di doppioni. Il pannello si vede solo in modalita' **Scena**: i timbri sono
+riempie di doppioni. Il disegnino e' una fotografia scattata al momento del salvataggio,
+quindi la scheda mostra il pezzo giusto anche se poi cambi tileset. Il pannello si vede solo in modalita' **Scena**: i timbri sono
 pezzi di scena, non simboli dell'editor degli asset.
 
 ### Disegnare gli asset (modalità Asset)
@@ -363,12 +365,12 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
 
 ## Come è stato verificato
 
-- **88 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
+- **89 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
   agganci, regole di GB Studio, annulla e ripeti, nomi dei file, licenze,
   lettura delle risposte di GitHub e del registro di GB Studio, le regole del
   disegno a pixel (secchio, specchio, contorno, ridimensionamento, ritaglio) e i
   timbri (ritaglio della selezione, nomi ripuliti, file rotti scartati).
-- **106 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
+- **109 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
   comanda come farebbe una persona — clic, trascinamenti, rotellina, tasti — poi
   controlla il risultato leggendo lo stato interno, i file scritti sul disco e i
   pixel dello schermo (per esempio che la linea di aggancio sia davvero magenta).

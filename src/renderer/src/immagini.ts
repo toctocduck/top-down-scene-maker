@@ -2,7 +2,7 @@
 // il browser (canvas, PNG) invece che con i soli numeri.
 
 import { quantizzaPixels } from '../../shared/palette'
-import type { Tileset } from '../../shared/doc'
+import { colonneTileset, LATO_TILE, type BloccoTile, type Tileset } from '../../shared/doc'
 
 /** Trasforma i pixel in un canvas pronto da disegnare a schermo. */
 export function canvasDaTileset(ts: Tileset): HTMLCanvasElement {
@@ -49,6 +49,48 @@ export function tilesetDaPng(sorgente: string): Promise<Tileset> {
     immagine.onerror = () => rifiuta(new Error('Immagine non leggibile'))
     immagine.src = sorgente
   })
+}
+
+/**
+ * Il disegnino di un pezzo di scena (il timbro), pronto da mostrare in una
+ * scheda: un PNG in miniatura, un pixel del tileset per ogni pixel.
+ * Restituisce null se il tileset non basta a disegnarlo.
+ */
+export function anteprimaDaBlocco(ts: Tileset | null, blocco: BloccoTile): string | null {
+  if (!ts || blocco.w < 1 || blocco.h < 1) return null
+  const colonne = colonneTileset(ts)
+  if (colonne === 0) return null
+
+  const canvas = document.createElement('canvas')
+  canvas.width = blocco.w * LATO_TILE
+  canvas.height = blocco.h * LATO_TILE
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  ctx.imageSmoothingEnabled = false
+
+  const atlante = canvasDaTileset(ts)
+  for (let y = 0; y < blocco.h; y++) {
+    for (let x = 0; x < blocco.w; x++) {
+      const indice = blocco.dati[y * blocco.w + x]
+      if (indice < 0) continue
+      const tsX = (indice % colonne) * LATO_TILE
+      const tsY = Math.floor(indice / colonne) * LATO_TILE
+      // Un tile che non esiste nel tileset attuale resta un buco trasparente.
+      if (tsX + LATO_TILE > ts.larghezza || tsY + LATO_TILE > ts.altezza) continue
+      ctx.drawImage(
+        atlante,
+        tsX,
+        tsY,
+        LATO_TILE,
+        LATO_TILE,
+        x * LATO_TILE,
+        y * LATO_TILE,
+        LATO_TILE,
+        LATO_TILE
+      )
+    }
+  }
+  return canvas.toDataURL('image/png')
 }
 
 /** Il tileset in formato PNG "data URL", per poterlo salvare dentro il progetto. */

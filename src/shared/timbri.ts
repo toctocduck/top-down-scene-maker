@@ -7,9 +7,14 @@ import { copiaBlocco, type BloccoTile, type Scena } from './doc'
 /** Il lato massimo, in tile, di un timbro. */
 export const LATO_MASSIMO_TIMBRO = 64
 
+/** Oltre questa misura la miniatura e' troppo grande per essere vera. */
+const LUNGHEZZA_MASSIMA_ANTEPRIMA = 400_000
+
 export interface Timbro {
   nome: string
   blocco: BloccoTile
+  /** Il disegnino del timbro, pronto da mostrare (PNG in formato testo). */
+  anteprima?: string
 }
 
 /** Crea un timbro da un rettangolo di scena (le coordinate possono essere invertite). */
@@ -19,12 +24,27 @@ export function creaTimbro(
   x0: number,
   y0: number,
   x1: number,
-  y1: number
+  y1: number,
+  anteprima?: string | null
 ): Timbro {
-  return {
+  const timbro: Timbro = {
     nome: nomePulito(nome),
     blocco: copiaBlocco(scena, x0, y0, x1, y1)
   }
+  const disegnino = anteprimaValida(anteprima)
+  if (disegnino) timbro.anteprima = disegnino
+  return timbro
+}
+
+/**
+ * Tiene la miniatura solo se e' davvero un PNG in formato testo: un file
+ * rovinato non deve rompere l'elenco.
+ */
+export function anteprimaValida(valore: unknown): string | undefined {
+  if (typeof valore !== 'string') return undefined
+  if (!valore.startsWith('data:image/png;base64,')) return undefined
+  if (valore.length > LUNGHEZZA_MASSIMA_ANTEPRIMA) return undefined
+  return valore
 }
 
 /** Tiene il nome corto e senza spazi strani. */
@@ -58,7 +78,10 @@ export function normalizzaTimbro(dati: unknown): Timbro | null {
     tile[i] = Number.isFinite(valore) && valore >= 0 ? valore : -1
   }
 
-  return { nome: nomePulito(possibile.nome), blocco: { w, h, dati: tile } }
+  const timbro: Timbro = { nome: nomePulito(possibile.nome), blocco: { w, h, dati: tile } }
+  const disegnino = anteprimaValida((possibile as { anteprima?: unknown }).anteprima)
+  if (disegnino) timbro.anteprima = disegnino
+  return timbro
 }
 
 /** Quanti tile pieni (non vuoti) ha il timbro. */

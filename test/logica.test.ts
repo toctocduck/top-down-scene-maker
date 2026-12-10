@@ -59,6 +59,7 @@ import {
   creaTimbro,
   descriviTimbro,
   normalizzaElencoTimbri,
+  normalizzaTimbro,
   tilePieniTimbro
 } from '../src/shared/timbri'
 import { trovaCategoria } from '../src/shared/kit-base'
@@ -1033,5 +1034,30 @@ describe('timbri', () => {
     expect(elenco.map((t) => t.nome)).toEqual(['buono', 'con buchi'])
     expect(elenco[1].blocco.dati).toEqual([1, -1, -1, -1])
     expect(descriviTimbro(elenco[0])).toBe('2 x 1 tile, 1 pieni')
+  })
+
+  it('si ricorda la miniatura, ma solo se e\u0300 una vera immagine', () => {
+    const scena = creaScena(4, 4)
+    const disegnino = 'data:image/png;base64,AAAA'
+    const conMiniatura = creaTimbro('con', scena, 0, 0, 1, 1, disegnino)
+    expect(conMiniatura.anteprima).toBe(disegnino)
+
+    const senzaMiniatura = creaTimbro('senza', scena, 0, 0, 1, 1, 'https://esempio.it/x.png')
+    expect(senzaMiniatura.anteprima).toBeUndefined()
+
+    const riletta = normalizzaTimbro({
+      nome: 'riletta',
+      blocco: { w: 1, h: 1, dati: [0] },
+      anteprima: 'data:image/png;base64,BBBB'
+    })
+    expect(riletta?.anteprima).toBe('data:image/png;base64,BBBB')
+
+    const rotta = normalizzaTimbro({
+      nome: 'rotta',
+      blocco: { w: 1, h: 1, dati: [0] },
+      anteprima: 'ciao'
+    })
+    expect(rotta?.anteprima).toBeUndefined()
+    expect(rotta?.nome).toBe('rotta')
   })
 })

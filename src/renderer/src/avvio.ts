@@ -31,7 +31,12 @@ import { COLORI_GB } from '../../shared/palette'
 import { validaSfondo } from '../../shared/validate'
 import { apriFinestraAsset } from './asset'
 import { EditorDisegno, type StrumentoDisegno } from './disegno'
-import { dataUrlDaTileset, leggiFileComeDataUrl, pngDaPixels } from './immagini'
+import {
+  anteprimaDaBlocco,
+  dataUrlDaTileset,
+  leggiFileComeDataUrl,
+  pngDaPixels
+} from './immagini'
 import { nomeTilesetKit, tilesetDaCategoria } from './kit'
 import { Sessione, jsonProgetto } from './sessione'
 import { Tela, type Strumento } from './tela'
@@ -997,6 +1002,22 @@ function disegnaTimbri(): void {
 
     const usa = document.createElement('button')
     usa.className = 'usa'
+
+    // La miniatura: quella salvata col timbro, oppure ridisegnata adesso se
+    // il timbro e' vecchio e non ce l'ha.
+    const miniatura = document.createElement('img')
+    miniatura.className = 'miniatura'
+    miniatura.alt = ''
+    const disegnino = timbro.anteprima ?? anteprimaDaBlocco(sessione.tileset, timbro.blocco)
+    if (disegnino) {
+      miniatura.src = disegnino
+    } else {
+      miniatura.classList.add('vuota')
+      miniatura.title = 'Miniatura non disponibile con questo tileset'
+    }
+
+    const testi = document.createElement('div')
+    testi.className = 'testi'
     const titolo = document.createElement('strong')
     titolo.textContent = timbro.nome
     const misura = document.createElement('span')
@@ -1004,7 +1025,9 @@ function disegnaTimbri(): void {
     const invito = document.createElement('span')
     invito.className = 'invito'
     invito.textContent = 'Clicca per usarlo'
-    usa.append(titolo, misura, invito)
+    testi.append(titolo, misura, invito)
+
+    usa.append(miniatura, testi)
     usa.title = `Prendi il timbro "${timbro.nome}" e posalo sulla scena`
     usa.addEventListener('click', () => usaTimbro(timbro))
 
@@ -1045,7 +1068,10 @@ async function salvaTimbroDallaSelezione(): Promise<void> {
     messaggio('Prima seleziona un pezzo di scena con lo strumento Selezione.')
     return
   }
-  const timbro = normalizzaTimbro({ nome: inputNomeTimbro.value, blocco })
+  // La miniatura si scatta adesso: cosi' la scheda mostra il disegno anche
+  // se piu' tardi cambi tileset.
+  const anteprima = anteprimaDaBlocco(sessione.tileset, blocco)
+  const timbro = normalizzaTimbro({ nome: inputNomeTimbro.value, blocco, anteprima })
   if (!timbro) {
     await mostraDialogo('Timbro non salvato', [
       'La selezione non ha una forma valida.',

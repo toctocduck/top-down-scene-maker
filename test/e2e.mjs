@@ -1351,12 +1351,34 @@ async function main() {
     )
     verifica('La scheda del timbro e\u0300 disegnata', dopoSalvataggio.schede === 1)
 
+    const miniatura = await app.valuta(`
+      const img = document.querySelector('#elenco-timbri .scheda-timbro img.miniatura');
+      return img
+        ? { larghezza: img.naturalWidth, altezza: img.naturalHeight, inizio: img.src.slice(0, 22) }
+        : null;
+    `)
+    verifica(
+      'La scheda mostra il disegnino del timbro',
+      !!miniatura && miniatura.larghezza === 32 && miniatura.altezza === 32,
+      JSON.stringify(miniatura)
+    )
+    verifica(
+      'Il disegnino e\u0300 un PNG pronto da mostrare',
+      miniatura?.inizio === 'data:image/png;base64,',
+      miniatura?.inizio ?? 'niente'
+    )
+
     const fileTimbri = join(datiUtente, 'timbri.json')
     const suDisco = existsSync(fileTimbri) ? JSON.parse(readFileSync(fileTimbri, 'utf8')) : []
     verifica(
       'Il timbro e\u0300 scritto sul disco',
       Array.isArray(suDisco) && suDisco.length === 1 && suDisco[0].nome === 'albero',
       JSON.stringify(suDisco.length)
+    )
+    verifica(
+      'Sul disco c\u2019e\u0300 anche il disegnino',
+      typeof suDisco[0]?.anteprima === 'string' && suDisco[0].anteprima.startsWith('data:image/png'),
+      typeof suDisco[0]?.anteprima
     )
 
     // Svuoto la zona selezionata, poi riposo il timbro con un clic.
