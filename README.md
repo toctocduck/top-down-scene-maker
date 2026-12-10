@@ -130,6 +130,22 @@ quindi si torna indietro con un clic.
 I file dell'edificio stanno nella cartella dati dell'app (`edifici/<nome>/`): sono
 progetti Top-Down Scene Maker normali, uno per scena.
 
+### Timbri: salva un pezzo di scena e riusalo
+
+Nel pannello **Timbri** (a destra) puoi conservare un pezzo di scena — una casa, un
+albero, un pezzo di muro, una staccionata — e riposarlo dove vuoi con un clic.
+
+1. prendi lo strumento **Selezione** e trascina un rettangolo sulla scena;
+2. scrivi un nome nel campo (**albero**, **muro lungo**, ...) e premi **Salva timbro**;
+3. il timbro compare nell'elenco con la sua misura (per esempio `3 x 2 tile, 4 pieni`);
+4. per riusarlo, premi **Usa**: il timbro si attacca al mouse, basta cliccare dove lo vuoi;
+5. per liberartene, premi **Togli** accanto al suo nome.
+
+I timbri restano da un avvio all'altro: stanno in `timbri.json`, nella cartella dati
+dell'app. Un nome gia' usato sostituisce il timbro vecchio, cosi' l'elenco non si
+riempie di doppioni. Il pannello si vede solo in modalita' **Scena**: i timbri sono
+pezzi di scena, non simboli dell'editor degli asset.
+
 ### Disegnare gli asset (modalità Asset)
 
 In alto, accanto al marchio, ci sono due pulsanti: **Scena** e **Asset**.
@@ -312,6 +328,7 @@ src/
 | cambiare le regole del disegno a pixel | `src/shared/pixel.ts` |
 | cambiare l'editor degli asset | `src/renderer/src/disegno.ts` |
 | cambiare gli edifici pronti (piani, pezzi usati) | `src/shared/edificio.ts` |
+| cambiare come si ritaglia e si riusa un timbro | `src/shared/timbri.ts` |
 | cambiare i tile di esempio | `src/renderer/src/tileset-esempio.ts` |
 | cambiare quanto "tira" il magnete | `SOGLIA_AGGANCIO` in `src/renderer/src/tela.ts` |
 | cambiare le regole di GB Studio | `src/shared/validate.ts` |
@@ -346,11 +363,12 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
 
 ## Come è stato verificato
 
-- **84 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
+- **88 prove sui calcoli** (`npm test`): colori, scena, copia e incolla,
   agganci, regole di GB Studio, annulla e ripeti, nomi dei file, licenze,
-  lettura delle risposte di GitHub e del registro di GB Studio, e le regole del
-  disegno a pixel (secchio, specchio, contorno, ridimensionamento, ritaglio).
-- **97 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
+  lettura delle risposte di GitHub e del registro di GB Studio, le regole del
+  disegno a pixel (secchio, specchio, contorno, ridimensionamento, ritaglio) e i
+  timbri (ritaglio della selezione, nomi ripuliti, file rotti scartati).
+- **106 prove sull'app vera** (`npm run test:e2e`): avvia l'applicazione e la
   comanda come farebbe una persona — clic, trascinamenti, rotellina, tasti — poi
   controlla il risultato leggendo lo stato interno, i file scritti sul disco e i
   pixel dello schermo (per esempio che la linea di aggancio sia davvero magenta).
@@ -386,7 +404,8 @@ npm run test:e2e    # prove sull'app vera, con screenshot in /tmp/scena-gbc-prov
 
 ## Note
 
-- I dati di lavoro stanno in `~/.config/Top-Down Scene Maker/`.
+- I dati di lavoro stanno in `~/.config/Top-Down Scene Maker/`: il progetto in
+  corso, la libreria degli asset scaricati, gli edifici pronti e i timbri.
 - Le prove automatiche usano una cartella temporanea: non toccano i tuoi progetti.
 - `package.json` e `electron-builder.yml` contengono un nome e un indirizzo
   fittizi (`tommaso@example.com`, `https://scenagbc.example`): servono solo a

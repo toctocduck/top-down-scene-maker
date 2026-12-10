@@ -2,6 +2,7 @@
 // Si occupa di tre cose: trasformare i numeri in pixel, capire cosa stai
 // facendo con il mouse, e ridisegnare tutto.
 
+import type { Timbro } from '../../shared/timbri'
 import {
   LATO_TILE,
   LARGHEZZA_SCHERMO,
@@ -1184,6 +1185,23 @@ export class Tela {
     this.selezione = { x0: t.x, y0: t.y, x1: t.x, y1: t.y }
     this.trascinamento = { tipo: 'selezione', partenza: t }
     this.richiediDisegno()
+  }
+
+  /** La selezione attuale come blocco di tile (null se non c'e' selezione). */
+  bloccoSelezionato(): BloccoTile | null {
+    const s = this.rettangoloSelezione()
+    if (!s) return null
+    return copiaBlocco(this.sessione.scena, s.x0, s.y0, s.x1, s.y1)
+  }
+
+  /** Prende un timbro salvato e lo prepara da posare col primo clic. */
+  impostaTimbro(timbro: Timbro): boolean {
+    this.appunti = {
+      w: timbro.blocco.w,
+      h: timbro.blocco.h,
+      dati: timbro.blocco.dati.slice()
+    }
+    return this.incollaDaAppunti()
   }
 
   /** Copia l'area selezionata negli appunti interni. */

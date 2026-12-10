@@ -117,7 +117,7 @@ class App {
   }
 
   /** Posizione sullo schermo del centro di un elemento (o di un punto). */
-  async posizione(selettore, frazioneX = 0.5, frazioneY = 0.5) {
+  async posizione(selettore, frazioneX = 0.5, frazioneY = 0.5, portaInVista = false) {
     // L'impaginazione puo' assestarsi per un istante: si legge due volte e si
     // usa la misura quando non cambia piu'.
     let precedente = null
@@ -125,6 +125,10 @@ class App {
       const misura = await this.valuta(`
         const el = document.querySelector(${JSON.stringify(selettore)});
         if (!el) throw new Error('Elemento non trovato: ' + ${JSON.stringify(selettore)});
+        // I pannelli si allungano: se il bottone e' finito sotto il bordo, si
+        // porta in vista prima di misurarlo, altrimenti il clic andrebbe a vuoto.
+        // Solo se richiesto: spostare la tela sotto il mouse falserebbe i drag.
+        if (${portaInVista}) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         const r = el.getBoundingClientRect();
         return { x: r.left + r.width * ${frazioneX}, y: r.top + r.height * ${frazioneY},
                  w: r.width, h: r.height };
@@ -221,7 +225,7 @@ class App {
 
   /** Clic su un elemento della pagina, per selettore CSS. */
   async clicSu(selettore) {
-    const p = await this.posizione(selettore)
+    const p = await this.posizione(selettore, 0.5, 0.5, true)
     // Controlla che in quel punto ci sia davvero l'elemento voluto: se un
     // pannello copre il pulsante, il clic andrebbe a vuoto e il test mentirebbe.
     const sopra = await this.valuta(`
@@ -1121,8 +1125,7 @@ async function main() {
 
 
     // ---------- 11. Gli edifici pronti ----------
-    const bottoneEdificio = await app.posizione('#crea-edificio')
-    await app.clic(bottoneEdificio.x, bottoneEdificio.y)
+    await app.clicSu('#crea-edificio')
     await attendi(300)
     const moduloAperto = await app.valuta(`
       return {
@@ -1150,8 +1153,7 @@ async function main() {
         document.getElementById(id).dispatchEvent(new Event('change'));
       }
     `)
-    const bottoneCreaEdificio = await app.posizione('#ed-crea')
-    await app.clic(bottoneCreaEdificio.x, bottoneCreaEdificio.y)
+    await app.clicSu('#ed-crea')
     await attendi(1500)
 
     const dopoEdificio = await app.valuta(`
@@ -1198,8 +1200,7 @@ async function main() {
     await app.screenshot('fase6-01-edificio-creato')
 
     // Apriamo il piano 1 e controlliamo che sia una stanza vera.
-    const bottonePiano = await app.posizione('#elenco-edifici .scheda-edificio .azioni button:nth-child(3)')
-    await app.clic(bottonePiano.x, bottonePiano.y)
+    await app.clicSu('#elenco-edifici .scheda-edificio .azioni button:nth-child(3)')
     await attendi(900)
     const interno = await app.valuta(`
       const s = window.__scenaGbc.sessione;
@@ -1230,8 +1231,7 @@ async function main() {
     await app.screenshot('fase6-02-interno')
 
     // E si torna all'esterno con un clic.
-    const bottoneEsterno = await app.posizione('#elenco-edifici .scheda-edificio .azioni button:nth-child(1)')
-    await app.clic(bottoneEsterno.x, bottoneEsterno.y)
+    await app.clicSu('#elenco-edifici .scheda-edificio .azioni button:nth-child(1)')
     await attendi(900)
     const tornato = await app.valuta(`
       const s = window.__scenaGbc.sessione;
@@ -1310,6 +1310,103 @@ async function main() {
     verifica('La parentesi quadra gira la lista dei tile', sceltaGiro[0] === 1, JSON.stringify(sceltaGiro))
 
     await app.screenshot('fase7-01-pennello-misto')
+
+    // --- 13. Timbri: salvo un pezzo di scena e lo riuso ---
+    await app.clicSu('[data-strumento="selezione"]')
+    await attendi(150)
+    const centroTimbro = await app.posizione('#tela')
+    await app.trascina(
+      { x: centroTimbro.x - 80, y: centroTimbro.y - 80 },
+      { x: centroTimbro.x + 80, y: centroTimbro.y + 80 }
+    )
+    await attendi(150)
+    const selezioneTimbro = await app.valuta('return window.__scenaGbc.tela.selezione;')
+    verifica(
+      'La selezione per il timbro e\u0300 pronta',
+      !!selezioneTimbro && selezioneTimbro.x1 - selezioneTimbro.x0 >= 1,
+      JSON.stringify(selezioneTimbro)
+    )
+
+    const salvaAbilitato = await app.valuta(
+      `return !document.getElementById('timbro-salva').disabled;`
+    )
+    verifica('Il pulsante Salva timbro si accende con una selezione', salvaAbilitato === true)
+
+    await app.valuta(
+      `document.getElementById('timbro-nome').value = 'albero'; return true;`
+    )
+    await app.clicSu('#timbro-salva')
+    await attendi(400)
+
+    const dopoSalvataggio = await app.valuta(`
+      return {
+        nomi: window.__scenaGbc.timbri().map((t) => t.nome),
+        schede: document.querySelectorAll('#elenco-timbri .scheda-timbro').length
+      };
+    `)
+    verifica(
+      'Il timbro compare nell\u2019elenco',
+      dopoSalvataggio.nomi.length === 1 && dopoSalvataggio.nomi[0] === 'albero',
+      JSON.stringify(dopoSalvataggio.nomi)
+    )
+    verifica('La scheda del timbro e\u0300 disegnata', dopoSalvataggio.schede === 1)
+
+    const fileTimbri = join(datiUtente, 'timbri.json')
+    const suDisco = existsSync(fileTimbri) ? JSON.parse(readFileSync(fileTimbri, 'utf8')) : []
+    verifica(
+      'Il timbro e\u0300 scritto sul disco',
+      Array.isArray(suDisco) && suDisco.length === 1 && suDisco[0].nome === 'albero',
+      JSON.stringify(suDisco.length)
+    )
+
+    // Svuoto la zona selezionata, poi riposo il timbro con un clic.
+    await app.tasto('Delete', { code: 'Delete', vk: 46 })
+    await attendi(200)
+    const dopoSvuotamento = await app.valuta(`
+      return window.__scenaGbc.sessione.scena.tile.slice();
+    `)
+    const vuote = dopoSvuotamento.filter((v) => v === -1).length
+    verifica('Il tasto Canc svuota la zona selezionata', vuote >= 1, `${vuote} caselle vuote`)
+
+    await app.clicSu('#elenco-timbri .scheda-timbro .usa')
+    await attendi(200)
+    const prontoIncolla = await app.valuta(`
+      return { strumento: window.__scenaGbc.tela.strumento, incolla: !!window.__scenaGbc.tela.incolla };
+    `)
+    verifica(
+      'Il timbro si prepara per essere posato',
+      prontoIncolla.incolla === true,
+      JSON.stringify(prontoIncolla)
+    )
+
+    await app.clic(centroTimbro.x + 160, centroTimbro.y + 40)
+    await attendi(250)
+    const dopoIncolla = await app.valuta(`
+      return window.__scenaGbc.sessione.scena.tile.slice();
+    `)
+    const riempite = dopoIncolla.filter((v) => v !== -1).length
+    verifica(
+      'Il timbro si posa sulla scena',
+      riempite > dopoIncolla.length - vuote,
+      `${riempite} caselle piene`
+    )
+
+    await app.screenshot('fase7-02-timbro')
+
+    await app.clicSu('#elenco-timbri .scheda-timbro .togli')
+    await attendi(400)
+    const dopoElimina = await app.valuta(`
+      return {
+        quanti: window.__scenaGbc.timbri().length,
+        schede: document.querySelectorAll('#elenco-timbri .scheda-timbro').length
+      };
+    `)
+    const fileDopo = JSON.parse(readFileSync(fileTimbri, 'utf8'))
+    verifica(
+      'Il timbro si elimina con un clic',
+      dopoElimina.quanti === 0 && dopoElimina.schede === 0 && fileDopo.length === 0,
+      JSON.stringify(dopoElimina)
+    )
 
     verifica('Nessun errore JavaScript durante le prove', app.errori.length === 0, app.errori[0] ?? '')
   } finally {

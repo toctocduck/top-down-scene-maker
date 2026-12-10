@@ -21,6 +21,12 @@ import {
   type StileEdificio
 } from '../../shared/edificio'
 import { KIT_BASE, trovaCategoria } from '../../shared/kit-base'
+import {
+  descriviTimbro,
+  normalizzaElencoTimbri,
+  normalizzaTimbro,
+  type Timbro
+} from '../../shared/timbri'
 import { COLORI_GB } from '../../shared/palette'
 import { validaSfondo } from '../../shared/validate'
 import { apriFinestraAsset } from './asset'
@@ -759,6 +765,7 @@ function aggiornaInterfaccia(): void {
   elemento('magnete').classList.toggle('attivo', tela.magnete)
   elemento('griglia').classList.toggle('attivo', tela.griglia)
   elemento('pennello-misto').classList.toggle('attivo', tela.pennelloMisto)
+  elemento('timbro-salva').toggleAttribute('disabled', !tela.bloccoSelezionato())
   elemento('zoom-valore').textContent = `${tela.percentualeZoom}%`
 
   if (document.activeElement !== inputColonne) inputColonne.value = String(sessione.scena.colonne)
@@ -963,6 +970,100 @@ elemento('asset-tipo').addEventListener('change', () => {
   elemento('asset-messaggio').textContent = suggerimenti[tipo] ?? ''
 })
 
+
+
+// ------------------------------ Timbri (prefab) ------------------------------
+
+const elencoTimbri = elemento('elenco-timbri')
+const inputNomeTimbro = elemento<HTMLInputElement>('timbro-nome')
+const bottoneSalvaTimbro = elemento<HTMLButtonElement>('timbro-salva')
+let timbri: Timbro[] = []
+
+/** Rifa' l'elenco dei timbri sullo schermo. */
+function disegnaTimbri(): void {
+  elencoTimbri.innerHTML = ''
+
+  if (timbri.length === 0) {
+    const nota = document.createElement('p')
+    nota.className = 'nota'
+    nota.textContent = 'Nessun timbro salvato: seleziona un pezzo di scena e salvalo qui.'
+    elencoTimbri.appendChild(nota)
+    return
+  }
+
+  timbri.forEach((timbro, indice) => {
+    const scheda = document.createElement('div')
+    scheda.className = 'scheda-timbro'
+
+    const usa = document.createElement('button')
+    usa.className = 'usa'
+    const titolo = document.createElement('strong')
+    titolo.textContent = timbro.nome
+    const misura = document.createElement('span')
+    misura.textContent = descriviTimbro(timbro)
+    const invito = document.createElement('span')
+    invito.className = 'invito'
+    invito.textContent = 'Clicca per usarlo'
+    usa.append(titolo, misura, invito)
+    usa.title = `Prendi il timbro "${timbro.nome}" e posalo sulla scena`
+    usa.addEventListener('click', () => usaTimbro(timbro))
+
+    const togli = document.createElement('button')
+    togli.className = 'togli'
+    togli.textContent = '\u00d7'
+    togli.title = 'Elimina questo timbro'
+    togli.addEventListener('click', () => void eliminaTimbro(indice))
+
+    scheda.append(usa, togli)
+    elencoTimbri.appendChild(scheda)
+  })
+}
+
+async function caricaTimbri(): Promise<void> {
+  timbri = normalizzaElencoTimbri(await window.scena.timbri.leggi())
+  disegnaTimbri()
+}
+
+/** Prende un timbro e lo mette in mano al mouse, pronto da posare. */
+function usaTimbro(timbro: Timbro): void {
+  if (tela.impostaTimbro(timbro)) {
+    messaggio(`Timbro "${timbro.nome}" pronto: clicca sulla scena per posarlo. Esc annulla.`)
+  }
+}
+
+async function eliminaTimbro(indice: number): Promise<void> {
+  timbri = timbri.filter((_, posizione) => posizione !== indice)
+  await window.scena.timbri.salva(timbri)
+  disegnaTimbri()
+  messaggio('Timbro eliminato dall\u2019elenco.')
+}
+
+/** Salva la selezione attuale come timbro riutilizzabile. */
+async function salvaTimbroDallaSelezione(): Promise<void> {
+  const blocco = tela.bloccoSelezionato()
+  if (!blocco) {
+    messaggio('Prima seleziona un pezzo di scena con lo strumento Selezione.')
+    return
+  }
+  const timbro = normalizzaTimbro({ nome: inputNomeTimbro.value, blocco })
+  if (!timbro) {
+    await mostraDialogo('Timbro non salvato', [
+      'La selezione non ha una forma valida.',
+      'Riprova a trascinare un rettangolo sulla scena.'
+    ])
+    return
+  }
+
+  // Un timbro con lo stesso nome viene sostituito: niente doppioni.
+  timbri = [timbro, ...timbri.filter((t) => t.nome !== timbro.nome)]
+  await window.scena.timbri.salva(timbri)
+  disegnaTimbri()
+  messaggio(
+    `Timbro "${timbro.nome}" salvato (${descriviTimbro(timbro)}). Cliccalo per riusarlo.`
+  )
+}
+
+bottoneSalvaTimbro.addEventListener('click', () => void salvaTimbroDallaSelezione())
 
 // ------------------------------ Edifici pronti ------------------------------
 
@@ -1513,7 +1614,8 @@ async function avvio(): Promise<void> {
 
   sessione.onCambia(() => aggiornaInterfaccia())
 
-  // L'elenco degli edifici gia' creati, per poterli riaprire.
+  // I timbri e gli edifici gia' creati, per poterli riusare.
+  await caricaTimbri()
   await aggiornaElencoEdifici()
 }
 
@@ -1532,6 +1634,8 @@ Object.assign(window as unknown as Record<string, unknown>, {
     kit: () => KIT_BASE.map((c) => ({ id: c.id, nome: c.nome, tile: c.tile.length })),
     creaEdificio,
     aggiornaElencoEdifici,
+    timbri: () => timbri,
+    salvaTimbroDallaSelezione,
     impostaModo,
     scegliTile,
     editorAsset: () => editorAsset(),

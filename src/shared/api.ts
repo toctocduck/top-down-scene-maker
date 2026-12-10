@@ -131,6 +131,12 @@ export interface ApiEdifici {
   elimina(cartella: string): Promise<void>
 }
 
+export interface ApiTimbri {
+  /** L'elenco salvato (puo' essere vuoto o contenere voci da scartare). */
+  leggi(): Promise<unknown>
+  salva(timbri: unknown[]): Promise<void>
+}
+
 export interface ApiScena {
   /** Salvataggio automatico, senza che l'utente scelga niente. */
   autosalva: {
@@ -158,6 +164,7 @@ export interface ApiScena {
   }
   asset: ApiAsset
   edifici: ApiEdifici
+  timbri: ApiTimbri
   sistema: {
     apriCollegamento(url: string): Promise<void>
     piattaforma: string

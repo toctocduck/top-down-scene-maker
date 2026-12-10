@@ -37,6 +37,10 @@ const api: ApiScena = {
       salvaDisegno: (richiesta) => ipcRenderer.invoke('libreria:salvaDisegno', richiesta)
     }
   },
+  timbri: {
+    leggi: () => ipcRenderer.invoke('timbri:leggi'),
+    salva: (timbri) => ipcRenderer.invoke('timbri:salva', timbri)
+  },
   edifici: {
     elenca: () => ipcRenderer.invoke('edifici:elenca'),
     crea: (richiesta) => ipcRenderer.invoke('edifici:crea', richiesta),

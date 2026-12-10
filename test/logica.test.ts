@@ -55,6 +55,12 @@ import {
 import { Cronologia, fotografia } from '../src/shared/history'
 import { descriviModello, generaEdificio, normalizzaModello } from '../src/shared/edificio'
 import { tilesetDelleCategorie } from '../src/shared/kit-tileset'
+import {
+  creaTimbro,
+  descriviTimbro,
+  normalizzaElencoTimbri,
+  tilePieniTimbro
+} from '../src/shared/timbri'
 import { trovaCategoria } from '../src/shared/kit-base'
 import { RGB_GB, indiceColorePiuVicino, quantizzaPixels } from '../src/shared/palette'
 import { calcolaAggancio } from '../src/shared/snap'
@@ -979,5 +985,53 @@ describe('edifici pronti', () => {
       interni!.tile.length + palazzi!.tile.findIndex((t) => t.nome === 'Tetto di ghiaia')
     )
     expect(() => costruito.indice('interni', 'Non esiste')).toThrow()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// I timbri (prefab): pezzi di scena da riusare.
+// ---------------------------------------------------------------------------
+
+describe('timbri', () => {
+  it('ritaglia un rettangolo di scena', () => {
+    const scena = creaScena(10, 10)
+    scriviTile(scena, 2, 3, 5)
+    scriviTile(scena, 3, 3, 7)
+    const timbro = creaTimbro('pezzo', scena, 2, 3, 3, 3)
+    expect(timbro.nome).toBe('pezzo')
+    expect(timbro.blocco.w).toBe(2)
+    expect(timbro.blocco.h).toBe(1)
+    expect(timbro.blocco.dati).toEqual([5, 7])
+    expect(tilePieniTimbro(timbro)).toBe(2)
+  })
+
+  it('accetta anche un rettangolo disegnato al contrario', () => {
+    const scena = creaScena(10, 10)
+    scriviTile(scena, 4, 4, 2)
+    const timbro = creaTimbro('inverso', scena, 5, 5, 4, 4)
+    expect(timbro.blocco.w).toBe(2)
+    expect(timbro.blocco.h).toBe(2)
+    expect(timbro.blocco.dati[0]).toBe(2)
+  })
+
+  it('tiene i nomi corti e senza spazi doppi', () => {
+    const scena = creaScena(4, 4)
+    const timbro = creaTimbro('   casa    grande   ', scena, 0, 0, 1, 1)
+    expect(timbro.nome).toBe('casa grande')
+    const senzaNome = creaTimbro('   ', scena, 0, 0, 1, 1)
+    expect(senzaNome.nome).toBe('timbro')
+  })
+
+  it('scarta i timbri rotti ma tiene quelli buoni', () => {
+    const elenco = normalizzaElencoTimbri([
+      { nome: 'buono', blocco: { w: 2, h: 1, dati: [1, -1] } },
+      { nome: 'senza blocco' },
+      { nome: 'misura strana', blocco: { w: 0, h: 3, dati: [] } },
+      'non e un timbro',
+      { nome: 'con buchi', blocco: { w: 2, h: 2, dati: [1] } }
+    ])
+    expect(elenco.map((t) => t.nome)).toEqual(['buono', 'con buchi'])
+    expect(elenco[1].blocco.dati).toEqual([1, -1, -1, -1])
+    expect(descriviTimbro(elenco[0])).toBe('2 x 1 tile, 1 pieni')
   })
 })

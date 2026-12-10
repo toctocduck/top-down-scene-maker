@@ -591,6 +591,26 @@ ipcMain.handle('libreria:elimina', async (_evento, cartella: string) => {
   await fs.rm(cartella, { recursive: true, force: true })
 })
 
+// -------------------------------- Timbri --------------------------------
+// Un solo file JSON nella cartella dati: l'elenco dei timbri (prefab) salvati.
+
+function fileTimbri(): string {
+  return join(app.getPath('userData'), 'timbri.json')
+}
+
+ipcMain.handle('timbri:leggi', async (): Promise<unknown> => {
+  try {
+    return JSON.parse(await fs.readFile(fileTimbri(), 'utf8'))
+  } catch {
+    return []
+  }
+})
+
+ipcMain.handle('timbri:salva', async (_evento, timbri: unknown) => {
+  if (!Array.isArray(timbri)) throw new Error('Elenco dei timbri non valido.')
+  await fs.writeFile(fileTimbri(), JSON.stringify(timbri, null, 1), 'utf8')
+})
+
 // -------------------------------- Edifici pronti --------------------------------
 // Ogni edificio e' una cartella con la sua scheda e una scena per piano.
 // Sono progetti Top-Down Scene Maker normali: si aprono, si modificano e si esportano
