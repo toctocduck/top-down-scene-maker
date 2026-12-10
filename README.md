@@ -15,19 +15,24 @@ Oltre al disegno ci sono tre cose che di solito tocca fare a mano:
   facciata più una scena per ogni piano, già collegate tra loro;
 - i timbri, cioè pezzi di scena salvati con un nome e riposati con un clic.
 
-L'interfaccia è tutta in italiano. Gira su Linux.
+L'interfaccia è in italiano e in inglese: all'avvio l'app guarda la lingua del
+sistema, parla italiano se il sistema è in italiano e inglese in tutti gli altri casi.
+Gira su Linux.
 
-Versione attuale: 0.1.0.
+Versione attuale: 0.2.0. La versione in inglese di questo file è [README.en.md](README.en.md).
 
 ## Installare
 
 I pacchetti pronti stanno nella pagina delle release:
 <https://github.com/toctocduck/top-down-scene-maker/releases>
 
-| File | Come si usa |
+I pacchetti sono per **Linux a 64 bit (x86_64 / amd64)**. Non ci sono versioni per
+altre architetture (ARM, 32 bit) né per macOS o Windows.
+
+| File | A cosa serve |
 | --- | --- |
-| `Top-Down-Scene-Maker-0.1.0-x86_64.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
-| `scena-gbc_0.1.0_amd64.deb` | `sudo apt install ./scena-gbc_0.1.0_amd64.deb` |
+| `Top-Down-Scene-Maker-0.2.0-x86_64.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
+| `scena-gbc_0.2.0_amd64.deb` | `sudo apt install ./scena-gbc_0.2.0_amd64.deb` |
 
 Il pacchetto `.deb` si chiama `scena-gbc` perché è il nome tecnico del progetto, quello
 che decide anche la cartella dei dati. Nel menu delle applicazioni compare comunque
@@ -80,6 +85,22 @@ in `scripts/crea-icona.sh`, sono una decina di righe di `convert`.
 5. Scrivi il nome dello sfondo e premi **Esporta nello sfondo**.
 6. Riapri il progetto in GB Studio: gli sfondi vengono letti dalla cartella
    `assets/backgrounds`, quindi se GB Studio era già aperto va chiuso e riaperto.
+
+## Lingua
+
+L'app parla italiano e inglese, e sceglie da sola: se la lingua del sistema è
+italiana usa l'italiano, in tutti gli altri casi usa l'inglese. La scelta si fa
+all'avvio e vale per tutta l'interfaccia: pulsanti, pannelli, messaggi, finestre di
+errore e menu.
+
+Il riquadro **?** in alto a destra (oppure F1) apre la finestra delle informazioni:
+versione, sistema, motore, lingua del sistema, licenza e i link al progetto.
+
+Le traduzioni stanno in `src/shared/testi-en.ts`: ogni voce è la frase italiana usata
+come chiave, con accanto quella inglese. Se una traduzione manca resta l'italiano,
+quindi non si vedono mai scritte vuote. Per aggiungerne una basta scrivere la frase
+italiana e quella inglese; una prova automatica controlla che i segnaposto `{nome}`
+siano gli stessi nelle due versioni.
 
 ## Le funzioni, una per una
 
@@ -344,6 +365,7 @@ I file che si toccano più spesso:
 | la forza del magnete | `SOGLIA_AGGANCIO` in `src/renderer/src/tela.ts` |
 | i controlli prima dell'esportazione | `src/shared/validate.ts` |
 | i link della ricerca asset | `LINK_CURATI` in `src/shared/asset.ts` |
+| le traduzioni inglesi | `src/shared/testi-en.ts` |
 | l'aspetto | `src/renderer/src/stile.css` |
 
 Tre modifiche tipiche:
@@ -355,6 +377,10 @@ scuro e 3 il più chiaro.
 **Aggiungere un pulsante.** In `src/renderer/index.html` aggiungi il pulsante con un `id`,
 poi in `src/renderer/src/avvio.ts` scrivi
 `elemento('id').addEventListener('click', ...)` e chiama la funzione che ti serve.
+
+**Aggiungere una traduzione.** In `src/shared/testi-en.ts` scrivi la frase italiana come
+chiave e quella inglese come valore. Gli elementi di `index.html` marcati con
+`data-i18n`, `data-i18n-title`, `data-i18n-aria` o `data-i18n-value` la prendono da soli.
 
 **Cambiare l'aspetto.** Tutto in `src/renderer/src/stile.css`, in cima ci sono le
 variabili dei colori.
@@ -371,13 +397,13 @@ npm run test:e2e
 
 Il progetto ha due giri di prove, e li ho tenuti verdi prima di ogni commit.
 
-`npm test` fa 89 prove sui calcoli, senza aprire finestre: colori e riduzione alla
+`npm test` fa 93 prove sui calcoli, senza aprire finestre: colori e riduzione alla
 tavolozza, scena, copia e incolla, agganci magnetici, regole di GB Studio, annulla e
 ripeti, nomi dei file, licenze, lettura delle risposte di GitHub e del registro di GB
 Studio, regole del disegno a pixel (secchia, specchio, contorno, ridimensionamento,
-ritaglio) e timbri.
+ritaglio), timbri e lingua (scelta dal sistema, segnaposto, tabella delle traduzioni).
 
-`npm run test:e2e` fa 109 prove sull'app vera: la apre con il ponte di debug di Electron
+`npm run test:e2e` fa 119 prove sull'app vera: la apre con il ponte di debug di Electron
 e la comanda come farebbe una persona. Clic, trascinamenti, rotellina, tasti; poi
 controlla lo stato interno, i file scritti sul disco e in qualche caso i pixel dello
 schermo (per esempio che la linea di aggancio sia davvero magenta). Gli screenshot
@@ -396,7 +422,12 @@ Provato, con le prove automatiche e a mano:
 
 - tutti i giri di prove qui sopra, su Debian 13 con Cinnamon e X11;
 - la costruzione dei pacchetti `.deb` e AppImage con `npm run dist`;
-- l'apertura dell'app compilata e il salvataggio automatico.
+- l'apertura dell'app compilata e il salvataggio automatico;
+- la lingua: le prove sull'app vera partono in italiano, passano all'inglese e tornano
+  indietro, controllando pulsanti, pannelli, menu dei kit e suggerimenti; l'avvio in
+  inglese è stato provato a mano con `--lang=en-US`;
+- la finestra delle informazioni: si apre col "?", dice versione e architettura, e si
+  chiude con Esc.
 
 Non provato, o provato solo in parte, da sapere prima di fidarsi:
 
@@ -419,6 +450,10 @@ Non provato, o provato solo in parte, da sapere prima di fidarsi:
   sulla tastiera fisica, quindi con layout diversi dovrebbero funzionare, ma non li ho
   provati.
 - **macOS e Windows.** Il progetto è configurato solo per Linux.
+- **Traduzioni inglesi.** Sono complete e le prove controllano che i segnaposto
+  combacino, ma non c'è un revisore di madrelingua: qualche frase può suonare rigida.
+- **Altre architetture.** Solo x86_64: su ARM (Raspberry, portatili ARM) i pacchetti
+  non sono stati costruiti né provati.
 
 ## Licenza
 

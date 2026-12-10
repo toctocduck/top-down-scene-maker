@@ -4,6 +4,7 @@
 // Regola di fondo: si scarica solo dove i termini lo permettono e solo se la
 // licenza e' chiara. Dove non e' possibile, l'app apre il browser.
 
+import { t } from '../../shared/i18n'
 import {
   LINK_CURATI,
   consigliaTileset,
@@ -69,7 +70,7 @@ function distintivoLicenza(licenza: string): HTMLElement {
 }
 
 function formattaMisure(voce: VoceLibreria): string {
-  if (voce.formato === 'zip') return 'pacchetto di piu\u0300 file'
+  if (voce.formato === 'zip') return 'pacchetto di più file'
   if (!voce.larghezza || !voce.altezza) return ''
   return `${voce.larghezza} x ${voce.altezza} px · ${consigliaTileset({
     larghezza: voce.larghezza,
@@ -98,16 +99,16 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
 
   // --- Intestazione ---
   const testata = crea('div', 'testata')
-  testata.appendChild(crea('h2', undefined, 'Asset gratuiti'))
-  const chiudi = bottone('Chiudi', 'icona')
+  testata.appendChild(crea('h2', undefined, t('Asset gratuiti')))
+  const chiudi = bottone(t('Chiudi'), 'icona')
   chiudi.addEventListener('click', () => velo.remove())
   testata.appendChild(chiudi)
   scatola.appendChild(testata)
 
   // --- Schede ---
   const schede = crea('div', 'schede')
-  const pulsanteCerca = bottone('Cerca', 'scheda')
-  const pulsanteLibreria = bottone('La mia libreria', 'scheda')
+  const pulsanteCerca = bottone(t('Cerca'), 'scheda')
+  const pulsanteLibreria = bottone(t('La mia libreria'), 'scheda')
   schede.appendChild(pulsanteCerca)
   schede.appendChild(pulsanteLibreria)
   scatola.appendChild(schede)
@@ -116,8 +117,8 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
   const rigaRicerca = crea('div', 'riga-ricerca')
   const campo = crea('input')
   campo.type = 'search'
-  campo.placeholder = 'Cerca: tileset, sprite, sfondo, gameboy…'
-  const vai = bottone('Cerca', 'primario')
+  campo.placeholder = t('Cerca: tileset, sprite, sfondo, gameboy…')
+  const vai = bottone(t('Cerca'), 'primario')
   rigaRicerca.appendChild(campo)
   rigaRicerca.appendChild(vai)
   scatola.appendChild(rigaRicerca)
@@ -141,11 +142,11 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
     pulsanteCerca.classList.toggle('attiva', stato.scheda === 'cerca')
     pulsanteLibreria.classList.toggle('attiva', stato.scheda === 'libreria')
     rigaRicerca.hidden = stato.scheda !== 'cerca'
-    avvisi.textContent = ''
-    risultati.textContent = ''
+    avvisi.textContent = t('')
+    risultati.textContent = t('')
 
     if (stato.caricamento) {
-      risultati.appendChild(crea('p', 'nota', 'Sto cercando…'))
+      risultati.appendChild(crea('p', 'nota', t('Sto cercando…')))
       return
     }
 
@@ -179,7 +180,7 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
 
     // 2. Pacchetti ufficiali di GB Studio
     if (stato.plugin.length > 0) {
-      risultati.appendChild(crea('h3', 'gruppo-risultati', 'Pacchetti ufficiali di GB Studio'))
+      risultati.appendChild(crea('h3', 'gruppo-risultati', t('Pacchetti ufficiali di GB Studio')))
       for (const plugin of stato.plugin) {
         risultati.appendChild(cartaPlugin(plugin))
       }
@@ -188,8 +189,9 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
         crea(
           'p',
           'nota',
-          'Nessun pacchetto di soli asset corrisponde alla ricerca. ' +
-            'Non e\u0300 un errore: nel registro ufficiale i pacchetti di grafica sono pochi.'
+          t(
+            'Nessun pacchetto di soli asset corrisponde alla ricerca. Non è un errore: nel registro ufficiale i pacchetti di grafica sono pochi.'
+          )
         )
       )
     }
@@ -197,7 +199,7 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
     // 3. Repository GitHub
     if (stato.github.length > 0) {
       risultati.appendChild(
-        crea('h3', 'gruppo-risultati', 'Repository su GitHub con licenza dichiarata')
+        crea('h3', 'gruppo-risultati', t('Repository su GitHub con licenza dichiarata'))
       )
       for (const repo of stato.github) {
         risultati.appendChild(cartaRepo(repo))
@@ -206,15 +208,13 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
 
     if (stato.cercato && stato.link.length === 0 && stato.plugin.length === 0 && stato.github.length === 0) {
       risultati.appendChild(
-        crea('p', 'nota', 'Nessun risultato. Prova con parole piu\u0300 semplici, per esempio "tileset".')
+        crea('p', 'nota', t('Nessun risultato. Prova con parole più semplici, per esempio "tileset".'))
       )
     }
 
-    pieDiPagina.textContent =
-      'OpenGameArt, itch.io e Kenney non hanno un\u2019API di ricerca e i loro termini ' +
-      'vietano la raccolta automatica: per questo si aprono nel browser. ' +
-      'GitHub e il registro di GB Studio hanno un\u2019API ufficiale, quindi la ricerca e\u0300 ' +
-      'qui dentro. Scarica solo cio\u0300 che la licenza permette.'
+    pieDiPagina.textContent = t(
+      'OpenGameArt, itch.io e Kenney non hanno un’API di ricerca e i loro termini vietano la raccolta automatica: per questo si aprono nel browser. GitHub e il registro di GB Studio hanno un’API ufficiale, quindi la ricerca è qui dentro. Scarica solo ciò che la licenza permette.'
+    )
   }
 
   function cartaLink(link: LinkCurato): HTMLElement {
@@ -233,7 +233,7 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
     testi.appendChild(crea('p', 'nota', link.descrizione))
 
     const azioni = crea('div', 'azioni-carta')
-    const apri = bottone('Apri nel browser')
+    const apri = bottone(t('Apri nel browser'))
     apri.addEventListener('click', () => {
       void window.scena.sistema.apriCollegamento(link.url)
     })
@@ -263,18 +263,18 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
 
     const azioni = crea('div', 'azioni-carta')
     if (plugin.scheda) {
-      const apri = bottone('Scheda')
+      const apri = bottone(t('Scheda'))
       apri.addEventListener('click', () => void window.scena.sistema.apriCollegamento(plugin.scheda))
       azioni.appendChild(apri)
     }
-    const aggiungi = bottone('Aggiungi alla mia libreria', 'primario')
+    const aggiungi = bottone(t('Aggiungi alla mia libreria'), 'primario')
     aggiungi.disabled = !plugin.libera
     aggiungi.title = plugin.libera
       ? 'Scarica il pacchetto nella libreria, con la licenza scritta accanto'
       : 'La licenza non permette il download automatico'
     aggiungi.addEventListener('click', async () => {
       aggiungi.disabled = true
-      aggiungi.textContent = 'Scarico…'
+      aggiungi.textContent = t('Scarico…')
       try {
         await window.scena.asset.libreria.scarica({
           url: plugin.download,
@@ -290,7 +290,7 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
       } catch (errore) {
         stato.avvisi = [errore instanceof Error ? errore.message : String(errore)]
         aggiungi.disabled = false
-        aggiungi.textContent = 'Aggiungi alla mia libreria'
+        aggiungi.textContent = t('Aggiungi alla mia libreria')
         disegna()
       }
     })
@@ -312,15 +312,15 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
     if (repo.descrizione) testi.appendChild(crea('p', 'nota', repo.descrizione))
 
     const azioni = crea('div', 'azioni-carta')
-    const apri = bottone('Apri nel browser')
+    const apri = bottone(t('Apri nel browser'))
     apri.addEventListener('click', () => void window.scena.sistema.apriCollegamento(repo.pagina))
     azioni.appendChild(apri)
 
-    const sfoglia = bottone('Sfoglia le immagini', 'primario')
+    const sfoglia = bottone(t('Sfoglia le immagini'), 'primario')
     sfoglia.disabled = !repo.libera
     sfoglia.title = repo.libera
       ? 'Vedi i PNG del repository e aggiungili alla libreria'
-      : 'Senza una licenza dichiarata non scarico nulla: apri il browser e chiedi all\u2019autore'
+      : 'Senza una licenza dichiarata non scarico nulla: apri il browser e chiedi all’autore'
     sfoglia.addEventListener('click', () => void apriRepo(repo, ''))
     azioni.appendChild(sfoglia)
     testi.appendChild(azioni)
@@ -334,7 +334,7 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
     const { voce, percorso, file } = stato.repo
 
     const barra = crea('div', 'barra-repo')
-    const indietro = bottone('Torna ai risultati')
+    const indietro = bottone(t('Torna ai risultati'))
     indietro.addEventListener('click', () => {
       stato.repo = null
       disegna()
@@ -348,14 +348,15 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
         crea(
           'p',
           'nota avviso',
-          'Questo repository non dichiara una licenza: non scarico niente da qui. ' +
-            'Apri la pagina nel browser e chiedi all\u2019autore.'
+          t(
+            'Questo repository non dichiara una licenza: non scarico niente da qui. Apri la pagina nel browser e chiedi all’autore.'
+          )
         )
       )
     }
 
     if (file.length === 0) {
-      risultati.appendChild(crea('p', 'nota', 'Qui non ci sono immagini PNG ne\u0300 cartelle.'))
+      risultati.appendChild(crea('p', 'nota', t('Qui non ci sono immagini PNG né cartelle.')))
       return
     }
 
@@ -364,16 +365,16 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
       const testi = crea('div', 'testi')
       testi.appendChild(crea('div', 'titolo-carta', voce2.nome))
       if (voce2.tipo === 'cartella') {
-        const apri = bottone('Apri la cartella')
+        const apri = bottone(t('Apri la cartella'))
         apri.addEventListener('click', () => void apriRepo(voce, voce2.percorso))
         testi.appendChild(apri)
       } else {
-        const aggiungi = bottone('Aggiungi alla mia libreria', 'primario')
+        const aggiungi = bottone(t('Aggiungi alla mia libreria'), 'primario')
         aggiungi.disabled = !voce.libera || !voce2.scarica
         aggiungi.addEventListener('click', async () => {
           if (!voce2.scarica) return
           aggiungi.disabled = true
-          aggiungi.textContent = 'Scarico…'
+          aggiungi.textContent = t('Scarico…')
           try {
             await window.scena.asset.libreria.scarica({
               url: voce2.scarica,
@@ -389,7 +390,7 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
           } catch (errore) {
             stato.avvisi = [errore instanceof Error ? errore.message : String(errore)]
             aggiungi.disabled = false
-            aggiungi.textContent = 'Aggiungi alla mia libreria'
+            aggiungi.textContent = t('Aggiungi alla mia libreria')
             disegna()
           }
         })
@@ -402,7 +403,7 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
 
   function disegnaLibreria(): void {
     const azioni = crea('div', 'azioni-carta')
-    const importa = bottone('Aggiungi un PNG dalla cartella…', 'primario')
+    const importa = bottone(t('Aggiungi un PNG dalla cartella…'), 'primario')
     importa.addEventListener('click', async () => {
       try {
         const voce = await window.scena.asset.libreria.importa()
@@ -416,7 +417,7 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
       }
     })
     azioni.appendChild(importa)
-    const apriCartella = bottone('Apri la cartella sul computer')
+    const apriCartella = bottone(t('Apri la cartella sul computer'))
     apriCartella.addEventListener('click', () => void window.scena.asset.libreria.apriCartella())
     azioni.appendChild(apriCartella)
     risultati.appendChild(azioni)
@@ -426,8 +427,9 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
         crea(
           'p',
           'nota',
-          'La tua libreria e\u0300 vuota. Cerca qualcosa, oppure aggiungi un PNG che hai ' +
-            'gia\u0300 scaricato: finira\u0300 qui con autore e licenza scritti accanto.'
+          t(
+            'La tua libreria è vuota. Cerca qualcosa, oppure aggiungi un PNG che hai già scaricato: finirà qui con autore e licenza scritti accanto.'
+          )
         )
       )
     }
@@ -450,7 +452,7 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
 
       const rigaAzioni = crea('div', 'azioni-carta')
       if (voce.formato === 'png') {
-        const usa = bottone('Usa come tileset', 'primario')
+        const usa = bottone(t('Usa come tileset'), 'primario')
         usa.addEventListener('click', async () => {
           try {
             const dati = await window.scena.asset.libreria.leggi(voce.cartella)
@@ -464,11 +466,11 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
         rigaAzioni.appendChild(usa)
       }
       if (voce.pagina) {
-        const pagina = bottone('Scheda')
+        const pagina = bottone(t('Scheda'))
         pagina.addEventListener('click', () => void window.scena.sistema.apriCollegamento(voce.pagina))
         rigaAzioni.appendChild(pagina)
       }
-      const elimina = bottone('Togli dalla libreria')
+      const elimina = bottone(t('Togli dalla libreria'))
       elimina.addEventListener('click', async () => {
         await window.scena.asset.libreria.elimina(voce.cartella)
         opzioni.onMessaggio(`"${voce.nome}" tolto dalla libreria.`)
@@ -481,9 +483,9 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
       risultati.appendChild(carta)
     }
 
-    pieDiPagina.textContent =
-      'Ogni asset ha accanto un file scheda.json con autore, licenza e provenienza. ' +
-      'Tienilo insieme all\u2019immagine: se pubblichi il gioco, ti serve per rispettare la licenza.'
+    pieDiPagina.textContent = t(
+      'Ogni asset ha accanto un file scheda.json con autore, licenza e provenienza. Tienilo insieme all’immagine: se pubblichi il gioco, ti serve per rispettare la licenza.'
+    )
   }
 
   // ------------------------------ Azioni ------------------------------
@@ -531,7 +533,9 @@ export function apriFinestraAsset(opzioni: OpzioniAsset): void {
     } catch (errore) {
       stato.github = []
       stato.avvisi.push(
-        `GitHub non raggiungibile: ${errore instanceof Error ? errore.message : String(errore)}`
+        t('GitHub non raggiungibile: {errore}', {
+          errore: errore instanceof Error ? errore.message : String(errore)
+        })
       )
     }
 

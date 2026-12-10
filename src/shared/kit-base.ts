@@ -2251,7 +2251,7 @@ export const KIT_BASE: CategoriaKit[] = [
   },
   {
     id: 'palazzi',
-    nome: 'Palazzi e citta\u0300 moderna',
+    nome: 'Palazzi e città moderna',
     descrizione: 'Vetrate, balconi, parapetti, antenne, insegne luminose e ingressi a vetri.',
     tile: palazzi()
   },

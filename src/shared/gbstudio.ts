@@ -7,6 +7,8 @@
 // Non esiste un elenco degli sfondi dentro il .gbsproj: GB Studio guarda la
 // cartella. Un PNG nuovo viene preso in automatico quando riapri il progetto.
 
+import { t } from './i18n'
+
 export interface MetadatiProgetto {
   nome: string
   /** "moderno" = GB Studio 4 e successivi; "classico" = 3.x e precedenti. */
@@ -63,16 +65,17 @@ export function leggiMetadatiProgetto(testo: string, nomeCartella: string): Meta
  */
 export function istruzioniDopoEsportazione(
   percorsoPng: string,
-  percorsoOggetti: string,
-  tipoProgetto: 'moderno' | 'classico'
+  percorsoOggetti: string
 ): string[] {
   const righe = [
-    `Sfondo salvato in: ${percorsoPng}`,
-    percorsoOggetti ? `Posizioni degli oggetti salvate in: ${percorsoOggetti}` : '',
-    tipoProgetto === 'moderno'
-      ? 'Ora apri GB Studio e riapri il progetto: lo sfondo comparira\u0300 tra gli sfondi disponibili.'
-      : 'Ora apri GB Studio e riapri il progetto: lo sfondo comparira\u0300 tra gli sfondi disponibili.',
-    'Se GB Studio era gia\u0300 aperto, chiudilo e riapri il progetto: altrimenti non se ne accorge.'
+    t('Sfondo salvato in: {percorso}', { percorso: percorsoPng }),
+    percorsoOggetti
+      ? t('Posizioni degli oggetti salvate in: {percorso}', { percorso: percorsoOggetti })
+      : '',
+    t('Ora apri GB Studio e riapri il progetto: lo sfondo comparirà tra gli sfondi disponibili.'),
+    t(
+      'Se GB Studio era già aperto, chiudilo e riapri il progetto: altrimenti non se ne accorge.'
+    )
   ]
   return righe.filter((r) => r.length > 0)
 }

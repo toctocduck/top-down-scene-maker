@@ -4,10 +4,11 @@
 // agli edifici pronti (che mescolano piu' categorie insieme).
 
 import type { CategoriaKit } from '../../shared/kit-base'
+import { t } from '../../shared/i18n'
 
 export { tilesetDaCategoria } from '../../shared/kit-tileset'
 
 /** Il nome da mostrare quando si sceglie una categoria del kit. */
 export function nomeTilesetKit(categoria: CategoriaKit): string {
-  return `Kit base: ${categoria.nome}`
+  return t('Kit base: {categoria}', { categoria: t(categoria.nome) })
 }

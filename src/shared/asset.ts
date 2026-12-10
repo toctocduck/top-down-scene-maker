@@ -24,15 +24,15 @@ export interface LinkCurato {
 }
 
 /**
- * Indirizzi verificati uno per uno (rispondono 200). Sono ricerche gia\u0300
+ * Indirizzi verificati uno per uno (rispondono 200). Sono ricerche già
  * impostate sul tema Game Boy: si aprono nel browser e scegli tu cosa scaricare.
  */
 export const LINK_CURATI: LinkCurato[] = [
   {
     titolo: 'OpenGameArt — ricerca "gameboy"',
     descrizione:
-      'Il catalogo libero piu\u0300 grande: tileset, sprite e sfondi a tema Game Boy. Filtra tu per licenza.',
-    licenza: 'CC0, CC-BY, GPL: dipende dall\u2019asset, controlla la scheda',
+      'Il catalogo libero più grande: tileset, sprite e sfondi a tema Game Boy. Filtra tu per licenza.',
+    licenza: 'CC0, CC-BY, GPL: dipende dall’asset, controlla la scheda',
       statoLicenza: 'varia',
     sito: 'OpenGameArt',
     url: 'https://opengameart.org/art-search?keys=gameboy',
@@ -40,8 +40,8 @@ export const LINK_CURATI: LinkCurato[] = [
   },
   {
     titolo: 'OpenGameArt — solo arte 2D',
-    descrizione: 'La stessa ricerca, gia\u0300 filtrata sulla grafica 2D (niente musica).',
-    licenza: 'CC0, CC-BY, GPL: dipende dall\u2019asset',
+    descrizione: 'La stessa ricerca, già filtrata sulla grafica 2D (niente musica).',
+    licenza: 'CC0, CC-BY, GPL: dipende dall’asset',
       statoLicenza: 'varia',
     sito: 'OpenGameArt',
     url: 'https://opengameart.org/art-search-advanced?keys=game+boy&field_art_type_tid%5B%5D=9',
@@ -50,7 +50,7 @@ export const LINK_CURATI: LinkCurato[] = [
   {
     titolo: 'itch.io — asset gratis tag gameboy',
     descrizione: 'Pacchetti gratuiti di pixel art per Game Boy e Game Boy Color.',
-    licenza: 'Dipende dall\u2019autore: la licenza e\u0300 scritta nella pagina dell\u2019asset',
+    licenza: 'Dipende dall’autore: la licenza è scritta nella pagina dell’asset',
       statoLicenza: 'varia',
     sito: 'itch.io',
     url: 'https://itch.io/game-assets/free/tag-gameboy',
@@ -87,7 +87,7 @@ export const LINK_CURATI: LinkCurato[] = [
   {
     titolo: 'GB Studio Community Assets',
     descrizione:
-      'Raccolta della comunita\u0300 di GB Studio: tileset, sprite, sfondi, font e UI gia\u0300 nei formati giusti.',
+      'Raccolta della comunità di GB Studio: tileset, sprite, sfondi, font e UI già nei formati giusti.',
     licenza: 'MIT (nessuna attribuzione richiesta, uso commerciale permesso)',
       statoLicenza: 'libera',
     sito: 'GitHub',
@@ -162,10 +162,10 @@ export function descriviLicenza(licenza: string): { testo: string; libera: boole
   const nome = licenza.trim() || 'non dichiarata'
   if (!libera) {
     if (nome.toLowerCase().includes('exclusive')) {
-      return { testo: `${nome} — non e\u0300 libera: non scaricare`, libera }
+      return { testo: `${nome} — non è libera: non scaricare`, libera }
     }
     if (nome === 'non dichiarata' || nome.toLowerCase().includes('unknown')) {
-      return { testo: 'licenza non dichiarata — chiedi all\u2019autore', libera }
+      return { testo: 'licenza non dichiarata — chiedi all’autore', libera }
     }
     return { testo: `${nome} — da verificare prima di usarla`, libera }
   }
@@ -173,7 +173,7 @@ export function descriviLicenza(licenza: string): { testo: string; libera: boole
     return { testo: `${nome} — libera, nessuna attribuzione richiesta`, libera }
   }
   if (nome.toLowerCase().startsWith('cc-by')) {
-    return { testo: `${nome} — libera, devi citare l\u2019autore`, libera }
+    return { testo: `${nome} — libera, devi citare l’autore`, libera }
   }
   return { testo: `${nome} — libera`, libera }
 }
@@ -189,7 +189,7 @@ export interface VocePlugin {
   versione: string
   tipo: string
   immagine: string | null
-  /** La pagina da aprire nel browser per saperne di piu\u0300. */
+  /** La pagina da aprire nel browser per saperne di più. */
   scheda: string
   /** L'indirizzo del pacchetto da scaricare. */
   download: string
@@ -256,7 +256,7 @@ export interface VoceGitHub {
   libera: boolean
 }
 
-/** Aggiunge "gameboy" alla ricerca se non c'e' gia\u0300: i risultati sono molto piu\u0300 centrati. */
+/** Aggiunge "gameboy" alla ricerca se non c'e' già: i risultati sono molto più centrati. */
 export function costruisciQueryGitHub(testo: string): string {
   const pulito = testo.trim()
   const minuscolo = pulito.toLowerCase()

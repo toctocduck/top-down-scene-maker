@@ -6,112 +6,84 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' ws://localhost:* http://localhost:*"
     />
-    <title>Top-Down Scene Maker</title>
+    <title data-i18n>Top-Down Scene Maker</title>
     <link rel="stylesheet" href="./src/stile.css" />
   </head>
   <body>
     <div class="finestra">
       <header class="barra">
-        <div class="marchio">Top-Down Scene Maker</div>
+        <div data-i18n class="marchio">Top-Down Scene Maker</div>
 
-        <div class="gruppo" role="group" aria-label="Modalita">
-          <button id="modo-scena" class="strumento attivo" title="Disegna la scena (Ctrl+1)">
-            Scena
-          </button>
-          <button id="modo-asset" class="strumento" title="Disegna un asset (Ctrl+2)">
-            Asset
-          </button>
+        <div data-i18n-aria class="gruppo" role="group" aria-label="Modalita">
+          <button data-i18n-title data-i18n id="modo-scena" class="strumento attivo" title="Disegna la scena (Ctrl+1)">Scena</button>
+          <button data-i18n-title data-i18n id="modo-asset" class="strumento" title="Disegna un asset (Ctrl+2)">Asset</button>
         </div>
 
-        <div class="gruppo solo-scena" role="group" aria-label="Strumenti">
-          <button class="strumento attivo" data-strumento="pennello" title="Pennello (P)">
-            Pennello
-          </button>
-          <button class="strumento" data-strumento="gomma" title="Gomma (E)">Gomma</button>
-          <button class="strumento" data-strumento="riempi" title="Riempi area (F)">Riempi</button>
-          <button class="strumento" data-strumento="selezione" title="Selezione (S)">
-            Selezione
-          </button>
-          <button class="strumento" data-strumento="oggetti" title="Oggetti (O)">Oggetti</button>
+        <div data-i18n-aria class="gruppo solo-scena" role="group" aria-label="Strumenti">
+          <button data-i18n-title data-i18n class="strumento attivo" data-strumento="pennello" title="Pennello (P)">Pennello</button>
+          <button data-i18n-title data-i18n class="strumento" data-strumento="gomma" title="Gomma (E)">Gomma</button>
+          <button data-i18n-title data-i18n class="strumento" data-strumento="riempi" title="Riempi area (F)">Riempi</button>
+          <button data-i18n-title data-i18n class="strumento" data-strumento="selezione" title="Selezione (S)">Selezione</button>
+          <button data-i18n-title data-i18n class="strumento" data-strumento="oggetti" title="Oggetti (O)">Oggetti</button>
         </div>
 
         <div class="gruppo solo-scena">
-          <button id="magnete" class="attivo" title="Aggancio magnetico (M)">Magnete</button>
-          <button id="griglia" class="attivo" title="Aggancia alla griglia di 8 pixel (G)">
-            Griglia 8px
-          </button>
+          <button data-i18n-title data-i18n id="magnete" class="attivo" title="Aggancio magnetico (M)">Magnete</button>
+          <button data-i18n-title data-i18n id="griglia" class="attivo" title="Aggancia alla griglia di 8 pixel (G)">Griglia 8px</button>
         </div>
 
         <div class="gruppo solo-scena">
-          <button id="annulla" class="icona" title="Annulla (Ctrl+Z)" disabled>Annulla</button>
-          <button id="ripeti" class="icona" title="Ripeti (Ctrl+Y)" disabled>Ripeti</button>
+          <button data-i18n-title data-i18n id="annulla" class="icona" title="Annulla (Ctrl+Z)" disabled>Annulla</button>
+          <button data-i18n-title data-i18n id="ripeti" class="icona" title="Ripeti (Ctrl+Y)" disabled>Ripeti</button>
         </div>
 
         <div class="gruppo spingi">
-          <button id="apri" title="Apri un progetto salvato (Ctrl+O)">Apri</button>
-          <button id="salva" title="Salva il progetto (Ctrl+S)">Salva</button>
-          <button id="esporta-png" class="primario" title="Esporta lo sfondo come PNG">
-            Esporta PNG
-          </button>
+          <button data-i18n-title data-i18n id="apri" title="Apri un progetto salvato (Ctrl+O)">Apri</button>
+          <button data-i18n-title data-i18n id="salva" title="Salva il progetto (Ctrl+S)">Salva</button>
+          <button data-i18n-title data-i18n id="esporta-png" class="primario" title="Esporta lo sfondo come PNG">Esporta PNG</button>
+          <button id="informazioni" class="icona punto" data-i18n-title title="Informazioni sul programma (F1)">?</button>
         </div>
       </header>
 
       <div class="corpo" id="corpo-scena">
         <aside class="pannello sinistra">
           <section>
-            <h2 class="sezione-titolo">Tileset</h2>
+            <h2 data-i18n class="sezione-titolo">Tileset</h2>
             <div class="tileset-scatola">
               <canvas id="tileset"></canvas>
             </div>
-            <p id="tileset-info" class="nota" style="margin-top: 8px">
-              Clicca un tile per sceglierlo.
-            </p>
+            <p data-i18n id="tileset-info" class="nota" style="margin-top: 8px">Clicca un tile per sceglierlo.</p>
             <div class="riga" style="margin-top: 8px">
-              <select id="kit-categoria" style="width: 100%" title="Scegli un kit base gia' disegnato">
-                <option value="">Scegli un kit...</option>
+              <select data-i18n-title id="kit-categoria" style="width: 100%" title="Scegli un kit base già disegnato">
+                <option data-i18n value="">Scegli un kit...</option>
               </select>
             </div>
-            <p class="nota" style="margin-top: 4px">
-              Il kit base: tile pronti (tetti, muri, mare, bosco, negozi, interni) disegnati
-              apposta per questa app. Licenza MIT, li puoi cambiare come vuoi.
-            </p>
+            <p data-i18n class="nota" style="margin-top: 4px">Il kit base: tile pronti (tetti, muri, mare, bosco, negozi, interni) disegnati apposta per questa app. Licenza MIT, li puoi cambiare come vuoi.</p>
             <div class="riga" style="margin-top: 8px">
-              <button id="pennello-misto" class="attivo" style="flex: 1"
-                      title="Con piu' tile scelti (Shift+clic) ne alterna uno a caso">
-                Misto
-              </button>
-              <button id="importa-tileset" style="flex: 1">Importa tileset</button>
+              <button data-i18n-title data-i18n id="pennello-misto" class="attivo" style="flex: 1"
+                      title="Con più tile scelti (Shift+clic) ne alterna uno a caso">Misto</button>
+              <button data-i18n id="importa-tileset" style="flex: 1">Importa tileset</button>
             </div>
             <input id="file-tileset" type="file" accept="image/png" hidden />
           </section>
 
           <section>
-            <h2 class="sezione-titolo">Asset gratuiti</h2>
-            <p class="nota">
-              Tileset, sprite e sfondi liberi per il tuo gioco, con autore e licenza in chiaro.
-            </p>
+            <h2 data-i18n class="sezione-titolo">Asset gratuiti</h2>
+            <p data-i18n class="nota">Tileset, sprite e sfondi liberi per il tuo gioco, con autore e licenza in chiaro.</p>
             <div class="riga" style="margin-top: 8px">
-              <button id="apri-asset" style="width: 100%">Cerca asset gratuiti</button>
+              <button data-i18n id="apri-asset" style="width: 100%">Cerca asset gratuiti</button>
             </div>
           </section>
 
           <section>
-            <h2 class="sezione-titolo">Colori ammessi</h2>
-            <p class="nota">
-              Uno sfondo Game Boy Color usa solo questi quattro colori. L'app li applica da sola:
-              non puoi sbagliare.
-            </p>
+            <h2 data-i18n class="sezione-titolo">Colori ammessi</h2>
+            <p data-i18n class="nota">Uno sfondo Game Boy Color usa solo questi quattro colori. L'app li applica da sola: non puoi sbagliare.</p>
             <div class="riga" id="campioni-colori" style="margin-top: 8px"></div>
           </section>
 
           <section>
-            <h2 class="sezione-titolo">Uso rapido</h2>
-            <p class="nota">
-              Rotellina: zoom. Spazio + trascina: sposta la vista. Tasto destro: cancella al
-              volo. Alt + clic: prendi il tile sotto il mouse. Shift + clic sui tile: ne scegli
-              piu&#768; d'uno e il pennello "Misto" li alterna. Tasti 1-9: primo tile, [ e ]
-              girano la lista. P E F S: strumento. Ctrl+Z annulla, Ctrl+Y ripete.
-            </p>
+            <h2 data-i18n class="sezione-titolo">Uso rapido</h2>
+            <p data-i18n class="nota">Rotellina: zoom. Spazio + trascina: sposta la vista. Tasto destro: cancella al volo. Alt + clic: prendi il tile sotto il mouse. Shift + clic sui tile: ne scegli più d'uno e il pennello "Misto" li alterna. Tasti 1-9: primo tile, [ e ] girano la lista. P E F S: strumento. Ctrl+Z annulla, Ctrl+Y ripete.</p>
           </section>
         </aside>
 
@@ -121,142 +93,125 @@
 
         <aside class="pannello destra">
           <section>
-            <h2 class="sezione-titolo">La tua scena</h2>
+            <h2 data-i18n class="sezione-titolo">La tua scena</h2>
             <div class="riga">
-              <span class="etichetta">Colonne</span>
-              <input id="colonne" type="number" min="1" max="255" value="20" title="Colonne di tile" />
+              <span data-i18n class="etichetta">Colonne</span>
+              <input data-i18n-title id="colonne" type="number" min="1" max="255" value="20" title="Colonne di tile" />
             </div>
             <div class="riga">
-              <span class="etichetta">Righe</span>
-              <input id="righe" type="number" min="1" max="255" value="18" title="Righe di tile" />
+              <span data-i18n class="etichetta">Righe</span>
+              <input data-i18n-title id="righe" type="number" min="1" max="255" value="18" title="Righe di tile" />
             </div>
             <p id="riepilogo-scena" class="nota" style="margin-top: 10px">-</p>
           </section>
 
           <section>
-            <h2 class="sezione-titolo">GB Studio</h2>
-            <p id="gb-istruzioni" class="nota">
-              Collega la cartella di un progetto GB Studio: lo sfondo finirà al posto giusto,
-              senza copiare file a mano.
-            </p>
+            <h2 data-i18n class="sezione-titolo">GB Studio</h2>
+            <p data-i18n id="gb-istruzioni" class="nota">Collega la cartella di un progetto GB Studio: lo sfondo finirà al posto giusto, senza copiare file a mano.</p>
             <div class="riga" style="margin-top: 8px">
-              <button id="gb-collega" style="width: 100%">Collega progetto GB Studio</button>
+              <button data-i18n id="gb-collega" style="width: 100%">Collega progetto GB Studio</button>
             </div>
             <div id="gb-collegato" hidden>
               <p id="gb-info" class="nota" style="margin-top: 10px"></p>
               <div class="riga">
-                <span class="etichetta">Sfondo</span>
+                <span data-i18n class="etichetta">Sfondo</span>
                 <input id="gb-nome" type="text" style="flex: 1" list="gb-elenco-sfondi" />
               </div>
               <datalist id="gb-elenco-sfondi"></datalist>
               <div class="riga" style="margin-top: 8px">
-                <button id="gb-esporta" class="primario" style="width: 100%">
-                  Esporta nello sfondo
-                </button>
+                <button data-i18n id="gb-esporta" class="primario" style="width: 100%">Esporta nello sfondo</button>
               </div>
               <div class="riga">
-                <button id="gb-scollega" style="width: 100%">Scollega</button>
+                <button data-i18n id="gb-scollega" style="width: 100%">Scollega</button>
               </div>
             </div>
           </section>
 
           <section class="solo-scena">
-            <h2 class="sezione-titolo">Timbri</h2>
-            <p class="nota">
-              Seleziona un pezzo di scena con lo strumento Selezione, dagli un nome e salvalo:
-              poi lo riusi con un clic quante volte vuoi.
-            </p>
+            <h2 data-i18n class="sezione-titolo">Timbri</h2>
+            <p data-i18n class="nota">Seleziona un pezzo di scena con lo strumento Selezione, dagli un nome e salvalo: poi lo riusi con un clic quante volte vuoi.</p>
             <div class="riga" style="margin-top: 8px">
-              <input id="timbro-nome" type="text" value="timbro" style="flex: 1"
+              <input data-i18n-title data-i18n-value id="timbro-nome" type="text" value="timbro" style="flex: 1"
                      title="Nome del timbro" />
             </div>
             <div class="riga">
-              <button id="timbro-salva" style="width: 100%" disabled>
-                Salva la selezione come timbro
-              </button>
+              <button data-i18n id="timbro-salva" style="width: 100%" disabled>Salva la selezione come timbro</button>
             </div>
             <div id="elenco-timbri" style="margin-top: 10px"></div>
           </section>
 
           <section>
-            <h2 class="sezione-titolo">Edifici pronti</h2>
-            <p class="nota">
-              Facciata disegnata nella scena e una scena per ogni piano, con scale, ascensore e
-              tetto se li vuoi.
-            </p>
+            <h2 data-i18n class="sezione-titolo">Edifici pronti</h2>
+            <p data-i18n class="nota">Facciata disegnata nella scena e una scena per ogni piano, con scale, ascensore e tetto se li vuoi.</p>
             <div class="riga" style="margin-top: 8px">
-              <button id="crea-edificio" class="primario" style="width: 100%">Crea un edificio</button>
+              <button data-i18n id="crea-edificio" class="primario" style="width: 100%">Crea un edificio</button>
             </div>
             <div id="elenco-edifici" style="margin-top: 10px"></div>
           </section>
 
           <section>
-            <h2 class="sezione-titolo">Guide</h2>
-            <p id="conteggio-guide" class="nota">Nessuna guida.</p>
+            <h2 data-i18n class="sezione-titolo">Guide</h2>
+            <p data-i18n id="conteggio-guide" class="nota">Nessuna guida.</p>
             <div class="riga" style="margin-top: 8px">
-              <button id="cancella-guide" style="width: 100%" disabled>Togli tutte le guide</button>
+              <button data-i18n id="cancella-guide" style="width: 100%" disabled>Togli tutte le guide</button>
             </div>
-            <p class="nota" style="margin-top: 8px">
-              Trascina dai righelli per crearne una. Riportala sul righello per toglierla.
-            </p>
+            <p data-i18n class="nota" style="margin-top: 8px">Trascina dai righelli per crearne una. Riportala sul righello per toglierla.</p>
           </section>
 
           <section id="sezione-oggetti" hidden>
-            <h2 class="sezione-titolo">Nuovo oggetto</h2>
+            <h2 data-i18n class="sezione-titolo">Nuovo oggetto</h2>
             <div class="riga">
-              <span class="etichetta">Tipo</span>
+              <span data-i18n class="etichetta">Tipo</span>
               <select id="oggetto-tipo" style="flex: 1">
-                <option value="attore">Attore</option>
-                <option value="trigger">Trigger</option>
-                <option value="uscita">Uscita</option>
+                <option data-i18n value="attore">Attore</option>
+                <option data-i18n value="trigger">Trigger</option>
+                <option data-i18n value="uscita">Uscita</option>
               </select>
             </div>
             <div class="riga">
-              <span class="etichetta">Misura</span>
+              <span data-i18n class="etichetta">Misura</span>
               <input id="oggetto-larghezza" type="number" min="1" max="64" value="2" />
-              <span class="etichetta">x</span>
+              <span data-i18n class="etichetta">x</span>
               <input id="oggetto-altezza" type="number" min="1" max="64" value="2" />
-              <span class="etichetta">tile</span>
+              <span data-i18n class="etichetta">tile</span>
             </div>
-            <p class="nota" style="margin-top: 8px">
-              Clicca sulla scena per posizionarlo. Si aggancia a bordi, centri, guide e griglia.
-            </p>
+            <p data-i18n class="nota" style="margin-top: 8px">Clicca sulla scena per posizionarlo. Si aggancia a bordi, centri, guide e griglia.</p>
           </section>
 
           <section id="sezione-proprieta" hidden>
-            <h2 class="sezione-titolo">Oggetto scelto</h2>
+            <h2 data-i18n class="sezione-titolo">Oggetto scelto</h2>
             <div class="riga">
-              <span class="etichetta">Nome</span>
+              <span data-i18n class="etichetta">Nome</span>
               <input id="prop-nome" type="text" style="flex: 1" />
             </div>
             <div class="riga">
-              <span class="etichetta">Tipo</span>
+              <span data-i18n class="etichetta">Tipo</span>
               <select id="prop-tipo" style="flex: 1">
-                <option value="attore">Attore</option>
-                <option value="trigger">Trigger</option>
-                <option value="uscita">Uscita</option>
+                <option data-i18n value="attore">Attore</option>
+                <option data-i18n value="trigger">Trigger</option>
+                <option data-i18n value="uscita">Uscita</option>
               </select>
             </div>
             <div class="riga">
-              <span class="etichetta">X / Y</span>
+              <span data-i18n class="etichetta">X / Y</span>
               <input id="prop-x" type="number" min="0" max="255" />
               <input id="prop-y" type="number" min="0" max="255" />
-              <span class="etichetta">tile</span>
+              <span data-i18n class="etichetta">tile</span>
             </div>
             <div class="riga">
-              <span class="etichetta">Misura</span>
+              <span data-i18n class="etichetta">Misura</span>
               <input id="prop-w" type="number" min="1" max="255" />
-              <span class="etichetta">x</span>
+              <span data-i18n class="etichetta">x</span>
               <input id="prop-h" type="number" min="1" max="255" />
-              <span class="etichetta">tile</span>
+              <span data-i18n class="etichetta">tile</span>
             </div>
             <div class="riga" style="margin-top: 10px">
-              <button id="elimina-oggetto" style="width: 100%">Elimina oggetto</button>
+              <button data-i18n id="elimina-oggetto" style="width: 100%">Elimina oggetto</button>
             </div>
           </section>
 
           <section id="sezione-elenco" hidden>
-            <h2 class="sezione-titolo">Oggetti nella scena</h2>
+            <h2 data-i18n class="sezione-titolo">Oggetti nella scena</h2>
             <div id="elenco-oggetti" class="elenco-oggetti"></div>
           </section>
         </aside>
@@ -265,50 +220,48 @@
       <div class="corpo" id="corpo-asset" hidden>
         <aside class="pannello sinistra">
           <section>
-            <h2 class="sezione-titolo">Disegno</h2>
+            <h2 data-i18n class="sezione-titolo">Disegno</h2>
             <div class="riga">
-              <span class="etichetta">Colonne</span>
+              <span data-i18n class="etichetta">Colonne</span>
               <input id="asset-colonne" type="number" min="1" max="128" value="16" style="flex: 1" />
             </div>
             <div class="riga">
-              <span class="etichetta">Righe</span>
+              <span data-i18n class="etichetta">Righe</span>
               <input id="asset-righe" type="number" min="1" max="128" value="16" style="flex: 1" />
             </div>
             <div class="riga" style="margin-top: 8px">
-              <button id="asset-ridimensiona" style="width: 100%">Applica dimensioni</button>
+              <button data-i18n id="asset-ridimensiona" style="width: 100%">Applica dimensioni</button>
             </div>
             <p id="asset-info" class="nota" style="margin-top: 8px">-</p>
           </section>
 
           <section>
-            <h2 class="sezione-titolo">Colori</h2>
+            <h2 data-i18n class="sezione-titolo">Colori</h2>
             <div class="riga" id="asset-palette" style="margin-top: 8px"></div>
-            <p class="nota" style="margin-top: 8px">
-              Sono i quattro colori ufficiali: quello scelto ha il bordo chiaro.
-            </p>
+            <p data-i18n class="nota" style="margin-top: 8px">Sono i quattro colori ufficiali: quello scelto ha il bordo chiaro.</p>
           </section>
 
           <section>
-            <h2 class="sezione-titolo">Strumenti</h2>
+            <h2 data-i18n class="sezione-titolo">Strumenti</h2>
             <div class="riga">
-              <button class="strumento attivo" data-strumento-asset="pennello">Pennello</button>
-              <button class="strumento" data-strumento-asset="gomma">Gomma</button>
+              <button data-i18n class="strumento attivo" data-strumento-asset="pennello">Pennello</button>
+              <button data-i18n class="strumento" data-strumento-asset="gomma">Gomma</button>
             </div>
             <div class="riga">
-              <button class="strumento" data-strumento-asset="riempi">Riempi</button>
-              <button class="strumento" data-strumento-asset="contagocce">Prendi colore</button>
+              <button data-i18n class="strumento" data-strumento-asset="riempi">Riempi</button>
+              <button data-i18n class="strumento" data-strumento-asset="contagocce">Prendi colore</button>
             </div>
             <div class="riga" style="margin-top: 8px">
-              <button id="asset-specchia" title="Riflette il disegno">Specchio</button>
-              <button id="asset-inverti" title="Scambia i colori">Inverti</button>
+              <button data-i18n-title data-i18n id="asset-specchia" title="Riflette il disegno">Specchio</button>
+              <button data-i18n-title data-i18n id="asset-inverti" title="Scambia i colori">Inverti</button>
             </div>
             <div class="riga">
-              <button id="asset-contorno" title="Aggiunge un contorno scuro">Contorno</button>
-              <button id="asset-svuota" title="Cancella tutto">Svuota</button>
+              <button data-i18n-title data-i18n id="asset-contorno" title="Aggiunge un contorno scuro">Contorno</button>
+              <button data-i18n-title data-i18n id="asset-svuota" title="Cancella tutto">Svuota</button>
             </div>
             <div class="riga">
-              <button id="asset-annulla" disabled>Annulla</button>
-              <button id="asset-ripeti" disabled>Ripeti</button>
+              <button data-i18n id="asset-annulla" disabled>Annulla</button>
+              <button data-i18n id="asset-ripeti" disabled>Ripeti</button>
             </div>
           </section>
         </aside>
@@ -319,56 +272,47 @@
 
         <aside class="pannello destra">
           <section>
-            <h2 class="sezione-titolo">Il tuo asset</h2>
+            <h2 data-i18n class="sezione-titolo">Il tuo asset</h2>
             <div class="riga">
-              <span class="etichetta">Nome</span>
-              <input id="asset-nome" type="text" value="mio-asset" style="flex: 1" />
+              <span data-i18n class="etichetta">Nome</span>
+              <input data-i18n-value id="asset-nome" type="text" value="mio-asset" style="flex: 1" />
             </div>
             <div class="riga">
-              <span class="etichetta">Tipo</span>
+              <span data-i18n class="etichetta">Tipo</span>
               <select id="asset-tipo" style="flex: 1">
-                <option value="sprite">Sprite o oggetto</option>
-                <option value="tileset">Tileset (griglia di tile)</option>
-                <option value="sfondo">Sfondo o scenario</option>
+                <option data-i18n value="sprite">Sprite o oggetto</option>
+                <option data-i18n value="tileset">Tileset (griglia di tile)</option>
+                <option data-i18n value="sfondo">Sfondo o scenario</option>
               </select>
             </div>
-            <p class="nota" style="margin-top: 8px">
-              Per uno sprite bastano 8x8, 16x16 o 16x24 pixel. Per un tileset le misure devono
-              essere multiple di 8.
-            </p>
+            <p data-i18n class="nota" style="margin-top: 8px">Per uno sprite bastano 8x8, 16x16 o 16x24 pixel. Per un tileset le misure devono essere multiple di 8.</p>
             <div class="riga" style="margin-top: 8px">
-              <button id="asset-salva" class="primario" style="width: 100%">
-                Salva nella libreria
-              </button>
+              <button data-i18n id="asset-salva" class="primario" style="width: 100%">Salva nella libreria</button>
             </div>
             <div class="riga">
-              <button id="asset-usa" style="width: 100%">Usa come tileset</button>
+              <button data-i18n id="asset-usa" style="width: 100%">Usa come tileset</button>
             </div>
             <div class="riga">
-              <button id="asset-esporta" style="width: 100%">Esporta PNG</button>
+              <button data-i18n id="asset-esporta" style="width: 100%">Esporta PNG</button>
             </div>
             <p id="asset-messaggio" class="nota" style="margin-top: 8px"></p>
           </section>
 
           <section>
-            <h2 class="sezione-titolo">Uso rapido</h2>
-            <p class="nota">
-              Rotellina: zoom. Spazio + trascina: sposta la vista. Pennello, gomma, riempi e
-              contagocce funzionano come negli altri programmi di disegno. Le linee piu' marcate
-              ogni 8 pixel sono i confini dei tile del Game Boy.
-            </p>
+            <h2 data-i18n class="sezione-titolo">Uso rapido</h2>
+            <p data-i18n class="nota">Rotellina: zoom. Spazio + trascina: sposta la vista. Pennello, gomma, riempi e contagocce funzionano come negli altri programmi di disegno. Le linee più marcate ogni 8 pixel sono i confini dei tile del Game Boy.</p>
           </section>
         </aside>
       </div>
 
       <footer class="stato">
-        <span id="coordinate" class="coordinate">x 0 y 0 px</span>
+        <span data-i18n id="coordinate" class="coordinate">x 0 y 0 px</span>
         <span id="messaggio" class="messaggio"></span>
         <span class="gruppo zoom solo-scena">
-          <button id="zoom-meno" class="icona" title="Riduci lo zoom">-</button>
+          <button data-i18n-title data-i18n id="zoom-meno" class="icona" title="Riduci lo zoom">-</button>
           <span id="zoom-valore" class="etichetta valore-zoom">450%</span>
-          <button id="zoom-piu" class="icona" title="Aumenta lo zoom">+</button>
-          <button id="adatta" title="Adatta la scena alla finestra (Ctrl+0)">Adatta</button>
+          <button data-i18n-title data-i18n id="zoom-piu" class="icona" title="Aumenta lo zoom">+</button>
+          <button data-i18n-title data-i18n id="adatta" title="Adatta la scena alla finestra (Ctrl+0)">Adatta</button>
         </span>
         <span id="salvataggio" class="salvataggio"></span>
       </footer>
@@ -376,38 +320,51 @@
 
     <div class="velo" id="velo-edificio">
       <div class="dialogo edificio-modulo">
-        <h2>Crea un edificio</h2>
-        <p>
-          L'app disegna la facciata nella scena e prepara una scena pronta per ogni piano.
-          Potrai aprirle dal pannello "Edifici pronti".
-        </p>
+        <h2 data-i18n>Crea un edificio</h2>
+        <p data-i18n>L'app disegna la facciata nella scena e prepara una scena pronta per ogni piano. Potrai aprirle dal pannello "Edifici pronti".</p>
         <div class="riga">
-          <span class="etichetta">Nome</span>
-          <input id="ed-nome" type="text" value="palazzo-1" style="flex: 1" />
+          <span data-i18n class="etichetta">Nome</span>
+          <input data-i18n-value id="ed-nome" type="text" value="palazzo-1" style="flex: 1" />
         </div>
         <div class="riga">
-          <span class="etichetta">Stile</span>
+          <span data-i18n class="etichetta">Stile</span>
           <select id="ed-stile" style="flex: 1"></select>
         </div>
         <div class="riga">
-          <span class="etichetta">Piani</span>
+          <span data-i18n class="etichetta">Piani</span>
           <input id="ed-piani" type="number" min="1" max="6" value="3" style="width: 64px" />
-          <span class="etichetta">Larghezza (tile)</span>
+          <span data-i18n class="etichetta">Larghezza (tile)</span>
           <input id="ed-larghezza" type="number" min="4" max="10" value="6" style="width: 64px" />
         </div>
         <div class="riga">
-          <label><input id="ed-scale" type="checkbox" checked /> Scale</label>
-          <label><input id="ed-ascensore" type="checkbox" /> Ascensore</label>
-          <label><input id="ed-rooftop" type="checkbox" /> Tetto praticabile</label>
+          <label><input id="ed-scale" type="checkbox" checked /> <span data-i18n>Scale</span></label>
+          <label><input id="ed-ascensore" type="checkbox" /> <span data-i18n>Ascensore</span></label>
+          <label><input id="ed-rooftop" type="checkbox" /> <span data-i18n>Tetto praticabile</span></label>
         </div>
         <p id="ed-riepilogo" class="nota"></p>
-        <p class="nota">
-          La scena attuale viene salvata come "Esterno" dell'edificio e il tileset diventa quello
-          del kit che serve alla facciata e agli interni.
-        </p>
+        <p data-i18n class="nota">La scena attuale viene salvata come "Esterno" dell'edificio e il tileset diventa quello del kit che serve alla facciata e agli interni.</p>
         <div class="azioni">
-          <button id="ed-annulla">Annulla</button>
-          <button id="ed-crea" class="primario">Crea l'edificio</button>
+          <button data-i18n id="ed-annulla">Annulla</button>
+          <button data-i18n id="ed-crea" class="primario">Crea l'edificio</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="velo" id="velo-informazioni">
+      <div class="dialogo informazioni">
+        <h2 data-i18n>Top-Down Scene Maker</h2>
+        <p class="nota" id="info-versione">-</p>
+        <p data-i18n>Editor di mappe a tile per Game Boy Color da usare con GB Studio. Disegni lo sfondo, posizioni attori, trigger e uscite, ed esporti il PNG direttamente nel progetto.</p>
+        <p class="nota" id="info-sistema">-</p>
+        <p data-i18n>Licenza MIT: puoi usarlo, modificarlo e ridistribuirlo, anche per lavori commerciali. Il programma è fornito così com’è, senza garanzie e senza obbligo di assistenza.</p>
+        <div class="riga">
+          <button id="info-progetto" style="flex: 1" data-i18n>Apri la pagina del progetto</button>
+        </div>
+        <div class="riga">
+          <button id="info-problemi" style="flex: 1" data-i18n>Segnala un problema</button>
+        </div>
+        <div class="azioni">
+          <button id="info-chiudi" class="primario" data-i18n>Chiudi</button>
         </div>
       </div>
     </div>

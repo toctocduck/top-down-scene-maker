@@ -110,7 +110,7 @@ export class Tela {
   strumento: Strumento = 'pennello'
   /**
    * I tile scelti nel pannello: uno solo, oppure piu' d'uno con Shift+clic.
-   * Con piu' tile scelti il pennello misto ne prende uno a caso, cosi' erba,
+   * Con più tile scelti il pennello misto ne prende uno a caso, cosi' erba,
    * ghiaia e mattoni non vengono tutti identici.
    */
   tileScelti: number[] = [0]
@@ -658,7 +658,7 @@ export class Tela {
     this.tela.addEventListener('pointerup', (e) => this.pointerUp(e))
     this.tela.addEventListener('pointercancel', (e) => this.pointerUp(e))
     this.tela.addEventListener('pointerleave', () => {
-      this.opzioni.onPosizione('\u2014')
+      this.opzioni.onPosizione('—')
     })
     this.tela.addEventListener('wheel', (e) => this.ruota(e), { passive: false })
     this.tela.addEventListener('contextmenu', (e) => e.preventDefault())
@@ -770,7 +770,7 @@ export class Tela {
     if (this.strumento === 'riempi') {
       const cambiati = riempiArea(this.sessione.scena, t.x, t.y, this.valorePennello())
       this.opzioni.onMessaggio(
-        cambiati > 0 ? `Riempite ${cambiati} caselle.` : 'Area gia\u0300 piena.'
+        cambiati > 0 ? `Riempite ${cambiati} caselle.` : 'Area già piena.'
       )
       this.sessione.fineModifica()
       this.richiediDisegno()
@@ -1208,7 +1208,7 @@ export class Tela {
   copia(): boolean {
     const s = this.rettangoloSelezione()
     if (!s) {
-      this.opzioni.onMessaggio('Prima seleziona un\u2019area con lo strumento Selezione.')
+      this.opzioni.onMessaggio('Prima seleziona un’area con lo strumento Selezione.')
       return false
     }
     this.appunti = copiaBlocco(this.sessione.scena, s.x0, s.y0, s.x1, s.y1)
@@ -1221,7 +1221,7 @@ export class Tela {
   /** Prepara l'anteprima di incolla che segue il mouse. */
   incollaDaAppunti(): boolean {
     if (!this.appunti) {
-      this.opzioni.onMessaggio('Non c\u2019e\u0300 nulla da incollare: prima copia con Ctrl+C.')
+      this.opzioni.onMessaggio('Non c’è nulla da incollare: prima copia con Ctrl+C.')
       return false
     }
     const s = this.rettangoloSelezione()

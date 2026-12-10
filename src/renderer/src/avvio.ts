@@ -21,6 +21,8 @@ import {
   type StileEdificio
 } from '../../shared/edificio'
 import { KIT_BASE, trovaCategoria } from '../../shared/kit-base'
+import { impostaLingua, linguaAttuale, linguaDaSistema, t } from '../../shared/i18n'
+import { traduciPagina } from './pagina'
 import {
   descriviTimbro,
   normalizzaElencoTimbri,
@@ -92,7 +94,7 @@ interface AzioneDialogo {
 function mostraDialogo(
   titolo: string,
   righe: string[],
-  azioni: AzioneDialogo[] = [{ etichetta: 'Ho capito', valore: 'ok', primario: true }]
+  azioni: AzioneDialogo[] = [{ etichetta: t('Ho capito'), valore: 'ok', primario: true }]
 ): Promise<string | null> {
   return new Promise((risolvi) => {
     const velo = document.createElement('div')
@@ -199,8 +201,16 @@ function disegnaPannelloTileset(): void {
   const totale = colonne * Math.floor(ts.altezza / LATO_TILE)
   elemento('tileset-info').textContent =
     tela.tileScelti.length > 1
-      ? `${sessione.nomeTileset}: ${totale} tile. ${tela.tileScelti.length} scelti: il pennello li alterna.`
-      : `${sessione.nomeTileset}: ${totale} tile. Scelto il numero ${tela.tileSelezionato}.`
+      ? t('{nome}: {totale} tile. {scelti} scelti: il pennello li alterna.', {
+          nome: t(sessione.nomeTileset),
+          totale,
+          scelti: tela.tileScelti.length
+        })
+      : t('{nome}: {totale} tile. Scelto il numero {n}.', {
+          nome: t(sessione.nomeTileset),
+          totale,
+          n: tela.tileSelezionato
+        })
 }
 
 telaTileset.addEventListener('click', (evento) => {
@@ -231,12 +241,13 @@ inputFileTileset.addEventListener('change', async () => {
     disegnaPannelloTileset()
     tela.richiediDisegno()
     messaggio(
-      `Tileset "${file.name}" caricato e riportato ai 4 colori Game Boy. ` +
-        `Se le immagini escono sfasate, controlla che ogni tile sia 8x8 pixel.`
+      t('Tileset "{file}" caricato e riportato ai 4 colori Game Boy. Se le immagini escono sfasate, controlla che ogni tile sia 8x8 pixel.',
+        { file: file.name }
+      )
     )
   } catch (errore) {
-    await mostraDialogo('Tileset non caricato', [
-      'Il file scelto non e\u0300 un\u2019immagine PNG leggibile.',
+    await mostraDialogo(t('Tileset non caricato'), [
+      t('Il file scelto non è un’immagine PNG leggibile.'),
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -250,19 +261,32 @@ bottoneMisto.addEventListener('click', () => {
   bottoneMisto.classList.toggle('attivo', tela.pennelloMisto)
   messaggio(
     tela.pennelloMisto
-      ? 'Pennello misto acceso: con piu\u0300 tile scelti ne alterna uno a caso.'
-      : 'Pennello misto spento: usi sempre il primo tile scelto.'
+      ? t('Pennello misto acceso: con più tile scelti ne alterna uno a caso.')
+      : t('Pennello misto spento: usi sempre il primo tile scelto.')
   )
 })
 
 // ------------------------------ Kit base ------------------------------
 
 const selettoreKit = elemento<HTMLSelectElement>('kit-categoria')
-for (const categoria of KIT_BASE) {
-  const opzione = document.createElement('option')
-  opzione.value = categoria.id
-  opzione.textContent = `${categoria.nome} (${categoria.tile.length} tile)`
-  selettoreKit.appendChild(opzione)
+/** Riempie il menu dei kit. Si rifa' quando cambia la lingua. */
+function riempiMenuKit(): void {
+  const scelto = selettoreKit.value
+  selettoreKit.textContent = ''
+  const vuota = document.createElement('option')
+  vuota.value = ''
+  vuota.textContent = t('Scegli un kit...')
+  selettoreKit.appendChild(vuota)
+  for (const categoria of KIT_BASE) {
+    const opzione = document.createElement('option')
+    opzione.value = categoria.id
+    opzione.textContent = t('{categoria} ({n} tile)', {
+      categoria: t(categoria.nome),
+      n: categoria.tile.length
+    })
+    selettoreKit.appendChild(opzione)
+  }
+  selettoreKit.value = scelto
 }
 
 selettoreKit.addEventListener('change', async () => {
@@ -276,12 +300,14 @@ selettoreKit.addEventListener('change', async () => {
     disegnaPannelloTileset()
     tela.richiediDisegno()
     messaggio(
-      `Kit "${categoria.nome}" caricato: ${categoria.tile.length} tile pronti. ` +
-        'Scegli il tile qui a sinistra e disegna.'
+      t('Kit "{kit}" caricato: {n} tile pronti. Scegli il tile qui a sinistra e disegna.', {
+        kit: t(categoria.nome),
+        n: categoria.tile.length
+      })
     )
   } catch (errore) {
-    await mostraDialogo('Kit non caricato', [
-      'Non sono riuscito a preparare i tile del kit.',
+    await mostraDialogo(t('Kit non caricato'), [
+      t('Non sono riuscito a preparare i tile del kit.'),
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -365,8 +391,9 @@ function apriAsset(): void {
       disegnaPannelloTileset()
       tela.richiediDisegno()
       messaggio(
-        `Tileset "${nome}" caricato dalla tua libreria. Se i tile escono sfasati, ` +
-          'controlla che ognuno sia 8x8 pixel.'
+        t('Tileset "{nome}" caricato dalla tua libreria. Se i tile escono sfasati, controlla che ognuno sia 8x8 pixel.',
+          { nome }
+        )
       )
       aggiornaInterfaccia()
     }
@@ -410,14 +437,14 @@ inputRighe.addEventListener('change', applicaDimensioni)
 elemento('annulla').addEventListener('click', () => {
   if (sessione.annulla()) {
     tela.richiediDisegno()
-    messaggio('Modifica annullata.')
+    messaggio(t('Modifica annullata.'))
   }
 })
 
 elemento('ripeti').addEventListener('click', () => {
   if (sessione.ripeti()) {
     tela.richiediDisegno()
-    messaggio('Modifica ripetuta.')
+    messaggio(t('Modifica ripetuta.'))
   }
 })
 
@@ -431,10 +458,10 @@ async function apriProgetto(): Promise<void> {
     sessione.percorso = aperto.percorso
     tela.adattaAllaFinestra()
     disegnaPannelloTileset()
-    messaggio(`Progetto aperto: ${aperto.percorso}`)
+    messaggio(t('Progetto aperto: {percorso}', { percorso: aperto.percorso }))
     aggiornaInterfaccia()
   } catch (errore) {
-    await mostraDialogo('Progetto non aperto', [
+    await mostraDialogo(t('Progetto non aperto'), [
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -442,7 +469,7 @@ async function apriProgetto(): Promise<void> {
 
 async function salvaProgetto(): Promise<void> {
   const percorso = await sessione.salvaSuFile(sessione.percorso)
-  if (percorso) messaggio(`Progetto salvato in ${percorso}`)
+  if (percorso) messaggio(t('Progetto salvato in {percorso}', { percorso }))
   aggiornaInterfaccia()
 }
 
@@ -501,18 +528,18 @@ async function esportaPng(): Promise<void> {
   const preparato = await preparaPng()
 
   if (!preparato.esito.valido) {
-    await mostraDialogo('Non posso ancora esportare', [
+    await mostraDialogo(t('Non posso ancora esportare'), [
       `La scena misura ${preparato.larghezza} x ${preparato.altezza} pixel. ` +
-        'GB Studio ha alcune regole precise.',
+        t('GB Studio ha alcune regole precise.'),
       ...preparato.esito.errori
     ])
     return
   }
 
   if (preparato.esito.avvisi.length > 0) {
-    const scelta = await mostraDialogo('Attenzione, ma si puo\u0300 fare', preparato.esito.avvisi, [
-      { etichetta: 'Annulla', valore: 'annulla' },
-      { etichetta: 'Esporta lo stesso', valore: 'ok', primario: true }
+    const scelta = await mostraDialogo(t('Attenzione, ma si può fare'), preparato.esito.avvisi, [
+      { etichetta: t('Annulla', undefined, 'finestra'), valore: 'annulla' },
+      { etichetta: t('Esporta lo stesso'), valore: 'ok', primario: true }
     ])
     if (scelta !== 'ok') return
   }
@@ -520,15 +547,15 @@ async function esportaPng(): Promise<void> {
   try {
     const percorso = await window.scena.png.esporta(preparato.byte, 'sfondo.png')
     if (percorso) {
-      messaggio(`Sfondo esportato: ${percorso}`)
-      await mostraDialogo('Sfondo esportato', [
+      messaggio(t('Sfondo esportato: {percorso}', { percorso }))
+      await mostraDialogo(t('Sfondo esportato'), [
         `Salvato in: ${percorso}`,
         `Misura: ${preparato.larghezza} x ${preparato.altezza} pixel, ${preparato.tileUnici} tile diversi.`,
-        'Per usarlo in GB Studio: copia il PNG nella cartella assets/backgrounds del tuo progetto.'
+        t('Per usarlo in GB Studio: copia il PNG nella cartella assets/backgrounds del tuo progetto.')
       ])
     }
   } catch (errore) {
-    await mostraDialogo('Esportazione non riuscita', [
+    await mostraDialogo(t('Esportazione non riuscita'), [
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -548,7 +575,7 @@ function incolla(): void {
 function cancella(): void {
   if (tela.strumento === 'oggetti' && tela.eliminaOggettoSelezionato()) return
   if (tela.svuotaSelezione()) {
-    messaggio('Area svuotata. Ctrl+Z per tornare indietro.')
+    messaggio(t('Area svuotata. Ctrl+Z per tornare indietro.'))
   }
 }
 
@@ -654,6 +681,12 @@ window.addEventListener('keydown', (evento) => {
     return
   }
 
+  if (tasto === 'f1') {
+    evento.preventDefault()
+    void apriInformazioni()
+    return
+  }
+
   switch (tasto) {
     case 'p':
       impostaStrumento('pennello')
@@ -684,9 +717,13 @@ window.addEventListener('keydown', (evento) => {
       cancella()
       return
     case 'escape':
+      if (elemento('velo-informazioni').classList.contains('aperto')) {
+        chiudiInformazioni()
+        return
+      }
       if (!tela.annullaIncolla()) {
         tela.deseleziona()
-        messaggio('Selezione annullata.')
+        messaggio(t('Selezione annullata.'))
       }
       aggiornaInterfaccia()
       return
@@ -781,19 +818,37 @@ function aggiornaInterfaccia(): void {
   const unici = contaTileUnici(sessione.scena)
   const schermate = Math.ceil(larghezza / 160) * Math.ceil(altezza / 144)
 
+  const misure = {
+    colonne: sessione.scena.colonne,
+    righe: sessione.scena.righe,
+    larghezza,
+    altezza,
+    unici
+  }
   elemento('riepilogo-scena').textContent =
-    `${sessione.scena.colonne} x ${sessione.scena.righe} tile = ${larghezza} x ${altezza} pixel. ` +
-    `${unici} tile diversi. Occupa ${schermate} schermat${schermate === 1 ? 'a' : 'e'} Game Boy.`
+    schermate === 1
+      ? t(
+          '{colonne} x {righe} tile = {larghezza} x {altezza} pixel. {unici} tile diversi. Occupa {n} schermata Game Boy.',
+          { ...misure, n: schermate }
+        )
+      : t(
+          '{colonne} x {righe} tile = {larghezza} x {altezza} pixel. {unici} tile diversi. Occupa {n} schermate Game Boy.',
+          { ...misure, n: schermate }
+        )
 
   elemento('salvataggio').textContent = sessione.ultimoSalvataggio
-    ? `Salvato alle ${new Date(sessione.ultimoSalvataggio).toLocaleTimeString('it-IT', {
-        hour: '2-digit',
-        minute: '2-digit'
-      })}`
-    : 'Non ancora salvato'
+    ? t('Salvato alle {ora}', {
+        ora: new Date(sessione.ultimoSalvataggio).toLocaleTimeString(
+          linguaAttuale() === 'it' ? 'it-IT' : 'en-GB',
+          { hour: '2-digit', minute: '2-digit' }
+        )
+      })
+    : t('Non ancora salvato')
 
   if (sessione.erroreSalvataggio) {
-    elemento('salvataggio').textContent = `Errore di salvataggio: ${sessione.erroreSalvataggio}`
+    elemento('salvataggio').textContent = t('Errore di salvataggio: {errore}', {
+      errore: sessione.erroreSalvataggio
+    })
   }
 
   aggiornaSezioneOggetti()
@@ -831,7 +886,7 @@ function preparaPalette(): void {
     const bottone = document.createElement('button')
     bottone.className = 'campione-colore'
     bottone.style.background = colore
-    bottone.title = `Colore ${indice + 1}: ${colore}`
+    bottone.title = t('Colore {n}: {codice}', { n: indice + 1, codice: colore })
     bottone.addEventListener('click', () => editorAsset().impostaColore(indice))
     campioniAsset.appendChild(bottone)
     bottoniColore.push(bottone)
@@ -860,11 +915,11 @@ function impostaModo(nuovo: 'scena' | 'asset'): void {
   if (nuovo === 'asset') {
     editorAsset().adatta()
     messaggio(
-      'Modalita\u0300 asset: disegna i pixel, poi salva nella libreria o usa il disegno come tileset.'
+      t('Modalità asset: disegna i pixel, poi salva nella libreria o usa il disegno come tileset.')
     )
   } else {
     tela.richiediDisegno()
-    messaggio('Modalita\u0300 scena: qui componi lo sfondo con i tile.')
+    messaggio(t('Modalità scena: qui componi lo sfondo con i tile.'))
   }
 }
 
@@ -918,11 +973,11 @@ elemento('asset-salva').addEventListener('click', async () => {
       larghezza: e.disegno.colonne,
       altezza: e.disegno.righe
     })
-    messaggio(`Asset "${voce.nome}" salvato nella tua libreria.`)
+    messaggio(t('Asset "{nome}" salvato nella tua libreria.', { nome: voce.nome }))
     elemento('asset-messaggio').textContent = `Salvato in: ${voce.file}`
   } catch (errore) {
-    await mostraDialogo('Non sono riuscito a salvare l’asset', [
-      'Il disegno è ancora qui: puoi riprovare.',
+    await mostraDialogo(t('Non sono riuscito a salvare l’asset'), [
+      t('Il disegno è ancora qui: puoi riprovare.'),
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -931,10 +986,10 @@ elemento('asset-salva').addEventListener('click', async () => {
 elemento('asset-usa').addEventListener('click', async () => {
   const e = editorAsset()
   if (!e.adattoComeTileset) {
-    await mostraDialogo('Misure non adatte a un tileset', [
+    await mostraDialogo(t('Misure non adatte a un tileset'), [
       `Il disegno misura ${e.disegno.colonne} x ${e.disegno.righe} pixel.`,
-      'Per usarlo come tileset servono misure multiple di 8, per esempio 32 x 16 oppure 64 x 64.',
-      'Cambia le dimensioni qui a sinistra e riprova.'
+      t('Per usarlo come tileset servono misure multiple di 8, per esempio 32 x 16 oppure 64 x 64.'),
+      t('Cambia le dimensioni qui a sinistra e riprova.')
     ])
     return
   }
@@ -945,9 +1000,9 @@ elemento('asset-usa').addEventListener('click', async () => {
     disegnaPannelloTileset()
     tela.richiediDisegno()
     impostaModo('scena')
-    messaggio('Il tuo disegno è ora il tileset della scena: scegli un tile e disegna.')
+    messaggio(t('Il tuo disegno è ora il tileset della scena: scegli un tile e disegna.'))
   } catch (errore) {
-    await mostraDialogo('Disegno non usabile come tileset', [
+    await mostraDialogo(t('Disegno non usabile come tileset'), [
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -957,9 +1012,9 @@ elemento('asset-esporta').addEventListener('click', async () => {
   const e = editorAsset()
   try {
     const percorso = await window.scena.png.esporta(await e.png(), `${nomeAsset()}.png`)
-    if (percorso) messaggio(`PNG salvato in ${percorso}`)
+    if (percorso) messaggio(t('PNG salvato in {percorso}', { percorso }))
   } catch (errore) {
-    await mostraDialogo('Non sono riuscito a esportare il PNG', [
+    await mostraDialogo(t('Non sono riuscito a esportare il PNG'), [
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -968,9 +1023,9 @@ elemento('asset-esporta').addEventListener('click', async () => {
 elemento('asset-tipo').addEventListener('change', () => {
   const tipo = elemento<HTMLSelectElement>('asset-tipo').value
   const suggerimenti: Record<string, string> = {
-    sprite: 'Per uno sprite: 16 x 16 è la misura più comune, 8 x 8 per gli oggetti piccoli.',
-    tileset: 'Per un tileset: 64 x 64 (8 x 8 tile) oppure 128 x 64. Le misure devono essere multiple di 8.',
-    sfondo: 'Per uno sfondo: 160 x 144 è una schermata Game Boy. Puoi farlo più largo.'
+    sprite: t('Per uno sprite: 16 x 16 è la misura più comune, 8 x 8 per gli oggetti piccoli.'),
+    tileset: t('Per un tileset: 64 x 64 (8 x 8 tile) oppure 128 x 64. Le misure devono essere multiple di 8.'),
+    sfondo: t('Per uno sfondo: 160 x 144 è una schermata Game Boy. Puoi farlo più largo.')
   }
   elemento('asset-messaggio').textContent = suggerimenti[tipo] ?? ''
 })
@@ -991,7 +1046,7 @@ function disegnaTimbri(): void {
   if (timbri.length === 0) {
     const nota = document.createElement('p')
     nota.className = 'nota'
-    nota.textContent = 'Nessun timbro salvato: seleziona un pezzo di scena e salvalo qui.'
+    nota.textContent = t('Nessun timbro salvato: seleziona un pezzo di scena e salvalo qui.')
     elencoTimbri.appendChild(nota)
     return
   }
@@ -1013,7 +1068,7 @@ function disegnaTimbri(): void {
       miniatura.src = disegnino
     } else {
       miniatura.classList.add('vuota')
-      miniatura.title = 'Miniatura non disponibile con questo tileset'
+      miniatura.title = t('Miniatura non disponibile con questo tileset')
     }
 
     const testi = document.createElement('div')
@@ -1024,7 +1079,7 @@ function disegnaTimbri(): void {
     misura.textContent = descriviTimbro(timbro)
     const invito = document.createElement('span')
     invito.className = 'invito'
-    invito.textContent = 'Clicca per usarlo'
+    invito.textContent = t('Clicca per usarlo')
     testi.append(titolo, misura, invito)
 
     usa.append(miniatura, testi)
@@ -1033,8 +1088,8 @@ function disegnaTimbri(): void {
 
     const togli = document.createElement('button')
     togli.className = 'togli'
-    togli.textContent = '\u00d7'
-    togli.title = 'Elimina questo timbro'
+    togli.textContent = '×'
+    togli.title = t('Elimina questo timbro')
     togli.addEventListener('click', () => void eliminaTimbro(indice))
 
     scheda.append(usa, togli)
@@ -1050,7 +1105,11 @@ async function caricaTimbri(): Promise<void> {
 /** Prende un timbro e lo mette in mano al mouse, pronto da posare. */
 function usaTimbro(timbro: Timbro): void {
   if (tela.impostaTimbro(timbro)) {
-    messaggio(`Timbro "${timbro.nome}" pronto: clicca sulla scena per posarlo. Esc annulla.`)
+    messaggio(
+      t('Timbro "{nome}" pronto: clicca sulla scena per posarlo. Esc annulla.', {
+        nome: timbro.nome
+      })
+    )
   }
 }
 
@@ -1058,14 +1117,14 @@ async function eliminaTimbro(indice: number): Promise<void> {
   timbri = timbri.filter((_, posizione) => posizione !== indice)
   await window.scena.timbri.salva(timbri)
   disegnaTimbri()
-  messaggio('Timbro eliminato dall\u2019elenco.')
+  messaggio(t('Timbro eliminato dall’elenco.'))
 }
 
 /** Salva la selezione attuale come timbro riutilizzabile. */
 async function salvaTimbroDallaSelezione(): Promise<void> {
   const blocco = tela.bloccoSelezionato()
   if (!blocco) {
-    messaggio('Prima seleziona un pezzo di scena con lo strumento Selezione.')
+    messaggio(t('Prima seleziona un pezzo di scena con lo strumento Selezione.'))
     return
   }
   // La miniatura si scatta adesso: cosi' la scheda mostra il disegno anche
@@ -1073,9 +1132,9 @@ async function salvaTimbroDallaSelezione(): Promise<void> {
   const anteprima = anteprimaDaBlocco(sessione.tileset, blocco)
   const timbro = normalizzaTimbro({ nome: inputNomeTimbro.value, blocco, anteprima })
   if (!timbro) {
-    await mostraDialogo('Timbro non salvato', [
-      'La selezione non ha una forma valida.',
-      'Riprova a trascinare un rettangolo sulla scena.'
+    await mostraDialogo(t('Timbro non salvato'), [
+      t('La selezione non ha una forma valida.'),
+      t('Riprova a trascinare un rettangolo sulla scena.')
     ])
     return
   }
@@ -1085,7 +1144,10 @@ async function salvaTimbroDallaSelezione(): Promise<void> {
   await window.scena.timbri.salva(timbri)
   disegnaTimbri()
   messaggio(
-    `Timbro "${timbro.nome}" salvato (${descriviTimbro(timbro)}). Cliccalo per riusarlo.`
+    t('Timbro "{nome}" salvato ({misura}). Cliccalo per riusarlo.', {
+      nome: timbro.nome,
+      misura: descriviTimbro(timbro)
+    })
   )
 }
 
@@ -1094,11 +1156,17 @@ bottoneSalvaTimbro.addEventListener('click', () => void salvaTimbroDallaSelezion
 // ------------------------------ Edifici pronti ------------------------------
 
 const selettoreStile = elemento<HTMLSelectElement>('ed-stile')
-for (const stile of STILI) {
-  const opzione = document.createElement('option')
-  opzione.value = stile.id
-  opzione.textContent = stile.nome
-  selettoreStile.appendChild(opzione)
+/** Riempie il menu degli stili di edificio. */
+function riempiMenuStile(): void {
+  const scelto = selettoreStile.value
+  selettoreStile.textContent = ''
+  for (const stile of STILI) {
+    const opzione = document.createElement('option')
+    opzione.value = stile.id
+    opzione.textContent = t(stile.nome)
+    selettoreStile.appendChild(opzione)
+  }
+  selettoreStile.value = scelto
 }
 
 function modelloDalModulo(): ModelloEdificio {
@@ -1117,9 +1185,15 @@ function aggiornaRiepilogoEdificio(): void {
   const modello = modelloDalModulo()
   const misura = misuraEsterno(modello)
   const scene = modello.piani + (modello.rooftop ? 1 : 0)
-  elemento('ed-riepilogo').textContent =
-    `${descriviModello(modello)}. Facciata ${misura.colonne} x ${misura.righe} tile, ` +
-    `${scene} scene interne.`
+  elemento('ed-riepilogo').textContent = t(
+    '{modello}. Facciata {colonne} x {righe} tile, {scene} scene interne.',
+    {
+      modello: descriviModello(modello),
+      colonne: misura.colonne,
+      righe: misura.righe,
+      scene
+    }
+  )
 }
 
 for (const id of ['ed-nome', 'ed-piani', 'ed-larghezza', 'ed-scale', 'ed-ascensore', 'ed-rooftop']) {
@@ -1211,12 +1285,13 @@ async function creaEdificio(): Promise<void> {
     aggiornaInterfaccia()
     await aggiornaElencoEdifici()
     messaggio(
-      `Edificio "${salvato.nome}" creato: facciata nella scena e ${generato.piani.length} ` +
-        'scene interne pronte nel pannello Edifici.'
+      t('Edificio "{nome}" creato: facciata nella scena e {n} scene interne pronte nel pannello Edifici.',
+        { nome: salvato.nome, n: generato.piani.length }
+      )
     )
   } catch (errore) {
-    await mostraDialogo('Non sono riuscito a creare l\u2019edificio', [
-      'La scena e i tuoi disegni sono ancora qui.',
+    await mostraDialogo(t('Non sono riuscito a creare l’edificio'), [
+      t('La scena e i tuoi disegni sono ancora qui.'),
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -1236,10 +1311,14 @@ async function apriScenaEdificio(cartella: string, file: string, nome: string): 
     disegnaPannelloTileset()
     tela.adattaAllaFinestra()
     aggiornaInterfacciaSubito()
-    messaggio(`Aperta la scena "${nome}". L'elenco Edifici resta qui per tornare indietro.`)
+    messaggio(
+      t('Aperta la scena "{nome}". L’elenco Edifici resta qui per tornare indietro.', {
+        nome
+      })
+    )
   } catch (errore) {
-    await mostraDialogo('Scena non aperta', [
-      'Il file della scena non e\u0300 leggibile.',
+    await mostraDialogo(t('Scena non aperta'), [
+      t('Il file della scena non è leggibile.'),
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -1255,7 +1334,7 @@ async function aggiornaElencoEdifici(): Promise<void> {
   if (edifici.length === 0) {
     const nota = document.createElement('p')
     nota.className = 'nota'
-    nota.textContent = 'Nessun edificio creato finora.'
+    nota.textContent = t('Nessun edificio creato finora.')
     elencoEdifici.appendChild(nota)
     return
   }
@@ -1293,7 +1372,7 @@ const elencoOggetti = elemento('elenco-oggetti')
 let firmaElenco = ''
 
 function etichettaTipo(tipo: TipoOggetto): string {
-  return tipo === 'attore' ? 'Attore' : tipo === 'trigger' ? 'Trigger' : 'Uscita'
+  return t(tipo === 'attore' ? 'Attore' : tipo === 'trigger' ? 'Trigger' : 'Uscita')
 }
 
 function coloreTipo(tipo: TipoOggetto): string {
@@ -1329,7 +1408,7 @@ function aggiornaElencoOggetti(): void {
   if (sessione.oggetti.length === 0) {
     const vuoto = document.createElement('p')
     vuoto.className = 'nota'
-    vuoto.textContent = 'Ancora nessun oggetto: scegli il tipo e clicca sulla scena.'
+    vuoto.textContent = t('Ancora nessun oggetto: scegli il tipo e clicca sulla scena.')
     elencoOggetti.appendChild(vuoto)
     return
   }
@@ -1346,7 +1425,7 @@ function aggiornaElencoOggetti(): void {
     voce.appendChild(pallino)
 
     const testo = document.createElement('span')
-    testo.textContent = `${o.nome} (${etichettaTipo(o.tipo)})`
+    testo.textContent = t('{nome} ({tipo})', { nome: o.nome, tipo: etichettaTipo(o.tipo) })
     voce.appendChild(testo)
 
     voce.addEventListener('click', () => tela.selezionaOggetto(o.id))
@@ -1358,10 +1437,10 @@ function aggiornaGuide(): void {
   const quante = sessione.guide.length
   elemento('conteggio-guide').textContent =
     quante === 0
-      ? 'Nessuna guida.'
+      ? t('Nessuna guida.')
       : quante === 1
-        ? '1 guida sulla scena.'
-        : `${quante} guide sulla scena.`
+        ? t('1 guida sulla scena.')
+        : t('{n} guide sulla scena.', { n: quante })
   elemento<HTMLButtonElement>('cancella-guide').disabled = quante === 0
 }
 
@@ -1378,9 +1457,11 @@ function aggiornaSezioneGb(): void {
   elemento('gb-istruzioni').hidden = collegato
   if (!progettoGb) return
 
-  elemento('gb-info').textContent =
-    `${progettoGb.nome} — GB Studio ${progettoGb.versione}. ` +
-    `Cartella: ${progettoGb.cartella}`
+  elemento('gb-info').textContent = t('{nome}. GB Studio {versione}. Cartella: {cartella}', {
+    nome: progettoGb.nome,
+    versione: progettoGb.versione,
+    cartella: progettoGb.cartella
+  })
 
   const elenco = elemento<HTMLDataListElement>('gb-elenco-sfondi')
   elenco.textContent = ''
@@ -1402,10 +1483,10 @@ async function collegaGbStudio(percorso?: string): Promise<void> {
     progettoGb = progetto
 
     if (!progetto.sembraProgetto) {
-      await mostraDialogo('Cartella non riconosciuta', [
-        `In "${progetto.cartella}" non c'e\u0300 la cartella assets/.`,
-        'Se il progetto e\u0300 appena nato, aprilo almeno una volta con GB Studio e riprova.',
-        'Puoi comunque esportare il PNG con il pulsante "Esporta PNG".'
+      await mostraDialogo(t('Cartella non riconosciuta'), [
+        `In "${progetto.cartella}" non c'è la cartella assets/.`,
+        t('Se il progetto è appena nato, aprilo almeno una volta con GB Studio e riprova.'),
+        t('Puoi comunque esportare il PNG con il pulsante "Esporta PNG".')
       ])
     }
 
@@ -1419,9 +1500,9 @@ async function collegaGbStudio(percorso?: string): Promise<void> {
     await sessione.salvaSubito()
     aggiornaSezioneGb()
     aggiornaInterfaccia()
-    messaggio(`Progetto GB Studio collegato: ${progetto.nome}`)
+    messaggio(t('Progetto GB Studio collegato: {nome}', { nome: progetto.nome }))
   } catch (errore) {
-    await mostraDialogo('Progetto non collegato', [
+    await mostraDialogo(t('Progetto non collegato'), [
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -1432,7 +1513,7 @@ function scollegaGbStudio(): void {
   sessione.gbStudio = { percorsoProgetto: null, nomeSfondo: null }
   aggiornaSezioneGb()
   aggiornaInterfaccia()
-  messaggio('Progetto GB Studio scollegato.')
+  messaggio(t('Progetto GB Studio scollegato.'))
   void sessione.salvaSubito()
 }
 
@@ -1463,18 +1544,18 @@ function costruisciJsonOggetti(nomeSfondo: string): string {
 
 async function esportaInGbStudio(): Promise<void> {
   if (!progettoGb) {
-    await mostraDialogo('Prima collega il progetto', [
-      'Apri il riquadro GB Studio qui a destra e scegli il file .gbsproj del tuo gioco.',
-      'In alternativa puoi usare "Esporta PNG" e copiare il file a mano.'
+    await mostraDialogo(t('Prima collega il progetto'), [
+      t('Apri il riquadro GB Studio qui a destra e scegli il file .gbsproj del tuo gioco.'),
+      t('In alternativa puoi usare "Esporta PNG" e copiare il file a mano.')
     ])
     return
   }
 
   const nome = normalizzaNomeSfondo(inputNomeSfondo.value)
   if (!nome) {
-    await mostraDialogo('Nome mancante', [
-      'Scrivi un nome per lo sfondo, per esempio "foresta" o "citta-1".',
-      'Servono solo lettere, numeri e trattini.'
+    await mostraDialogo(t('Nome mancante'), [
+      t('Scrivi un nome per lo sfondo, per esempio "foresta" o "citta-1".'),
+      t('Servono solo lettere, numeri e trattini.')
     ])
     return
   }
@@ -1483,22 +1564,22 @@ async function esportaInGbStudio(): Promise<void> {
   const preparato = await preparaPng()
 
   if (!preparato.esito.valido) {
-    await mostraDialogo('Non posso ancora esportare', [
+    await mostraDialogo(t('Non posso ancora esportare'), [
       `La scena misura ${preparato.larghezza} x ${preparato.altezza} pixel, ` +
         `e GB Studio non la accetterebbe per questi motivi:`,
       ...preparato.esito.errori,
-      'Sistemato il problema, premi di nuovo "Esporta nello sfondo".'
+      t('Sistemato il problema, premi di nuovo "Esporta nello sfondo".')
     ])
     return
   }
 
   if (preparato.esito.avvisi.length > 0) {
     const scelta = await mostraDialogo(
-      'Attenzione, ma si puo\u0300 fare',
+      t('Attenzione, ma si può fare'),
       preparato.esito.avvisi,
       [
-        { etichetta: 'Annulla', valore: 'annulla' },
-        { etichetta: 'Esporta lo stesso', valore: 'ok', primario: true }
+        { etichetta: t('Annulla', undefined, 'finestra'), valore: 'annulla' },
+        { etichetta: t('Esporta lo stesso'), valore: 'ok', primario: true }
       ]
     )
     if (scelta !== 'ok') return
@@ -1517,11 +1598,11 @@ async function esportaInGbStudio(): Promise<void> {
 
     if (esito.serveConferma) {
       const scelta = await mostraDialogo(
-        'Sfondo gia\u0300 esistente',
-        [`Nel progetto c'e\u0300 gia\u0300 uno sfondo chiamato "${nome}".`, 'Vuoi sostituirlo?'],
+        t('Sfondo già esistente'),
+        [`Nel progetto c'è già uno sfondo chiamato "${nome}".`, 'Vuoi sostituirlo?'],
         [
-          { etichetta: 'Lascia com\u2019e\u0300', valore: 'annulla' },
-          { etichetta: 'Sostituisci', valore: 'ok', primario: true }
+          { etichetta: t('Lascia com’è', undefined, 'finestra'), valore: 'annulla' },
+          { etichetta: t('Sostituisci'), valore: 'ok', primario: true }
         ]
       )
       if (scelta !== 'ok') return
@@ -1542,20 +1623,20 @@ async function esportaInGbStudio(): Promise<void> {
     if (aggiornato) progettoGb = aggiornato
     aggiornaSezioneGb()
 
-    messaggio(`Sfondo "${esito.nomeUsato}" esportato nel progetto GB Studio.`)
+    messaggio(t('Sfondo "{nome}" esportato nel progetto GB Studio.', { nome: esito.nomeUsato }))
     const scelta = await mostraDialogo(
-      'Sfondo esportato',
-      istruzioniDopoEsportazione(esito.percorsoPng, esito.percorsoOggetti, progettoGb.tipo),
+      t('Sfondo esportato'),
+      istruzioniDopoEsportazione(esito.percorsoPng, esito.percorsoOggetti),
       [
-        { etichetta: 'Chiudi', valore: 'chiudi' },
-        { etichetta: 'Mostra la cartella', valore: 'cartella', primario: true }
+        { etichetta: t('Chiudi', undefined, 'finestra'), valore: 'chiudi' },
+        { etichetta: t('Mostra la cartella'), valore: 'cartella', primario: true }
       ]
     )
     if (scelta === 'cartella') {
       await window.scena.gbstudio.mostraFile(esito.percorsoPng)
     }
   } catch (errore) {
-    await mostraDialogo('Esportazione non riuscita', [
+    await mostraDialogo(t('Esportazione non riuscita'), [
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
@@ -1597,7 +1678,15 @@ function scenaDiBenvenuto(): void {
 }
 
 async function avvio(): Promise<void> {
-  messaggio('Un attimo, recupero il tuo lavoro…')
+  // La lingua del sistema decide le scritte: italiano, altrimenti inglese.
+  try {
+    impostaLingua(linguaDaSistema(await window.scena.sistema.lingua()))
+  } catch {
+    impostaLingua(linguaDaSistema(navigator.language))
+  }
+  applicaLingua()
+
+  messaggio(t('Un attimo, recupero il tuo lavoro…'))
   impostaStrumento('pennello')
   aggiornaInterfaccia()
 
@@ -1607,15 +1696,15 @@ async function avvio(): Promise<void> {
       await sessione.daJson(salvato)
       disegnaPannelloTileset()
       tela.adattaAllaFinestra()
-      messaggio('Ripreso da dove avevi lasciato. Il salvataggio automatico e\u0300 attivo.')
+      messaggio(t('Ripreso da dove avevi lasciato. Il salvataggio automatico è attivo.'))
     } catch {
       scenaDiBenvenuto()
-      messaggio('Il salvataggio precedente non era leggibile: ho preparato una scena di esempio.')
+      messaggio(t('Il salvataggio precedente non era leggibile: ho preparato una scena di esempio.'))
     }
   } else {
     scenaDiBenvenuto()
     messaggio(
-      'Benvenuto. Disegna con il pennello, scegli i tile a sinistra. Il lavoro si salva da solo.'
+      t('Benvenuto. Disegna con il pennello, scegli i tile a sinistra. Il lavoro si salva da solo.')
     )
   }
 
@@ -1645,6 +1734,76 @@ async function avvio(): Promise<void> {
   await aggiornaElencoEdifici()
 }
 
+// ------------------------------ Lingua e informazioni ------------------------------
+
+/**
+ * Rimette tutte le scritte nella lingua scelta. Si usa all'avvio, quando si
+ * cambia lingua e nelle prove automatiche.
+ */
+function applicaLingua(): void {
+  traduciPagina()
+  riempiMenuKit()
+  riempiMenuStile()
+  disegnaPannelloTileset()
+  firmaElenco = ''
+  aggiornaInterfacciaSubito()
+  disegnaTimbri()
+  aggiornaSezioneOggetti()
+  aggiornaElencoOggetti()
+  aggiornaGuide()
+  aggiornaSezioneGb()
+  void aggiornaElencoEdifici()
+}
+
+async function apriInformazioni(): Promise<void> {
+  const velo = elemento('velo-informazioni')
+  velo.classList.add('aperto')
+  try {
+    const info = await window.scena.sistema.informazioni()
+    const nomiSistemi: Record<string, string> = { linux: 'Linux', darwin: 'macOS', win32: 'Windows' }
+    elemento('info-versione').textContent = t('Versione {versione} · {sistema} {architettura}', {
+      versione: info.versione,
+      sistema: nomiSistemi[info.piattaforma] ?? info.piattaforma,
+      architettura: info.architettura
+    })
+    elemento('info-sistema').textContent = t(
+      'Electron {electron} · Chromium {chrome} · Node {node} · lingua del sistema: {lingua}',
+      {
+        electron: info.electron,
+        chrome: info.chrome,
+        node: info.node,
+        lingua: info.lingua
+      }
+    )
+  } catch {
+    elemento('info-versione').textContent = t('Versione non disponibile')
+    elemento('info-sistema').textContent = ''
+  }
+  elemento('info-chiudi').focus()
+}
+
+function chiudiInformazioni(): void {
+  elemento('velo-informazioni').classList.remove('aperto')
+}
+
+elemento('informazioni').addEventListener('click', () => void apriInformazioni())
+elemento('info-chiudi').addEventListener('click', chiudiInformazioni)
+
+// Un clic fuori dal riquadro chiude, come nelle altre finestre.
+elemento('velo-informazioni').addEventListener('click', (evento) => {
+  if (evento.target === elemento('velo-informazioni')) chiudiInformazioni()
+})
+
+elemento('info-progetto').addEventListener('click', () => {
+  void window.scena.sistema.apriCollegamento('https://github.com/toctocduck/top-down-scene-maker')
+})
+
+elemento('info-problemi').addEventListener('click', () => {
+  void window.scena.sistema.apriCollegamento(
+    'https://github.com/toctocduck/top-down-scene-maker/issues'
+  )
+})
+
 void avvio()
 
 // Rende ispezionabile lo stato per i test automatici dell'interfaccia.
@@ -1661,6 +1820,11 @@ Object.assign(window as unknown as Record<string, unknown>, {
     creaEdificio,
     aggiornaElencoEdifici,
     timbri: () => timbri,
+    lingua: () => linguaAttuale(),
+    cambiaLingua: (nuova: 'it' | 'en') => {
+      impostaLingua(nuova)
+      applicaLingua()
+    },
     salvaTimbroDallaSelezione,
     impostaModo,
     scegliTile,

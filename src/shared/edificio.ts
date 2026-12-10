@@ -9,6 +9,7 @@
 
 import { LATO_TILE, creaScena, type OggettoScena, type Scena, type Tileset } from './doc'
 import { KIT_BASE, type CategoriaKit } from './kit-base'
+import { t } from './i18n'
 import { tilesetDelleCategorie } from './kit-tileset'
 
 export type StileEdificio = 'palazzo' | 'casa' | 'negozio'
@@ -257,7 +258,7 @@ export function generaEdificio(modelloParziale: Partial<ModelloEdificio>): Edifi
 
 /** Il nome da mostrare per un piano: "Piano terra", "Piano 1", ... */
 export function nomePiano(numero: number): string {
-  return numero === 0 ? 'Piano terra' : `Piano ${numero}`
+  return numero === 0 ? t('Piano terra') : t('Piano {n}', { n: numero })
 }
 
 function idOggetto(base: string): string {
@@ -378,14 +379,20 @@ export function generaTetto(
 
 /** Riepilogo in una riga, da mostrare nel pannello. */
 export function descriviModello(modello: ModelloEdificio): string {
-  const stile = STILI.find((s) => s.id === modello.stile)?.nome ?? modello.stile
+  const stile = t(STILI.find((s) => s.id === modello.stile)?.nome ?? modello.stile)
   const extra: string[] = []
-  if (modello.ascensore) extra.push('ascensore')
-  if (modello.scale) extra.push('scale')
-  if (modello.rooftop) extra.push('tetto praticabile')
-  return `${stile} · ${modello.piani} piani · ${modello.larghezza} tile di larghezza${
-    extra.length > 0 ? ` · ${extra.join(', ')}` : ''
-  }`
+  if (modello.ascensore) extra.push(t('ascensore'))
+  if (modello.scale) extra.push(t('scale'))
+  if (modello.rooftop) extra.push(t('tetto praticabile'))
+  const base =
+    modello.piani === 1
+      ? t('{stile} · 1 piano · {l} tile di larghezza', { stile, l: modello.larghezza })
+      : t('{stile} · {n} piani · {l} tile di larghezza', {
+          stile,
+          n: modello.piani,
+          l: modello.larghezza
+        })
+  return extra.length > 0 ? `${base} · ${extra.join(', ')}` : base
 }
 
 /** Il modello con i valori di partenza del modulo. */

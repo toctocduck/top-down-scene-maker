@@ -1,5 +1,12 @@
 // I controlli da fare PRIMA di esportare uno sfondo in GB Studio.
-// Ogni errore e' scritto in italiano semplice e dice cosa fare per risolverlo.
+// Ogni errore e' scritto in parole semplici e dice cosa fare per risolverlo.
+
+import { linguaAttuale, t } from './i18n'
+
+/** I numeri si scrivono come si usa nella lingua scelta. */
+function numero(valore: number): string {
+  return valore.toLocaleString(linguaAttuale() === 'it' ? 'it-IT' : 'en-US')
+}
 
 export const LIMITI = {
   /** Una schermata Game Boy: sotto questa misura GB Studio rifiuta lo sfondo. */
@@ -42,30 +49,38 @@ export function validaSfondo(dati: DatiSfondo): EsitoValidazione {
   // --- Dimensioni minime ---
   if (larghezza < LIMITI.larghezzaMinima || altezza < LIMITI.altezzaMinima) {
     errori.push(
-      `La scena e' troppo piccola: ${px(larghezza)} x ${px(altezza)}. ` +
-        `Il minimo accettato da GB Studio e' ${px(LIMITI.larghezzaMinima)} x ${px(
-          LIMITI.altezzaMinima
-        )}, cioe' una schermata Game Boy. ` +
-        `Aumenta le colonne a ${LIMITI.larghezzaMinima / 8} e le righe a ${
-          LIMITI.altezzaMinima / 8
-        } (lo fai dal riquadro "Scena" in alto).`
+      t(
+        'La scena è troppo piccola: {l} x {a}. Il minimo accettato da GB Studio è {minL} x {minA}, cioè una schermata Game Boy. Aumenta le colonne a {colonne} e le righe a {righe} (lo fai dal riquadro "Scena" in alto).',
+        {
+          l: px(larghezza),
+          a: px(altezza),
+          minL: px(LIMITI.larghezzaMinima),
+          minA: px(LIMITI.altezzaMinima),
+          colonne: LIMITI.larghezzaMinima / 8,
+          righe: LIMITI.altezzaMinima / 8
+        }
+      )
     )
   }
 
   // --- Multipli di 8 ---
   if (larghezza % 8 !== 0 || altezza % 8 !== 0) {
     errori.push(
-      `Le misure devono essere multiple di 8 pixel, perche' lo sfondo e' fatto di ` +
-        `tile quadrati da 8. Adesso sono ${px(larghezza)} x ${px(altezza)}. ` +
-        `Arrotonda il numero di colonne o di righe.`
+      t(
+        'Le misure devono essere multiple di 8 pixel, perché lo sfondo è fatto di tile quadrati da 8. Adesso sono {l} x {a}. Arrotonda il numero di colonne o di righe.',
+        { l: px(larghezza), a: px(altezza) }
+      )
     )
   }
 
   // --- Lato massimo ---
   if (larghezza > LIMITI.latoMassimo || altezza > LIMITI.latoMassimo) {
     errori.push(
-      `Un lato e' troppo lungo: ${px(larghezza)} x ${px(altezza)}. ` +
-        `Il massimo per lato e' ${px(LIMITI.latoMassimo)}.`
+      t('Un lato è troppo lungo: {l} x {a}. Il massimo per lato è {max}.', {
+        l: px(larghezza),
+        a: px(altezza),
+        max: px(LIMITI.latoMassimo)
+      })
     )
   }
 
@@ -73,19 +88,25 @@ export function validaSfondo(dati: DatiSfondo): EsitoValidazione {
   const area = larghezza * altezza
   if (area > LIMITI.areaMassima) {
     errori.push(
-      `La superficie totale e' troppo grande: ${area.toLocaleString('it-IT')} pixel, ` +
-        `mentre il massimo e' ${LIMITI.areaMassima.toLocaleString('it-IT')}. ` +
-        `Riduci la scena: con ${LIMITI.latoMassimo} px di larghezza puoi arrivare al ` +
-        `massimo a ${Math.floor(LIMITI.areaMassima / LIMITI.latoMassimo)} px di altezza.`
+      t(
+        'La superficie totale è troppo grande: {area} pixel, mentre il massimo è {max}. Riduci la scena: con {lato} px di larghezza puoi arrivare al massimo a {altezza} px di altezza.',
+        {
+          area: numero(area),
+          max: numero(LIMITI.areaMassima),
+          lato: LIMITI.latoMassimo,
+          altezza: Math.floor(LIMITI.areaMassima / LIMITI.latoMassimo)
+        }
+      )
     )
   }
 
   // --- Colori ---
   if (pixelFuoriPalette && pixelFuoriPalette > 0) {
     errori.push(
-      `Ci sono ${pixelFuoriPalette.toLocaleString('it-IT')} pixel con un colore non ` +
-        `ammesso. Uno sfondo Game Boy Color puo' usare solo i 4 colori ufficiali. ` +
-        `Reimporta il tileset: l'app lo riporta da sola ai 4 colori.`
+      t(
+        'Ci sono {n} pixel con un colore non ammesso. Uno sfondo Game Boy Color può usare solo i 4 colori ufficiali. Reimporta il tileset: l’app lo riporta da sola ai 4 colori.',
+        { n: numero(pixelFuoriPalette) }
+      )
     )
   }
 
@@ -97,9 +118,10 @@ export function validaSfondo(dati: DatiSfondo): EsitoValidazione {
         : LIMITI.tileUniciMonocromatico
     if (tileUnici > limite) {
       avvisi.push(
-        `Nella scena ci sono ${tileUnici} tile diversi, ma GB Studio ne accetta al massimo ` +
-          `${limite} (e' un limite di memoria del Game Boy). ` +
-          `Riprova a usare lo stesso tile per superfici uguali, per esempio i muri.`
+        t(
+          'Nella scena ci sono {n} tile diversi, ma GB Studio ne accetta al massimo {limite} (è un limite di memoria del Game Boy). Riprova a usare lo stesso tile per superfici uguali, per esempio i muri.',
+          { n: numero(tileUnici), limite: numero(limite) }
+        )
       )
     }
   }

@@ -750,3 +750,25 @@ button.scheda.attiva {
   width: 26px;
   padding: 4px 0;
 }
+
+/* Il "?" della barra in alto: tondo, in tono con gli altri pulsanti. */
+.barra .punto {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: bold;
+  line-height: 1;
+}
+
+/* La finestra delle informazioni: stessa forma dei dialoghi, un po' piu' larga. */
+.dialogo.informazioni {
+  max-width: 520px;
+}
+
+.dialogo.informazioni .riga {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}

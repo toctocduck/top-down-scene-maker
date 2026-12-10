@@ -1,6 +1,7 @@
 // La sessione di lavoro: tiene il disegno, gli oggetti, le guide, il tileset,
 // la cronologia per annullare, e si occupa del salvataggio automatico.
 
+import { t } from '../../shared/i18n'
 import {
   creaScena,
   ridimensionaScena,
@@ -211,10 +212,10 @@ export class Sessione {
     try {
       dati = JSON.parse(testo) as Partial<FileProgetto>
     } catch {
-      throw new Error('Il file non sembra un progetto Top-Down Scene Maker leggibile.')
+      throw new Error(t('Il file non sembra un progetto Top-Down Scene Maker leggibile.'))
     }
     if (dati.formato !== 'scena-gbc') {
-      throw new Error('Questo file non e\u0300 un progetto di Top-Down Scene Maker.')
+      throw new Error(t('Questo file non è un progetto di Top-Down Scene Maker.'))
     }
 
     const colonne = Math.min(255, Math.max(1, Number(dati.scena?.colonne) || 20))

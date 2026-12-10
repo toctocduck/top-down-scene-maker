@@ -5,6 +5,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { dimensioniPng, nomeFileSicuro } from '../shared/asset'
+import { impostaLingua, linguaDaSistema, t } from '../shared/i18n'
 import { leggiMetadatiProgetto, normalizzaNomeSfondo } from '../shared/gbstudio'
 import type {
   EdificioSalvato,
@@ -71,45 +72,45 @@ function inviaAzione(azione: string): void {
 function creaMenu(): void {
   const menu = Menu.buildFromTemplate([
     {
-      label: 'File',
+      label: t('File'),
       submenu: [
         {
-          label: 'Apri progetto…',
+          label: t('Apri progetto…'),
           accelerator: 'CmdOrCtrl+O',
           click: () => inviaAzione('apri')
         },
         {
-          label: 'Salva',
+          label: t('Salva'),
           accelerator: 'CmdOrCtrl+S',
           click: () => inviaAzione('salva')
         },
         { type: 'separator' },
         {
-          label: 'Esporta PNG…',
+          label: t('Esporta PNG…'),
           accelerator: 'CmdOrCtrl+E',
           click: () => inviaAzione('esporta-png')
         },
         { type: 'separator' },
-        { role: 'quit', label: 'Esci' }
+        { role: 'quit', label: t('Esci') }
       ]
     },
     {
-      label: 'Modifica',
+      label: t('Modifica'),
       submenu: [
-        { label: 'Annulla', accelerator: 'CmdOrCtrl+Z', click: () => inviaAzione('annulla') },
-        { label: 'Ripeti', accelerator: 'CmdOrCtrl+Y', click: () => inviaAzione('ripeti') },
+        { label: t('Annulla'), accelerator: 'CmdOrCtrl+Z', click: () => inviaAzione('annulla') },
+        { label: t('Ripeti'), accelerator: 'CmdOrCtrl+Y', click: () => inviaAzione('ripeti') },
         { type: 'separator' },
-        { label: 'Copia selezione', accelerator: 'CmdOrCtrl+C', click: () => inviaAzione('copia') },
-        { label: 'Incolla', accelerator: 'CmdOrCtrl+V', click: () => inviaAzione('incolla') }
+        { label: t('Copia selezione'), accelerator: 'CmdOrCtrl+C', click: () => inviaAzione('copia') },
+        { label: t('Incolla'), accelerator: 'CmdOrCtrl+V', click: () => inviaAzione('incolla') }
       ]
     },
     {
-      label: 'Vista',
+      label: t('Vista'),
       submenu: [
-        { label: 'Adatta alla finestra', accelerator: 'CmdOrCtrl+0', click: () => inviaAzione('adatta') },
+        { label: t('Adatta alla finestra'), accelerator: 'CmdOrCtrl+0', click: () => inviaAzione('adatta') },
         { type: 'separator' },
-        { role: 'reload', label: 'Ricarica' },
-        { role: 'toggleDevTools', label: 'Strumenti per sviluppatori' }
+        { role: 'reload', label: t('Ricarica') },
+        { role: 'toggleDevTools', label: t('Strumenti per sviluppatori') }
       ]
     }
   ])
@@ -152,9 +153,9 @@ ipcMain.handle('autosalva:scrivi', async (_evento, contenuto: string) => {
 
 ipcMain.handle('progetto:apri', async () => {
   const risultato = await dialogoApri({
-    title: 'Apri un progetto Top-Down Scene Maker',
+    title: t('Apri un progetto Top-Down Scene Maker'),
     properties: ['openFile'],
-    filters: [{ name: 'Progetto Top-Down Scene Maker', extensions: ['scenagbc', 'json'] }]
+    filters: [{ name: t('Progetto Top-Down Scene Maker'), extensions: ['scenagbc', 'json'] }]
   })
   if (risultato.canceled || risultato.filePaths.length === 0) return null
   const percorso = risultato.filePaths[0]
@@ -170,9 +171,9 @@ async function scriviProgetto(
   let destinazione = percorso
   if (!destinazione) {
     const risultato = await dialogoSalva({
-      title: 'Salva il progetto',
+      title: t('Salva il progetto'),
       defaultPath: join(app.getPath('documents'), nomeSuggerito),
-      filters: [{ name: 'Progetto Top-Down Scene Maker', extensions: ['scenagbc'] }]
+      filters: [{ name: t('Progetto Top-Down Scene Maker'), extensions: ['scenagbc'] }]
     })
     if (risultato.canceled || !risultato.filePath) return null
     destinazione = risultato.filePath
@@ -195,14 +196,26 @@ ipcMain.handle(
 
 ipcMain.handle('png:esporta', async (_evento, dati: Uint8Array, nomeSuggerito: string) => {
   const risultato = await dialogoSalva({
-    title: 'Salva lo sfondo come PNG',
+    title: t('Salva lo sfondo come PNG'),
     defaultPath: join(app.getPath('pictures'), nomeSuggerito),
-    filters: [{ name: 'Immagine PNG', extensions: ['png'] }]
+    filters: [{ name: t('Immagine PNG'), extensions: ['png'] }]
   })
   if (risultato.canceled || !risultato.filePath) return null
   await fs.writeFile(risultato.filePath, Buffer.from(dati))
   return risultato.filePath
 })
+
+ipcMain.handle('sistema:lingua', () => app.getLocale())
+
+ipcMain.handle('sistema:informazioni', () => ({
+  versione: app.getVersion(),
+  electron: process.versions.electron,
+  chrome: process.versions.chrome,
+  node: process.versions.node,
+  piattaforma: process.platform,
+  architettura: process.arch,
+  lingua: app.getLocale()
+}))
 
 ipcMain.handle('sistema:apriCollegamento', async (_evento, url: string) => {
   // Solo indirizzi web: nessun comando di sistema puo' essere lanciato da qui.
@@ -243,7 +256,7 @@ async function analizzaProgetto(percorso: string): Promise<ProgettoGbStudio> {
   try {
     testo = await fs.readFile(percorso, 'utf8')
   } catch {
-    throw new Error('Non riesco a leggere il file scelto.')
+    throw new Error(t('Non riesco a leggere il file scelto.'))
   }
   const metadati = leggiMetadatiProgetto(testo, basename(cartella))
   return {
@@ -261,19 +274,19 @@ ipcMain.handle('gbstudio:apri', async (_evento, percorsoScelto?: string) => {
   let percorso = percorsoScelto ?? null
   if (!percorso) {
     const risultato = await dialogoApri({
-      title: 'Scegli il progetto GB Studio',
-      message: 'Seleziona il file .gbsproj che sta dentro la cartella del progetto',
+      title: t('Scegli il progetto GB Studio'),
+      message: t('Seleziona il file .gbsproj che sta dentro la cartella del progetto'),
       properties: ['openFile'],
-      filters: [{ name: 'Progetto GB Studio', extensions: ['gbsproj'] }]
+      filters: [{ name: t('Progetto GB Studio'), extensions: ['gbsproj'] }]
     })
     if (risultato.canceled || risultato.filePaths.length === 0) return null
     percorso = risultato.filePaths[0]
   }
   if (!percorso.toLowerCase().endsWith('.gbsproj')) {
-    throw new Error('Il file scelto non e\u0300 un progetto GB Studio: deve finire con .gbsproj.')
+    throw new Error(t('Il file scelto non è un progetto GB Studio: deve finire con .gbsproj.'))
   }
   if (!(await esiste(percorso))) {
-    throw new Error('Il progetto non esiste piu\u0300 in quel percorso.')
+    throw new Error(t('Il progetto non esiste più in quel percorso.'))
   }
   return analizzaProgetto(percorso)
 })
@@ -283,7 +296,7 @@ ipcMain.handle(
   async (_evento, richiesta: RichiestaEsportaSfondo): Promise<EsitoEsportaSfondo> => {
     const nome = normalizzaNomeSfondo(richiesta.nome)
     if (!nome) {
-      throw new Error('Il nome dello sfondo non e\u0300 utilizzabile: scrivi almeno una lettera.')
+      throw new Error(t('Il nome dello sfondo non è utilizzabile: scrivi almeno una lettera.'))
     }
 
     // Controllo di sicurezza: si scrive solo dentro una vera cartella di
@@ -293,7 +306,7 @@ ipcMain.handle(
     const haProgetto = voci.some((v) => v.toLowerCase().endsWith('.gbsproj'))
     if (!haProgetto) {
       throw new Error(
-        'In questa cartella non c\u2019e\u0300 nessun file .gbsproj: per sicurezza non ci scrivo.'
+        t('In questa cartella non c’è nessun file .gbsproj: per sicurezza non ci scrivo.')
       )
     }
 
@@ -351,10 +364,10 @@ function messaggioErroreRete(stato: number): string {
     )
   }
   if (stato === 404) {
-    return 'Contenuto non trovato: forse e\u0300 stato spostato o rinominato.'
+    return 'Contenuto non trovato: forse è stato spostato o rinominato.'
   }
   if (stato >= 500) {
-    return 'Il servizio non risponde in questo momento. Riprova piu\u0300 tardi.'
+    return 'Il servizio non risponde in questo momento. Riprova più tardi.'
   }
   return `Risposta inattesa dal servizio (codice ${stato}).`
 }
@@ -474,14 +487,14 @@ ipcMain.handle('libreria:scarica', async (_evento, richiesta: RichiestaScarica) 
   const risposta = await scaricaDaWeb(richiesta.url, 'binario')
   const contenuto = Buffer.from(await risposta.arrayBuffer())
   if (contenuto.length > DIMENSIONE_MASSIMA) {
-    throw new Error('Il file e\u0300 troppo grande (oltre 25 MB): scaricalo dal browser.')
+    throw new Error('Il file è troppo grande (oltre 25 MB): scaricalo dal browser.')
   }
 
   const misure = dimensioniPng(contenuto)
   const eZip = contenuto.length > 4 && contenuto[0] === 0x50 && contenuto[1] === 0x4b
   if (!misure && !eZip) {
     throw new Error(
-      'Il file scaricato non e\u0300 un\u2019immagine PNG ne\u0300 un pacchetto: non so cosa farne.'
+      'Il file scaricato non è un’immagine PNG nè un pacchetto: non so cosa farne.'
     )
   }
 
@@ -514,16 +527,16 @@ ipcMain.handle('libreria:scarica', async (_evento, richiesta: RichiestaScarica) 
 
 ipcMain.handle('libreria:importa', async () => {
   const risultato = await dialogoApri({
-    title: 'Aggiungi un PNG alla tua libreria',
+    title: t('Aggiungi un PNG alla tua libreria'),
     properties: ['openFile'],
-    filters: [{ name: 'Immagine PNG', extensions: ['png'] }]
+    filters: [{ name: t('Immagine PNG'), extensions: ['png'] }]
   })
   if (risultato.canceled || risultato.filePaths.length === 0) return null
 
   const origine = risultato.filePaths[0]
   const contenuto = await fs.readFile(origine)
   const misure = dimensioniPng(contenuto)
-  if (!misure) throw new Error('Il file scelto non e\u0300 un PNG valido.')
+  if (!misure) throw new Error('Il file scelto non è un PNG valido.')
 
   const nome = basename(origine).replace(/\.png$/i, '')
   const cartella = join(cartellaLibreria(), nomeFileSicuro(nome))
@@ -555,7 +568,7 @@ ipcMain.handle('libreria:salvaDisegno', async (_evento, richiesta: RichiestaSalv
   const nome = (richiesta.nome ?? '').trim() || 'mio-asset'
   const contenuto = Buffer.from(richiesta.png)
   const misure = dimensioniPng(contenuto)
-  if (!misure) throw new Error('Il disegno non e\u0300 diventato un PNG valido: riprova.')
+  if (!misure) throw new Error('Il disegno non è diventato un PNG valido: riprova.')
 
   const cartella = join(cartellaLibreria(), nomeFileSicuro(nome))
   await fs.mkdir(cartella, { recursive: true })
@@ -703,6 +716,8 @@ ipcMain.handle('libreria:apriCartella', async () => {
 // -------------------------------- Avvio --------------------------------
 
 app.whenReady().then(() => {
+  // La lingua del sistema decide tutto il resto: italiano, altrimenti inglese.
+  impostaLingua(linguaDaSistema(app.getLocale()))
   creaMenu()
   creaFinestra()
   app.on('activate', () => {

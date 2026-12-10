@@ -137,6 +137,16 @@ export interface ApiTimbri {
   salva(timbri: unknown[]): Promise<void>
 }
 
+export interface InformazioniSistema {
+  versione: string
+  electron: string
+  chrome: string
+  node: string
+  piattaforma: string
+  architettura: string
+  lingua: string
+}
+
 export interface ApiScena {
   /** Salvataggio automatico, senza che l'utente scelga niente. */
   autosalva: {
@@ -167,6 +177,10 @@ export interface ApiScena {
   timbri: ApiTimbri
   sistema: {
     apriCollegamento(url: string): Promise<void>
+    /** La lingua del sistema, per esempio "it-IT" oppure "en-US". */
+    lingua(): Promise<string>
+    /** Versione, motore e architettura: servono alla finestra delle informazioni. */
+    informazioni(): Promise<InformazioniSistema>
     piattaforma: string
   }
 }

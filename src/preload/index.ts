@@ -49,6 +49,8 @@ const api: ApiScena = {
   },
   sistema: {
     apriCollegamento: (url: string) => ipcRenderer.invoke('sistema:apriCollegamento', url),
+    lingua: () => ipcRenderer.invoke('sistema:lingua'),
+    informazioni: () => ipcRenderer.invoke('sistema:informazioni'),
     piattaforma: process.platform
   }
 }

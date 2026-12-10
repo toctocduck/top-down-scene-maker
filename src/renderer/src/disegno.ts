@@ -5,6 +5,7 @@
 // raccogliere i gesti del mouse: le regole del disegno stanno in
 // src/shared/pixel.ts e si possono provare da sole.
 
+import { t } from '../../shared/i18n'
 import { RGB_GB } from '../../shared/palette'
 import {
   contorno,
@@ -65,10 +66,10 @@ export class EditorDisegno {
   constructor(private readonly opzioni: OpzioniEditorDisegno, tela: HTMLCanvasElement) {
     this.tela = tela
     const ctx = tela.getContext('2d')
-    if (!ctx) throw new Error('Canvas non disegnabile')
+    if (!ctx) throw new Error(t('Canvas non disegnabile'))
     this.ctx = ctx
     const contenitore = tela.parentElement
-    if (!contenitore) throw new Error('Area del disegno non trovata')
+    if (!contenitore) throw new Error(t('Area del disegno non trovata'))
     this.contenitore = contenitore
     this.collegaEventi()
     this.adatta()
@@ -94,9 +95,13 @@ export class EditorDisegno {
   /** Riepilogo in parole semplici: dimensioni e quanti pixel per colore. */
   get riepilogo(): string {
     const conteggi = contaColori(this.disegno)
-    const nomi = ['scurissimo', 'scuro', 'chiaro', 'chiarissimo']
+    const nomi = [t('scurissimo'), t('scuro'), t('chiaro'), t('chiarissimo')]
     const parti = conteggi.map((n, i) => `${nomi[i]} ${n}`).join(' · ')
-    return `${this.disegno.colonne} x ${this.disegno.righe} pixel · ${parti}`
+    return t('{colonne} x {righe} pixel · {parti}', {
+      colonne: this.disegno.colonne,
+      righe: this.disegno.righe,
+      parti
+    })
   }
 
   /** Vero se il disegno si puo' usare come tileset (lati multipli di 8). */
@@ -165,8 +170,10 @@ export class EditorDisegno {
     this.opzioni.onCambia()
     this.opzioni.onMessaggio(
       quanti > 0
-        ? `Contorno aggiunto su ${quanti} pixel.`
-        : 'Non c\u2019e\u0300 niente da contornare: il disegno e\u0300 tutto del colore di sfondo.'
+        ? t('Contorno aggiunto su {n} pixel.', { n: quanti })
+        : t(
+            'Non c’è niente da contornare: il disegno è tutto del colore di sfondo.'
+          )
     )
   }
 
@@ -221,7 +228,7 @@ export class EditorDisegno {
     canvas.width = this.disegno.colonne
     canvas.height = this.disegno.righe
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('Canvas non disponibile')
+    if (!ctx) throw new Error(t('Canvas non disponibile'))
     const dati = new Uint8ClampedArray(this.pixelRgba())
     ctx.putImageData(new ImageData(dati, this.disegno.colonne, this.disegno.righe), 0, 0)
     return canvas.toDataURL('image/png')
@@ -326,7 +333,7 @@ export class EditorDisegno {
       ctx.stroke()
     }
 
-    // Linee piu' marcate ogni 8 pixel: e' la griglia dei tile del Game Boy.
+    // Linee più marcate ogni 8 pixel: e' la griglia dei tile del Game Boy.
     ctx.strokeStyle = COLORI_TILE
     ctx.lineWidth = 1
     ctx.beginPath()

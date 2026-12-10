@@ -3,6 +3,7 @@
 // si puo' controllare e riparare anche a mano nel file JSON.
 
 import { copiaBlocco, type BloccoTile, type Scena } from './doc'
+import { t } from './i18n'
 
 /** Il lato massimo, in tile, di un timbro. */
 export const LATO_MASSIMO_TIMBRO = 64
@@ -90,8 +91,11 @@ export function tilePieniTimbro(t: Timbro): number {
 }
 
 /** Riga da mostrare accanto al nome. */
-export function descriviTimbro(t: Timbro): string {
-  return `${t.blocco.w} x ${t.blocco.h} tile, ${tilePieniTimbro(t)} pieni`
+export function descriviTimbro(timbro: Timbro): string {
+  const pieni = tilePieniTimbro(timbro)
+  const misure = { w: timbro.blocco.w, h: timbro.blocco.h }
+  if (pieni === 1) return t('{w} x {h} tile, 1 pieno', misure)
+  return t('{w} x {h} tile, {n} pieni', { ...misure, n: pieni })
 }
 
 /** Rilegge l'elenco intero, saltando le voci rovinate. */

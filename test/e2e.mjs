@@ -32,7 +32,7 @@ class App {
   static async avvia() {
     const processo = spawn(
       join(RADICE, 'node_modules/electron/dist/electron'),
-      [RADICE, `--remote-debugging-port=${PORTA}`, `--user-data-dir=${datiUtente}`],
+      [RADICE, `--remote-debugging-port=${PORTA}`, `--user-data-dir=${datiUtente}`, '--lang=it-IT'],
       { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env } }
     )
     const app = new App(processo)
@@ -51,7 +51,7 @@ class App {
         // l'app sta ancora partendo
       }
     }
-    if (!pagine) throw new Error('L\u2019app non si e\u0300 avviata')
+    if (!pagine) throw new Error('L’app non si è avviata')
 
     const pagina = pagine.find((p) => p.type === 'page')
     await app.collega(pagina.webSocketDebuggerUrl)
@@ -375,7 +375,7 @@ function preparaLibreria() {
 async function main() {
   preparaProgettoGbStudio()
   preparaLibreria()
-  console.log('Avvio dell\u2019app…')
+  console.log('Avvio dell’app…')
   const app = await App.avvia()
 
   try {
@@ -391,10 +391,10 @@ async function main() {
         zoom: window.__scenaGbc.tela.percentualeZoom
       };
     `)
-    verifica('La finestra si apre e la scena predefinita e\u0300 20x18 tile', info.colonne === 20 && info.righe === 18, JSON.stringify(info))
-    verifica('Il tileset di esempio e\u0300 caricato', info.tileset === '64x16', info.tileset)
+    verifica('La finestra si apre e la scena predefinita è 20x18 tile', info.colonne === 20 && info.righe === 18, JSON.stringify(info))
+    verifica('Il tileset di esempio è caricato', info.tileset === '64x16', info.tileset)
     verifica('La scena di benvenuto ha del disegno', info.tilePieni > 300, `${info.tilePieni} tile`)
-    verifica('Nessun errore JavaScript all\u2019avvio', app.errori.length === 0, app.errori[0] ?? '')
+    verifica('Nessun errore JavaScript all’avvio', app.errori.length === 0, app.errori[0] ?? '')
     await app.screenshot('fase1-01-avvio')
 
     // ---------- 2. Pennello ----------
@@ -459,7 +459,7 @@ async function main() {
       const s = window.__scenaGbc.sessione;
       return s.scena.tile[1 * s.scena.colonne + 1];
     `)
-    verifica('Ripeti rifa\u0300 la modifica', dopoRipeti === -1, `tile=${dopoRipeti}`)
+    verifica('Ripeti rifà la modifica', dopoRipeti === -1, `tile=${dopoRipeti}`)
 
     // ---------- 5. Riempimento ----------
     await app.clicSu('[data-strumento="riempi"]')
@@ -493,7 +493,7 @@ async function main() {
     })
     await attendi(120)
     const spazioAttivo = await app.valuta('return window.__scenaGbc.tela.spazioPremuto;')
-    verifica('Il tasto Spazio attiva la modalita\u0300 sposta vista', spazioAttivo === true)
+    verifica('Il tasto Spazio attiva la modalità sposta vista', spazioAttivo === true)
     await app.trascina(punto(5, 5), { x: punto(5, 5).x + 70, y: punto(5, 5).y + 40 })
     await app.invia('Input.dispatchKeyEvent', {
       type: 'keyUp',
@@ -534,7 +534,7 @@ async function main() {
     await app.tasto('c', { code: 'KeyC', vk: 67, modifiers: 2 })
     await app.tasto('v', { code: 'KeyV', vk: 86, modifiers: 2 })
     const inIncolla = await app.valuta('return Boolean(window.__scenaGbc.tela.incolla);')
-    verifica('Ctrl+C e Ctrl+V preparano l\u2019incolla', inIncolla === true)
+    verifica('Ctrl+C e Ctrl+V preparano l’incolla', inIncolla === true)
     await app.clic(punto2(8, 10).x, punto2(8, 10).y)
     const incollato = await app.valuta(`
       const s = window.__scenaGbc.sessione;
@@ -543,7 +543,7 @@ async function main() {
         if (s.scena.tile[y * s.scena.colonne + x] >= 0) pieni++;
       return pieni;
     `)
-    verifica('L\u2019incolla posa i tile copiati', incollato > 6, `${incollato} tile incollati`)
+    verifica('L’incolla posa i tile copiati', incollato > 6, `${incollato} tile incollati`)
 
     // ---------- 9. Guide trascinabili dai righelli ----------
     await app.clicSu('#adatta')
@@ -662,7 +662,7 @@ async function main() {
       return { x: o.x, y: o.y };
     `)
     verifica(
-      'Lasciando il mouse l\u2019oggetto resta agganciato alla guida',
+      'Lasciando il mouse l’oggetto resta agganciato alla guida',
       [84, 92, 100].includes(dopoAggancio.x),
       `x=${dopoAggancio.x}`
     )
@@ -684,7 +684,7 @@ async function main() {
     // Cancella l'oggetto scelto.
     await app.tasto('Delete', { code: 'Delete', vk: 46 })
     const dopoCanc = await app.valuta('return window.__scenaGbc.sessione.oggetti.length;')
-    verifica('Canc elimina l\u2019oggetto scelto', dopoCanc === 0, `${dopoCanc} oggetti`)
+    verifica('Canc elimina l’oggetto scelto', dopoCanc === 0, `${dopoCanc} oggetti`)
 
     await app.screenshot('fase2-02-oggetti')
 
@@ -756,7 +756,7 @@ async function main() {
         statoGb.esistenti.includes('prato'),
       JSON.stringify(statoGb)
     )
-    verifica('La cartella e\u0300 riconosciuta come progetto GB Studio', statoGb?.sembraProgetto === true)
+    verifica('La cartella è riconosciuta come progetto GB Studio', statoGb?.sembraProgetto === true)
 
     // ---------- 15. Esportazione dentro assets/backgrounds ----------
     // Mettiamo un attore nella scena: cosi' il JSON deve contenerlo davvero.
@@ -772,7 +772,7 @@ async function main() {
       const o = window.__scenaGbc.sessione.oggetti[0];
       return o ? { x: o.x, y: o.y, w: o.w, h: o.h } : null;
     `)
-    verifica('Prima di esportare c\u2019e\u0300 un attore nella scena', oggettoMesso !== null)
+    verifica('Prima di esportare c’è un attore nella scena', oggettoMesso !== null)
 
     await app.valuta(`
       document.getElementById('gb-nome').value = 'Selva Nera';
@@ -796,12 +796,12 @@ async function main() {
     const percorsoPng = join(CARTELLA_GB, 'assets', 'backgrounds', 'selva-nera.png')
     const percorsoOggetti = join(CARTELLA_GB, 'assets', 'backgrounds', 'selva-nera.scena-gbc.json')
     verifica(
-      'Il PNG e\u0300 stato scritto in assets/backgrounds',
+      'Il PNG è stato scritto in assets/backgrounds',
       existsSync(percorsoPng),
       percorsoPng
     )
     verifica(
-      'Il JSON con gli oggetti e\u0300 accanto al PNG',
+      'Il JSON con gli oggetti è accanto al PNG',
       existsSync(percorsoOggetti),
       percorsoOggetti
     )
@@ -823,7 +823,7 @@ async function main() {
         `${dati.formato} ${dati.scena?.colonne}x${dati.scena?.righe}`
       )
       verifica(
-        'Il JSON contiene l\u2019attore con le coordinate in tile',
+        'Il JSON contiene l’attore con le coordinate in tile',
         Array.isArray(dati.oggetti) &&
           dati.oggetti.length === 1 &&
           dati.oggetti[0].tipo === 'attore' &&
@@ -838,13 +838,13 @@ async function main() {
     await attendi(1200)
     const avvisoDoppio = await app.dialogoAperto()
     verifica(
-      'Se lo sfondo esiste gia\u0300 l\u2019app chiede prima di sostituirlo',
-      avvisoDoppio && avvisoDoppio.titolo === 'Sfondo gia\u0300 esistente',
+      'Se lo sfondo esiste già l’app chiede prima di sostituirlo',
+      avvisoDoppio && avvisoDoppio.titolo === 'Sfondo già esistente',
       JSON.stringify(avvisoDoppio?.titolo)
     )
     if (avvisoDoppio) await app.clicDialogo('lascia')
     const ancoraUguale = existsSync(percorsoPng)
-    verifica('Scegliendo "Lascia com\u2019e\u0300" il file resta', ancoraUguale)
+    verifica('Scegliendo "Lascia com’è" il file resta', ancoraUguale)
 
     // ---------- 17. I controlli bloccano una scena non valida ----------
     await app.valuta(`
@@ -864,7 +864,7 @@ async function main() {
       JSON.stringify(avvisoErrore?.titolo)
     )
     verifica(
-      'Il motivo e\u0300 spiegato in italiano semplice',
+      'Il motivo è spiegato in italiano semplice',
       (avvisoErrore?.righe.join(' ') ?? '').includes('troppo piccola')
     )
     if (avvisoErrore) await app.clicDialogo('capito')
@@ -948,7 +948,7 @@ async function main() {
       };
     `)
     verifica(
-      'La libreria mostra l\u2019asset preparato, con anteprima e licenza verde',
+      'La libreria mostra l’asset preparato, con anteprima e licenza verde',
       libreria.carte >= 1 && libreria.nomi.includes('prato-di-prova') && libreria.libere >= 1 &&
         libreria.anteprime >= 1,
       JSON.stringify(libreria)
@@ -1051,9 +1051,9 @@ async function main() {
         info: document.getElementById('asset-info').textContent
       };
     `)
-    verifica('Il pulsante Asset mostra l\u2019editor dei pixel', vistaAsset.assetVisibile && vistaAsset.scenaNascosta, JSON.stringify(vistaAsset))
+    verifica('Il pulsante Asset mostra l’editor dei pixel', vistaAsset.assetVisibile && vistaAsset.scenaNascosta, JSON.stringify(vistaAsset))
     verifica('Ci sono i quattro colori nella tavolozza', vistaAsset.campioni === 4, `${vistaAsset.campioni} campioni`)
-    verifica('Il riepilogo del disegno e\u0300 scritto in chiaro', vistaAsset.info.includes('16 x 16'), vistaAsset.info)
+    verifica('Il riepilogo del disegno è scritto in chiaro', vistaAsset.info.includes('16 x 16'), vistaAsset.info)
     await app.screenshot('fase5-02-modalita-asset')
 
     const campione = await app.posizione('#asset-palette .campione-colore:nth-child(1)')
@@ -1120,7 +1120,7 @@ async function main() {
       dopoUsoAsset.nome === 'Il mio asset' && dopoUsoAsset.larghezza === 8 && dopoUsoAsset.altezza === 8,
       `${dopoUsoAsset.nome} ${dopoUsoAsset.larghezza}x${dopoUsoAsset.altezza}`
     )
-    verifica('Dopo l\u2019uso si torna alla scena', dopoUsoAsset.modo === 'scena', dopoUsoAsset.modo)
+    verifica('Dopo l’uso si torna alla scena', dopoUsoAsset.modo === 'scena', dopoUsoAsset.modo)
     await app.screenshot('fase5-03-asset-usato')
 
 
@@ -1168,14 +1168,14 @@ async function main() {
       };
     `)
     verifica(
-      'Il tileset diventa quello dell\u2019edificio',
+      'Il tileset diventa quello dell’edificio',
       dopoEdificio.tileset === 'Edificio: prova-edificio',
       dopoEdificio.tileset
     )
-    verifica('Nasce l\u2019uscita della porta d\u2019ingresso', dopoEdificio.ingresso === true, 'uscita mancante')
-    verifica('La facciata e\u0300 disegnata nella scena', dopoEdificio.tessere > 0, `${dopoEdificio.tessere} tile`)
+    verifica('Nasce l’uscita della porta d’ingresso', dopoEdificio.ingresso === true, 'uscita mancante')
+    verifica('La facciata è disegnata nella scena', dopoEdificio.tessere > 0, `${dopoEdificio.tessere} tile`)
     verifica('Il modulo si chiude dopo la creazione', dopoEdificio.moduloChiuso === true)
-    verifica('Il pannello mostra l\u2019edificio creato', dopoEdificio.schede === 1, `${dopoEdificio.schede} schede`)
+    verifica('Il pannello mostra l’edificio creato', dopoEdificio.schede === 1, `${dopoEdificio.schede} schede`)
     verifica(
       'Ci sono esterno, due piani e tetto',
       dopoEdificio.bottoni === 4,
@@ -1218,7 +1218,7 @@ async function main() {
       };
     `)
     verifica(
-      'Il piano 1 e\u0300 una stanza di 20 x 18 tile (una schermata Game Boy)',
+      'Il piano 1 è una stanza di 20 x 18 tile (una schermata Game Boy)',
       interno.colonne === 20 && interno.righe === 18,
       `${interno.colonne}x${interno.righe}`
     )
@@ -1246,9 +1246,9 @@ async function main() {
 
     // ---------- 12. Disegnare in fretta: pennello misto, tasto destro, tasti ----------
     await app.clicSu('[data-strumento="pennello"]')
-    const tileUno = await app.posizione('#tileset', 0.0625, 0.083)
+    const tileUno = await app.posizione('#tileset', 0.0625, 0.083, true)
     await app.clic(tileUno.x, tileUno.y)
-    const tileDue = await app.posizione('#tileset', 0.1875, 0.083)
+    const tileDue = await app.posizione('#tileset', 0.1875, 0.083, true)
     await app.mouse('mousePressed', tileDue.x, tileDue.y, { modifiers: 8 })
     await app.mouse('mouseReleased', tileDue.x, tileDue.y, { modifiers: 8, buttons: 0 })
     await attendi(200)
@@ -1256,11 +1256,11 @@ async function main() {
       return { scelti: window.__scenaGbc.tela.tileScelti.slice(), misto: window.__scenaGbc.tela.pennelloMisto };
     `)
     verifica(
-      'Shift + clic sceglie pi\u0300 tile insieme',
+      'Shift + clic sceglie pì tile insieme',
       sceltaMultipla.scelti.length === 2,
       JSON.stringify(sceltaMultipla.scelti)
     )
-    verifica('Il pennello misto e\u0300 acceso', sceltaMultipla.misto === true)
+    verifica('Il pennello misto è acceso', sceltaMultipla.misto === true)
 
     const centroScena = await app.posizione('#tela')
     const strisciaDa = { x: centroScena.x - 60, y: centroScena.y }
@@ -1322,7 +1322,7 @@ async function main() {
     await attendi(150)
     const selezioneTimbro = await app.valuta('return window.__scenaGbc.tela.selezione;')
     verifica(
-      'La selezione per il timbro e\u0300 pronta',
+      'La selezione per il timbro è pronta',
       !!selezioneTimbro && selezioneTimbro.x1 - selezioneTimbro.x0 >= 1,
       JSON.stringify(selezioneTimbro)
     )
@@ -1345,11 +1345,11 @@ async function main() {
       };
     `)
     verifica(
-      'Il timbro compare nell\u2019elenco',
+      'Il timbro compare nell’elenco',
       dopoSalvataggio.nomi.length === 1 && dopoSalvataggio.nomi[0] === 'albero',
       JSON.stringify(dopoSalvataggio.nomi)
     )
-    verifica('La scheda del timbro e\u0300 disegnata', dopoSalvataggio.schede === 1)
+    verifica('La scheda del timbro è disegnata', dopoSalvataggio.schede === 1)
 
     const miniatura = await app.valuta(`
       const img = document.querySelector('#elenco-timbri .scheda-timbro img.miniatura');
@@ -1363,7 +1363,7 @@ async function main() {
       JSON.stringify(miniatura)
     )
     verifica(
-      'Il disegnino e\u0300 un PNG pronto da mostrare',
+      'Il disegnino è un PNG pronto da mostrare',
       miniatura?.inizio === 'data:image/png;base64,',
       miniatura?.inizio ?? 'niente'
     )
@@ -1371,12 +1371,12 @@ async function main() {
     const fileTimbri = join(datiUtente, 'timbri.json')
     const suDisco = existsSync(fileTimbri) ? JSON.parse(readFileSync(fileTimbri, 'utf8')) : []
     verifica(
-      'Il timbro e\u0300 scritto sul disco',
+      'Il timbro è scritto sul disco',
       Array.isArray(suDisco) && suDisco.length === 1 && suDisco[0].nome === 'albero',
       JSON.stringify(suDisco.length)
     )
     verifica(
-      'Sul disco c\u2019e\u0300 anche il disegnino',
+      'Sul disco c’è anche il disegnino',
       typeof suDisco[0]?.anteprima === 'string' && suDisco[0].anteprima.startsWith('data:image/png'),
       typeof suDisco[0]?.anteprima
     )
@@ -1428,6 +1428,91 @@ async function main() {
       'Il timbro si elimina con un clic',
       dopoElimina.quanti === 0 && dopoElimina.schede === 0 && fileDopo.length === 0,
       JSON.stringify(dopoElimina)
+    )
+
+    // --- 14. Il "?" delle informazioni e la lingua ---
+    await app.clicSu('#informazioni')
+    await attendi(400)
+    const informazioni = await app.valuta(`
+      return {
+        aperto: document.getElementById('velo-informazioni').classList.contains('aperto'),
+        versione: document.getElementById('info-versione').textContent,
+        sistema: document.getElementById('info-sistema').textContent,
+        titolo: document.querySelector('#velo-informazioni h2').textContent
+      };
+    `)
+    verifica('Il "?" apre la finestra delle informazioni', informazioni.aperto === true)
+    verifica(
+      'La finestra dice la versione e l\u2019architettura',
+      /^Versione \d+\.\d+\.\d+ · Linux /.test(informazioni.versione),
+      informazioni.versione
+    )
+    verifica(
+      'La finestra mostra il motore e la lingua',
+      informazioni.sistema.includes('Electron') && informazioni.sistema.includes('it'),
+      informazioni.sistema
+    )
+    await app.screenshot('fase8-01-informazioni')
+
+    await app.tasto('Escape', { code: 'Escape', vk: 27 })
+    await attendi(300)
+    const dopoEsc = await app.valuta(`
+      return document.getElementById('velo-informazioni').classList.contains('aperto');
+    `)
+    verifica('Esc chiude la finestra delle informazioni', dopoEsc === false)
+
+    // Passiamo all'inglese: devono cambiare etichette, menu e messaggi.
+    const inItaliano = await app.valuta(`
+      return {
+        strumento: document.querySelector('[data-strumento="pennello"]').textContent.trim(),
+        pannello: document.querySelector('.pannello.destra .sezione-titolo').textContent.trim(),
+        kit: document.querySelector('#kit-categoria option').textContent.trim(),
+        lingua: window.__scenaGbc.lingua()
+      };
+    `)
+    verifica('All\u2019avvio la lingua e\u0300 l\u2019italiano', inItaliano.lingua === 'it', inItaliano.lingua)
+
+    await app.valuta("window.__scenaGbc.cambiaLingua('en'); return true;")
+    await attendi(500)
+    const inInglese = await app.valuta(`
+      return {
+        strumento: document.querySelector('[data-strumento="pennello"]').textContent.trim(),
+        pannello: document.querySelector('.pannello.destra .sezione-titolo').textContent.trim(),
+        kit: document.querySelector('#kit-categoria option').textContent.trim(),
+        titoloFinestra: document.querySelector('#timbro-nome').getAttribute('title'),
+        lingua: window.__scenaGbc.lingua()
+      };
+    `)
+    verifica('In inglese il pulsante diventa Brush', inInglese.strumento === 'Brush', inInglese.strumento)
+    verifica(
+      'In inglese il pannello diventa Your scene',
+      inInglese.pannello === 'Your scene',
+      inInglese.pannello
+    )
+    verifica(
+      'In inglese il menu dei kit si traduce',
+      inInglese.kit === 'Pick a kit...',
+      inInglese.kit
+    )
+    verifica(
+      'In inglese anche i suggerimenti si traducono',
+      inInglese.titoloFinestra === 'Stamp name',
+      String(inInglese.titoloFinestra)
+    )
+    await app.screenshot('fase8-02-inglese')
+
+    await app.valuta("window.__scenaGbc.cambiaLingua('it'); return true;")
+    await attendi(500)
+    const tornatoItaliano = await app.valuta(`
+      return {
+        strumento: document.querySelector('[data-strumento="pennello"]').textContent.trim(),
+        lingua: window.__scenaGbc.lingua()
+      };
+    `)
+    verifica(
+      'Si torna all\u2019italiano senza perdere niente',
+      tornatoItaliano.strumento === 'Pennello' && tornatoItaliano.lingua === 'it',
+      tornatoItaliano.strumento
     )
 
     verifica('Nessun errore JavaScript durante le prove', app.errori.length === 0, app.errori[0] ?? '')

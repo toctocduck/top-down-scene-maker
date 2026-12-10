@@ -13,7 +13,7 @@ export const RGB_GB: ReadonlyArray<readonly [number, number, number]> = [
 ]
 
 /** Nomi leggibili dei quattro colori, usati nell'interfaccia. */
-export const NOMI_COLORI = ['piu\u0300 scuro', 'scuro', 'chiaro', 'piu\u0300 chiaro'] as const
+export const NOMI_COLORI = ['più scuro', 'scuro', 'chiaro', 'più chiaro'] as const
 
 /**
  * Dato un colore qualsiasi, restituisce quale dei quattro colori Game Boy

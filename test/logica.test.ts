@@ -1,6 +1,7 @@
 // Prove automatiche della logica: nessuna finestra, solo calcoli.
 // Si lanciano con "npm test".
 
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   contaColori,
@@ -56,6 +57,14 @@ import { Cronologia, fotografia } from '../src/shared/history'
 import { descriviModello, generaEdificio, normalizzaModello } from '../src/shared/edificio'
 import { tilesetDelleCategorie } from '../src/shared/kit-tileset'
 import {
+  impostaLingua,
+  linguaAttuale,
+  linguaDaSistema,
+  quanteTraduzioni,
+  t
+} from '../src/shared/i18n'
+import { INGLESE } from '../src/shared/testi-en'
+import {
   creaTimbro,
   descriviTimbro,
   normalizzaElencoTimbri,
@@ -70,7 +79,7 @@ import { validaSfondo } from '../src/shared/validate'
 // ------------------------------ Colori ------------------------------
 
 describe('palette Game Boy', () => {
-  it('riconosce il colore piu\u0300 vicino', () => {
+  it('riconosce il colore più vicino', () => {
     expect(indiceColorePiuVicino(7, 24, 33)).toBe(0)
     expect(indiceColorePiuVicino(224, 248, 207)).toBe(3)
     // Un grigio scuro deve finire sul colore scuro, non sul chiaro.
@@ -79,7 +88,7 @@ describe('palette Game Boy', () => {
     expect(indiceColorePiuVicino(220, 220, 220)).toBe(3)
   })
 
-  it('riduce un\u2019immagine arbitraria ai soli quattro colori', () => {
+  it('riduce un’immagine arbitraria ai soli quattro colori', () => {
     const dati = new Uint8ClampedArray([
       255, 0, 0, 255, // rosso -> il piu' simile
       0, 0, 0, 0, // trasparente -> diventa chiarissimo
@@ -133,7 +142,7 @@ describe('la scena di tile', () => {
     expect(leggiTile(scena, 11, 0)).toBe(-1)
   })
 
-  it('riempie solo l\u2019area collegata', () => {
+  it('riempie solo l’area collegata', () => {
     const scena = creaScena(5, 5)
     // Un muro verticale divide la scena in due.
     for (let y = 0; y < 5; y++) scriviTile(scena, 2, y, 1)
@@ -195,14 +204,14 @@ function tilesetDiProva(): Tileset {
   return { larghezza: 16, altezza: 8, dati }
 }
 
-describe('composizione dell\u2019immagine', () => {
+describe('composizione dell’immagine', () => {
   it('ha la misura in pixel della scena', () => {
     const scena = creaScena(20, 18)
     const pixels = componiPixels(scena, tilesetDiProva())
     expect(pixels.length).toBe(160 * 144 * 4)
   })
 
-  it('dove non disegni mette il colore piu\u0300 chiaro', () => {
+  it('dove non disegni mette il colore più chiaro', () => {
     const scena = creaScena(1, 1)
     const pixels = componiPixels(scena, tilesetDiProva())
     expect([pixels[0], pixels[1], pixels[2]]).toEqual(RGB_GB[3])
@@ -373,7 +382,7 @@ describe('controlli prima di esportare', () => {
     expect(esito.errori.some((e) => e.includes('troppo lungo'))).toBe(true)
   })
 
-  it('rifiuta un\u2019area oltre 1.048.320 pixel', () => {
+  it('rifiuta un’area oltre 1.048.320 pixel', () => {
     // 2040 x 800 = 1.632.000: i lati vanno bene, l'area no.
     const esito = validaSfondo({ larghezza: 2040, altezza: 800 })
     expect(esito.valido).toBe(false)
@@ -408,7 +417,7 @@ describe('cronologia', () => {
     guide: []
   })
 
-  it('annulla e ripete piu\u0300 passi', () => {
+  it('annulla e ripete più passi', () => {
     const cronologia = new Cronologia()
     cronologia.inizia(stato(1))
     cronologia.conferma(stato(2))
@@ -423,7 +432,7 @@ describe('cronologia', () => {
     expect(cronologia.puoAnnullare).toBe(false)
   })
 
-  it('non registra un passo se non e\u0300 cambiato nulla', () => {
+  it('non registra un passo se non è cambiato nulla', () => {
     const cronologia = new Cronologia()
     cronologia.inizia(stato(1))
     cronologia.conferma(stato(1))
@@ -459,7 +468,7 @@ describe('nomi per gli sfondi di GB Studio', () => {
   })
 
   it('toglie accenti e caratteri strani', () => {
-    expect(normalizzaNomeSfondo('Citta\u0300 Perduta!')).toBe('citta-perduta')
+    expect(normalizzaNomeSfondo('Città Perduta!')).toBe('citta-perduta')
     expect(normalizzaNomeSfondo('  ...ciao??  ')).toBe('ciao')
   })
 
@@ -509,7 +518,7 @@ describe('lettura del file .gbsproj', () => {
     })
   })
 
-  it('non si rompe se il file e\u0300 rovinato', () => {
+  it('non si rompe se il file è rovinato', () => {
     expect(leggiMetadatiProgetto('non sono json', 'prova')).toEqual({
       nome: 'prova',
       tipo: 'classico',
@@ -518,12 +527,11 @@ describe('lettura del file .gbsproj', () => {
   })
 })
 
-describe('istruzioni dopo l\u2019esportazione', () => {
+describe('istruzioni dopo l’esportazione', () => {
   it('dice il percorso e ricorda di riaprire GB Studio', () => {
     const righe = istruzioniDopoEsportazione(
       '/progetto/assets/backgrounds/prato.png',
-      '/progetto/assets/backgrounds/prato.scena-gbc.json',
-      'moderno'
+      '/progetto/assets/backgrounds/prato.scena-gbc.json'
     )
     expect(righe.join(' ')).toContain('prato.png')
     expect(righe.join(' ')).toContain('prato.scena-gbc.json')
@@ -579,7 +587,7 @@ describe('lettura del registro di GB Studio', () => {
     expect(voci[1].libera).toBe(true) // OFL-1.1
   })
 
-  it('costruisce l\u2019indirizzo dell\u2019anteprima codificando gli spazi', () => {
+  it('costruisce l’indirizzo dell’anteprima codificando gli spazi', () => {
     const voci = daRegistroPlugin(risposta)
     expect(voci[0].immagine).toBe(
       'https://plugins.gbstudio.dev/Tomo/Dotton_Font_jaJP/screenshots/font_bitmap.png'
@@ -682,12 +690,12 @@ describe('file di un repository GitHub', () => {
 })
 
 describe('licenze spiegate in italiano', () => {
-  it('dice quando e\u0300 libera e senza attribuzione', () => {
+  it('dice quando è libera e senza attribuzione', () => {
     expect(descriviLicenza('CC0-1.0').libera).toBe(true)
     expect(descriviLicenza('CC0-1.0').testo).toContain('nessuna attribuzione')
   })
 
-  it('dice quando serve citare l\u2019autore', () => {
+  it('dice quando serve citare l’autore', () => {
     const d = descriviLicenza('CC-BY-4.0')
     expect(d.libera).toBe(true)
     expect(d.testo).toContain('citare')
@@ -696,12 +704,12 @@ describe('licenze spiegate in italiano', () => {
   it('blocca le licenze esclusive', () => {
     const d = descriviLicenza('Exclusive License')
     expect(d.libera).toBe(false)
-    expect(d.testo).toContain('non e\u0300 libera')
+    expect(d.testo).toContain('non è libera')
   })
 
   it('tratta la licenza assente come da verificare', () => {
     expect(descriviLicenza('').libera).toBe(false)
-    expect(descriviLicenza('').testo).toContain('chiedi all\u2019autore')
+    expect(descriviLicenza('').testo).toContain('chiedi all’autore')
   })
 })
 
@@ -724,7 +732,7 @@ describe('catalogo curato', () => {
 })
 
 describe('file e PNG', () => {
-  it('legge le misure da un\u2019intestazione PNG', () => {
+  it('legge le misure da un’intestazione PNG', () => {
     const png = new Uint8Array(24)
     png.set([137, 80, 78, 71, 13, 10, 26, 10], 0)
     png[8] = 0
@@ -831,7 +839,7 @@ describe('disegno di un asset', () => {
     expect(leggiPixel(d, 0, 0)).toBe(3)
   })
 
-  it('cambiare dimensioni non perde quello che c\u2019e\u0300', () => {
+  it('cambiare dimensioni non perde quello che c’è', () => {
     const d = creaDisegno(4, 4, 3)
     mettiPixel(d, 1, 1, 0)
     const grande = ridimensionaDisegno(d, 8, 8, 2)
@@ -1033,10 +1041,10 @@ describe('timbri', () => {
     ])
     expect(elenco.map((t) => t.nome)).toEqual(['buono', 'con buchi'])
     expect(elenco[1].blocco.dati).toEqual([1, -1, -1, -1])
-    expect(descriviTimbro(elenco[0])).toBe('2 x 1 tile, 1 pieni')
+    expect(descriviTimbro(elenco[0])).toBe('2 x 1 tile, 1 pieno')
   })
 
-  it('si ricorda la miniatura, ma solo se e\u0300 una vera immagine', () => {
+  it('si ricorda la miniatura, ma solo se è una vera immagine', () => {
     const scena = creaScena(4, 4)
     const disegnino = 'data:image/png;base64,AAAA'
     const conMiniatura = creaTimbro('con', scena, 0, 0, 1, 1, disegnino)
@@ -1059,5 +1067,70 @@ describe('timbri', () => {
     })
     expect(rotta?.anteprima).toBeUndefined()
     expect(rotta?.nome).toBe('rotta')
+  })
+})
+
+
+// ---------------------------------------------------------------------------
+// La lingua dell'interfaccia: italiano o inglese, scelta dal sistema.
+// ---------------------------------------------------------------------------
+
+describe('lingua', () => {
+  it('italiano se il sistema parla italiano, inglese in tutti gli altri casi', () => {
+    expect(linguaDaSistema('it-IT')).toBe('it')
+    expect(linguaDaSistema('it')).toBe('it')
+    expect(linguaDaSistema('IT_it')).toBe('it')
+    expect(linguaDaSistema('en-US')).toBe('en')
+    expect(linguaDaSistema('de-DE')).toBe('en')
+    expect(linguaDaSistema('fr')).toBe('en')
+    expect(linguaDaSistema('')).toBe('en')
+    expect(linguaDaSistema(null)).toBe('en')
+    expect(linguaDaSistema(undefined)).toBe('en')
+  })
+
+  it('traduce e riempie i segnaposto, e torna indietro', () => {
+    impostaLingua('it')
+    expect(linguaAttuale()).toBe('it')
+    expect(t('Cerca')).toBe('Cerca')
+
+    impostaLingua('en')
+    expect(linguaAttuale()).toBe('en')
+    expect(t('Cerca')).toBe('Search')
+    expect(t('{nome}: {totale} tile. Scelto il numero {n}.', { nome: 'X', totale: 8, n: 2 })).toBe(
+      'X: 8 tiles. Number 2 picked.'
+    )
+
+    // Una frase senza traduzione resta in italiano invece di sparire.
+    expect(t('Frase mai tradotta')).toBe('Frase mai tradotta')
+
+    // La stessa parola in due contesti diversi.
+    expect(t('Annulla')).toBe('Undo')
+    expect(t('Annulla', undefined, 'finestra')).toBe('Cancel')
+
+    impostaLingua('it')
+    expect(t('Cerca')).toBe('Cerca')
+  })
+
+  it('la tabella inglese e\u0300 completa e coerente', () => {
+    const chiavi = Object.keys(INGLESE)
+    expect(quanteTraduzioni()).toBe(chiavi.length)
+    expect(chiavi.length).toBeGreaterThan(250)
+
+    for (const chiave of chiavi) {
+      const valore = INGLESE[chiave]
+      expect(valore.trim().length).toBeGreaterThan(0)
+      // Gli stessi segnaposto di qua e di la'.
+      const segnapostoChiave = [...chiave.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+      const segnapostoValore = [...valore.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+      expect(segnapostoValore).toEqual(segnapostoChiave)
+    }
+  })
+
+  it('nessuna chiave doppia nella tabella', () => {
+    const testo = readFileSync(new URL('../src/shared/testi-en.ts', import.meta.url), 'utf8')
+    const chiavi = [...testo.matchAll(/^  (?:'((?:[^'\\]|\\.)*)'|([A-Za-z_][\w]*))\s*:/gm)].map(
+      (m) => m[1] ?? m[2]
+    )
+    expect(chiavi.length).toBe(new Set(chiavi).size)
   })
 })
