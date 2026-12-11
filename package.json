@@ -1,7 +1,7 @@
 {
   "name": "scena-gbc",
   "productName": "Top-Down Scene Maker",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Editor di mappe e sfondi a tile per Game Boy Color, per GB Studio",
   "author": {
     "name": "toctocduck"

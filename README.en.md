@@ -1,5 +1,7 @@
 # Top-Down Scene Maker
 
+[Italiano](README.md) · **English**
+
 A tile map editor for Game Boy Color, made for people working with GB Studio.
 
 GB Studio has no background editor: a scene is drawn on top of a 160x144 PNG that uses
@@ -19,7 +21,7 @@ The interface is in Italian and English: at startup the app reads the system lan
 speaks Italian if the system is in Italian and English in every other case. It runs on
 Linux.
 
-Current version: 0.2.0. The Italian version of this file is [README.md](README.md).
+Current version: 0.3.0. The Italian version of this file is [README.md](README.md).
 
 ## Install
 
@@ -31,8 +33,8 @@ architectures (ARM, 32-bit) or for macOS and Windows.
 
 | File | What it is for |
 | --- | --- |
-| `Top-Down-Scene-Maker-0.2.0-x86_64.AppImage` | nothing to install: make it executable (`chmod +x`) and open it |
-| `scena-gbc_0.2.0_amd64.deb` | `sudo apt install ./scena-gbc_0.2.0_amd64.deb` |
+| `Top-Down-Scene-Maker-0.3.0-x86_64.AppImage` | nothing to install: make it executable (`chmod +x`) and open it |
+| `scena-gbc_0.3.0_amd64.deb` | `sudo apt install ./scena-gbc_0.3.0_amd64.deb` |
 
 The `.deb` is called `scena-gbc` because that is the technical name of the project, the
 one that also decides the data folder. In the applications menu it shows up as
@@ -166,16 +168,24 @@ At the top, next to the brand, there are two buttons: **Scene** and **Asset**. I
 mode the app becomes a small pixel editor for sprites, objects, tiles and small
 backgrounds:
 
-- four colors only, the Game Boy ones, with brush, eraser, fill and color picker;
+- the four Game Boy colors with brush, eraser, fill and color picker, plus
+  **transparent** (the fifth swatch, the checkerboard one) to leave holes;
 - sizes from 1 to 128 pixels per side, with **Apply size** that keeps what you already
   drew;
 - **Mirror**, **Invert**, **Outline** (adds a dark border around the shape), **Clear**,
   **Undo** and **Redo**;
+- **Transparent background** punches out the background without touching the drawing:
+  the shape stays, the rest becomes a hole. That is what sprites need, since on Game Boy
+  they have a transparent border;
 - lines every 8 pixels, which are the edges of the Game Boy tiles;
 - **Save to library** puts the drawing in your library with its card;
 - **Use as tileset** loads it straight as the scene tileset (the size must be a
   multiple of 8);
 - **Export PNG** saves the file wherever you want.
+
+The holes really end up in the PNG (the tests check the saved file). If you then use the
+drawing as a scene tileset, the app fills the holes with the lightest color and tells
+you: a background cannot have transparency.
 
 ### Ready-made buildings
 
@@ -302,6 +312,22 @@ names do not change with the interface language.
 Every time an image comes in, an imported tileset or a downloaded asset, the pixels are
 brought back to the nearest official color. You cannot export something out of spec.
 
+Backgrounds for GB Studio always come out in four solid colors, with no transparency.
+Transparency is for **sprites**: PNGs saved from the asset editor can have empty pixels,
+and those stay empty in the file.
+
+## Included examples
+
+In `esempi/zombino/` there are four 16x16 sprites (front, back, left, right), drawn by
+hand in Asset mode with a transparent background. They are by toctocduck, MIT license
+like the rest of the project: you can copy them, change them, put them in a commercial
+game.
+
+To have them in the app library, copy the four folders into
+`~/.config/Top-Down Scene Maker/libreria/`: each one already has the PNG and its card
+with author and license. `esempi/zombino/anteprima.png` shows them enlarged and
+`esempi/zombino/LEGGIMI.md` explains everything.
+
 ## Keyboard shortcuts
 
 | Key | What it does |
@@ -395,13 +421,14 @@ npm run test:e2e
 
 There are two test rounds, both kept green before every commit.
 
-`npm test` runs 93 checks on the calculations, without opening windows: colors and
+`npm test` runs 98 checks on the calculations, without opening windows: colors and
 palette reduction, scene handling, copy and paste, snapping, GB Studio rules, undo and
 redo, file names, licenses, parsing GitHub and GB Studio registry responses, pixel
-drawing rules (fill, mirror, outline, resize, crop), stamps, and language (system
+drawing rules (fill, mirror, outline, resize, crop), transparency (holes, mirror,
+outline, PNG with zero alpha), stamps, and language (system
 detection, placeholders, translation table without duplicates).
 
-`npm run test:e2e` runs 119 checks on the real app: it opens it through Electron's debug
+`npm run test:e2e` runs 126 checks on the real app: it opens it through Electron's debug
 bridge and drives it like a person would. Clicks, drags, wheel, keys; then it checks the
 internal state, the files written to disk and in some cases the screen pixels (for
 example that the snapping line is really magenta). Screenshots land in
@@ -410,8 +437,9 @@ example that the snapping line is really magenta). Screenshots land in
 
 What they cover, in practice: drawing and tools, the kit, asset mode with saving to the
 library, buildings with files on disk and moving from one floor to another, stamps with
-their thumbnail, export to a fake GB Studio project with the real structure (PNG checked
-with ImageMagick, JSON with the positions), downloading an asset from GitHub with its
+their thumbnail, transparency with the holed PNG checked on disk,
+export to a fake GB Studio project with the real structure (PNG checked with ImageMagick,
+JSON with the positions), downloading an asset from GitHub with its
 license card, rejecting addresses outside the allowed list, the about window, and
 switching the interface from Italian to English and back.
 
@@ -425,7 +453,9 @@ Tested, with the automated checks and by hand:
 - the language: the e2e checks start in Italian, switch to English and come back,
   checking buttons, panels, kit menu and tooltips; starting in English was tried by hand
   with `--lang=en-US`;
-- the about window: opens from the "?", shows version and architecture, closes with Esc.
+- the about window: opens from the "?", shows version and architecture, closes with Esc;
+- transparency: the tests count the holes in the drawing and check that the saved PNG
+  has a minimum alpha of zero; I also looked at the example sprites enlarged.
 
 Not tested, or only partly, worth knowing before trusting it:
 
@@ -436,6 +466,9 @@ Not tested, or only partly, worth knowing before trusting it:
 - **Wayland.** Only X11. Space plus drag and dragging guides may behave differently.
 - **Very large scenes.** The limits (2040 px per side, 1,048,320 px of area) are checked
   by the tests, but I never drew a million pixel map by hand to see how zoom behaves.
+- **Sprites with transparency inside GB Studio.** The PNG has the right alpha, checked on
+  the file; I did not import a sprite into a real GB Studio project to see how it shows
+  it.
 - **How it looks on a Game Boy.** The four colors are checked pixel by pixel in the
   exported files; how they look on a real console or an emulator is something I have not
   looked at.
@@ -450,6 +483,26 @@ Not tested, or only partly, worth knowing before trusting it:
   match, but there is no native speaker reviewing them: some sentences may sound stiff.
 - **Other architectures.** x86_64 only: on ARM (Raspberry Pi, ARM laptops) the packages
   were neither built nor tried.
+
+## How it was written (AI assistance)
+
+This program was written together with an AI agent, and I say it here because it feels
+more honest than keeping quiet about it.
+
+- The agent is **Mistral Vibe**, the terminal program from Mistral AI: it reads the
+  project, writes the code, runs the tests and builds the packages.
+- The model configured in Vibe during development is `deepseek-v4-1-flash-1017` (you
+  can read it in `~/.vibe/config.toml`, under `active_model`). Vibe lets you change
+  model, so different sessions may have run on different models.
+- Decisions stay with a person: what the program should do, how it should look, what
+  comes first, what gets published. The code and the tests are written by the agent on
+  request, with the human trying the app at every stage and saying what is wrong.
+- The automated tests are written by the same agent that writes the code: they protect
+  what used to work, they are not an independent check.
+- The app sends nothing to an AI model while you use it: it works locally. The only
+  network connections are the asset search ones, towards the sites you pick.
+- The English translation is complete and checked by the tests, but no native speaker
+  reviewed it.
 
 ## License
 

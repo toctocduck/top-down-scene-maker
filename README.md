@@ -1,5 +1,7 @@
 # Top-Down Scene Maker
 
+**Italiano** · [English](README.en.md)
+
 Editor di mappe a tile per Game Boy Color, pensato per chi lavora con GB Studio.
 
 GB Studio non ha un editor di sfondi: la scena si disegna sopra un PNG da 160x144
@@ -19,7 +21,7 @@ L'interfaccia è in italiano e in inglese: all'avvio l'app guarda la lingua del
 sistema, parla italiano se il sistema è in italiano e inglese in tutti gli altri casi.
 Gira su Linux.
 
-Versione attuale: 0.2.0. La versione in inglese di questo file è [README.en.md](README.en.md).
+Versione attuale: 0.3.0. La versione in inglese di questo file è [README.en.md](README.en.md).
 
 ## Installare
 
@@ -31,8 +33,8 @@ altre architetture (ARM, 32 bit) né per macOS o Windows.
 
 | File | A cosa serve |
 | --- | --- |
-| `Top-Down-Scene-Maker-0.2.0-x86_64.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
-| `scena-gbc_0.2.0_amd64.deb` | `sudo apt install ./scena-gbc_0.2.0_amd64.deb` |
+| `Top-Down-Scene-Maker-0.3.0-x86_64.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
+| `scena-gbc_0.3.0_amd64.deb` | `sudo apt install ./scena-gbc_0.3.0_amd64.deb` |
 
 Il pacchetto `.deb` si chiama `scena-gbc` perché è il nome tecnico del progetto, quello
 che decide anche la cartella dei dati. Nel menu delle applicazioni compare comunque
@@ -169,16 +171,24 @@ In alto, accanto al marchio, ci sono due pulsanti: **Scena** e **Asset**. In mod
 Asset l'app diventa un piccolo editor di pixel per disegnare sprite, oggetti, tile e
 sfondi piccoli:
 
-- quattro colori soli, quelli Game Boy, con pennello, gomma, secchia e contagocce;
+- i quattro colori Game Boy con pennello, gomma, secchia e contagocce, più il
+  **trasparente** (il quinto campione, quello a scacchiera) per lasciare i buchi;
 - misure da 1 a 128 pixel per lato, con **Applica dimensioni** che non butta via il
   disegno già fatto;
 - **Specchio**, **Inverti**, **Contorno** (aggiunge il bordo scuro intorno alla figura),
   **Svuota**, **Annulla** e **Ripeti**;
+- **Sfondo trasparente** buca il fondo senza toccare il disegno: resta la figura, il resto
+  diventa un buco. È quello che serve agli sprite, che sul Game Boy hanno il contorno
+  trasparente;
 - linee ogni 8 pixel, che sono i confini dei tile del Game Boy;
 - **Salva nella libreria** mette il disegno nella tua libreria con la sua scheda;
 - **Usa come tileset** lo carica subito come tileset della scena (servono misure
   multiple di 8);
 - **Esporta PNG** salva il file dove vuoi.
+
+I buchi finiscono davvero nel PNG (le prove lo controllano sul file salvato). Se poi usi
+il disegno come tileset di scena, l'app riempie i buchi col colore più chiaro e te lo
+dice: uno sfondo non può avere trasparenza.
 
 ### Edifici pronti
 
@@ -302,6 +312,22 @@ posizioni o a riusarle in uno script:
 Ogni volta che entra un'immagine, tileset importato o asset scaricato, i pixel vengono
 riportati al colore ufficiale più vicino. Non si può esportare qualcosa fuori norma.
 
+Gli sfondi per GB Studio escono sempre a quattro colori pieni, senza trasparenza. La
+trasparenza serve agli **sprite**: i PNG salvati dall'editor di asset possono avere i
+pixel vuoti, e quelli restano vuoti anche nel file.
+
+## Esempi inclusi
+
+In `esempi/zombino/` ci sono quattro sprite 16 x 16 (davanti, dietro, sinistra,
+destra), disegnati a mano con la modalità Asset e con lo sfondo trasparente. Sono di
+toctocduck, licenza MIT come il resto del progetto: puoi copiarli, modificarli,
+metterli in un gioco commerciale.
+
+Per averli nella libreria dell'app copia le quattro cartelle dentro
+`~/.config/Top-Down Scene Maker/libreria/`: ognuna ha già il PNG e la sua scheda con
+autore e licenza. `esempi/zombino/anteprima.png` li mostra ingranditi e
+`esempi/zombino/LEGGIMI.md` spiega tutto.
+
 ## Scorciatoie
 
 | Tasto | Cosa fa |
@@ -397,13 +423,13 @@ npm run test:e2e
 
 Il progetto ha due giri di prove, e li ho tenuti verdi prima di ogni commit.
 
-`npm test` fa 93 prove sui calcoli, senza aprire finestre: colori e riduzione alla
+`npm test` fa 98 prove sui calcoli, senza aprire finestre: colori e riduzione alla
 tavolozza, scena, copia e incolla, agganci magnetici, regole di GB Studio, annulla e
 ripeti, nomi dei file, licenze, lettura delle risposte di GitHub e del registro di GB
 Studio, regole del disegno a pixel (secchia, specchio, contorno, ridimensionamento,
-ritaglio), timbri e lingua (scelta dal sistema, segnaposto, tabella delle traduzioni).
+ritaglio), trasparenza (buchi, specchio, contorno, PNG con alfa zero), timbri e lingua (scelta dal sistema, segnaposto, tabella delle traduzioni).
 
-`npm run test:e2e` fa 119 prove sull'app vera: la apre con il ponte di debug di Electron
+`npm run test:e2e` fa 126 prove sull'app vera: la apre con il ponte di debug di Electron
 e la comanda come farebbe una persona. Clic, trascinamenti, rotellina, tasti; poi
 controlla lo stato interno, i file scritti sul disco e in qualche caso i pixel dello
 schermo (per esempio che la linea di aggancio sia davvero magenta). Gli screenshot
@@ -413,8 +439,8 @@ lanciato con `DISPLAY=:0` o dentro xvfb.
 Cosa coprono, in pratica: disegno e strumenti, kit, modalità asset con salvataggio nella
 libreria, edifici con i file su disco e il passaggio da un piano all'altro, timbri con
 miniatura, esportazione su un progetto GB Studio finto con la struttura vera (PNG
-controllato con ImageMagick, JSON con le posizioni), download di un asset da GitHub con
-la sua scheda di licenza, e il rifiuto degli indirizzi fuori dall'elenco permesso.
+controllato con ImageMagick, JSON con le posizioni), il trasparente con il PNG a buchi controllato
+sul disco, download di un asset da GitHub con la sua scheda di licenza, e il rifiuto degli indirizzi fuori dall'elenco permesso.
 
 ## Cosa è provato e cosa no
 
@@ -427,7 +453,9 @@ Provato, con le prove automatiche e a mano:
   indietro, controllando pulsanti, pannelli, menu dei kit e suggerimenti; l'avvio in
   inglese è stato provato a mano con `--lang=en-US`;
 - la finestra delle informazioni: si apre col "?", dice versione e architettura, e si
-  chiude con Esc.
+  chiude con Esc;
+- il trasparente: le prove contano i buchi nel disegno e controllano che il PNG salvato
+  abbia l'alfa minima a zero; gli sprite di esempio li ho anche guardati ingranditi.
 
 Non provato, o provato solo in parte, da sapere prima di fidarsi:
 
@@ -440,6 +468,9 @@ Non provato, o provato solo in parte, da sapere prima di fidarsi:
 - **Scene molto grandi.** I limiti (2040 px per lato, 1.048.320 px di superficie) sono
   controllati dai test, ma non ho disegnato a mano una mappa da un milione di pixel per
   vedere come si comporta lo zoom.
+- **Sprite con trasparenza dentro GB Studio.** Il PNG ha l'alfa giusto, verificato sul
+  file; non ho importato uno sprite in un progetto GB Studio vero per vedere come lo
+  mostra.
 - **Resa sul Game Boy.** I quattro colori sono verificati pixel per pixel nei file
   esportati; come si vedono su una console vera o su un emulatore non l'ho guardato.
 - **Il pacchetto `.deb`** è stato costruito e ispezionato, non installato su un sistema
@@ -454,6 +485,26 @@ Non provato, o provato solo in parte, da sapere prima di fidarsi:
   combacino, ma non c'è un revisore di madrelingua: qualche frase può suonare rigida.
 - **Altre architetture.** Solo x86_64: su ARM (Raspberry, portatili ARM) i pacchetti
   non sono stati costruiti né provati.
+
+## Come è stato scritto (assistenza AI)
+
+Questo programma è stato scritto in coppia con un agente AI, e lo scrivo qui perché mi
+sembra più onesto che tacerlo.
+
+- L'agente è **Mistral Vibe**, il programma da terminale di Mistral AI: legge il
+  progetto, scrive il codice, lancia le prove e costruisce i pacchetti.
+- Il modello configurato in Vibe durante lo sviluppo è `deepseek-v4-1-flash-1017` (si
+  legge in `~/.vibe/config.toml`, voce `active_model`). Vibe permette di cambiare
+  modello, quindi sessioni diverse possono aver girato su modelli diversi.
+- Le decisioni restano di una persona: cosa deve fare il programma, come deve
+  apparire, cosa è prioritario, cosa si pubblica. Il codice e le prove sono scritti
+  dall'agente su richiesta, con l'umano che prova l'app a ogni fase e dice cosa non va.
+- Le prove automatiche le scrive lo stesso agente che scrive il codice: servono a non
+  rompere quello che funzionava, non sono una verifica indipendente.
+- L'app non manda niente a un modello AI mentre la usi: funziona in locale. Le uniche
+  connessioni sono quelle della ricerca di asset, verso i siti che scegli.
+- La traduzione inglese è completa e controllata dalle prove, ma non ha un revisore
+  madrelingua.
 
 ## Licenza
 
