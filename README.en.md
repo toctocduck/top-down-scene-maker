@@ -23,6 +23,30 @@ Linux.
 
 Current version: 0.3.0. The Italian version of this file is [README.md](README.md).
 
+## Contents
+
+- [Install](#install)
+- [Build from source](#build-from-source)
+- [First run](#first-run)
+- [Language](#language)
+- [The features, one by one](#the-features-one-by-one)
+  - [Drawing](#drawing)
+  - [The tile kit](#the-tile-kit)
+  - [Asset mode](#asset-mode)
+  - [Ready-made buildings](#ready-made-buildings)
+  - [Stamps](#stamps)
+  - [Free asset search](#free-asset-search)
+  - [Export to GB Studio](#export-to-gb-studio)
+  - [The four colors](#the-four-colors)
+- [Included examples](#included-examples)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Where the data lives](#where-the-data-lives)
+- [How the code is organised](#how-the-code-is-organised)
+- [Automated tests](#automated-tests)
+- [What is tested and what is not](#what-is-tested-and-what-is-not)
+- [How it was written (AI assistance)](#how-it-was-written-ai-assistance)
+- [License](#license)
+
 ## Install
 
 The ready-made packages are on the releases page:

@@ -23,6 +23,30 @@ Gira su Linux.
 
 Versione attuale: 0.3.0. La versione in inglese di questo file è [README.en.md](README.en.md).
 
+## Indice
+
+- [Installare](#installare)
+- [Compilare da sorgente](#compilare-da-sorgente)
+- [Primo giro](#primo-giro)
+- [Lingua](#lingua)
+- [Le funzioni, una per una](#le-funzioni-una-per-una)
+  - [Disegno](#disegno)
+  - [Kit di tile](#kit-di-tile)
+  - [Modalità Asset](#modalità-asset)
+  - [Edifici pronti](#edifici-pronti)
+  - [Timbri](#timbri)
+  - [Ricerca di asset gratuiti](#ricerca-di-asset-gratuiti)
+  - [Esportare in GB Studio](#esportare-in-gb-studio)
+  - [I quattro colori](#i-quattro-colori)
+- [Esempi inclusi](#esempi-inclusi)
+- [Scorciatoie](#scorciatoie)
+- [Dove finiscono i dati](#dove-finiscono-i-dati)
+- [Com'è fatto il codice](#comè-fatto-il-codice)
+- [Prove automatiche](#prove-automatiche)
+- [Cosa è provato e cosa no](#cosa-è-provato-e-cosa-no)
+- [Come è stato scritto (assistenza AI)](#come-è-stato-scritto-assistenza-ai)
+- [Licenza](#licenza)
+
 ## Installare
 
 I pacchetti pronti stanno nella pagina delle release:
