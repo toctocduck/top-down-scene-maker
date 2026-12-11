@@ -1,14 +1,16 @@
 # Top-Down Scene Maker
 
+<img src="docs/logo.png" width="96" align="right" alt="Testa di Vasone, la mascotte del programma">
+
 **Italiano** · [English](README.en.md)
 
-Versione 0.3.0.
+Versione 0.4.0.
 
-Editor di mappe a tile per Game Boy Color, pensato per chi lavora con GB Studio.
-GB Studio non ha un editor di sfondi: la scena si disegna su un PNG da 160x144 pixel con
-quattro colori soltanto. Questo programma serve a disegnare quel PNG, a tenere in ordine
-attori, trigger e uscite e a salvarlo nella cartella `assets/backgrounds` del progetto
-GB Studio.
+Editor di mappe a tile per Game Boy Color, pensato per chi lavora con
+[GB Studio](https://gbstudio.dev). GB Studio non ha un editor di sfondi: la scena si
+disegna su un PNG da 160x144 pixel con quattro colori soltanto. Questo programma serve a
+disegnare quel PNG, a tenere in ordine attori, trigger e uscite e a salvarlo nella
+cartella `assets/backgrounds` del progetto GB Studio.
 
 Oltre al disegno:
 
@@ -17,9 +19,13 @@ Oltre al disegno:
   spiaggia, neve), nei quattro colori ufficiali;
 - un generatore di edifici: piani, ascensore, scale e tetto, con la facciata e una scena
   per ogni piano, già collegate tra loro;
+- un catalogo di 132 asset pronti, cioè oggetti e arredi già composti (divani, letti,
+  frigo, panchine, campane della differenziata, palme, insegne, oggetti da tetto) divisi
+  in dieci ambienti, da posare sulla scena con un clic;
 - i timbri, cioè porzioni di scena salvate con un nome e riutilizzate con un clic;
 - un editor di pixel per sprite, oggetti e tile, con sfondo trasparente;
-- una ricerca di asset gratuiti con autore e licenza in evidenza, e una libreria locale.
+- una ricerca di asset gratuiti con autore e licenza in evidenza, e una libreria locale;
+- gli screenshot qui sotto, presi dall'app vera.
 
 L'interfaccia è in italiano e in inglese, scelta dalla lingua di sistema: italiano se il
 sistema è in italiano, inglese in tutti gli altri casi. Gira su Linux a 64 bit.
@@ -29,11 +35,13 @@ sistema è in italiano, inglese in tutti gli altri casi. Gira su Linux a 64 bit.
 - [Installare](#installare)
 - [Compilare da sorgente](#compilare-da-sorgente)
 - [Primo avvio](#primo-avvio)
+- [Screenshot](#screenshot)
 - [Lingua](#lingua)
 - [Le funzioni, una per una](#le-funzioni-una-per-una)
   - [Disegno](#disegno)
   - [Kit di tile](#kit-di-tile)
   - [Modalità Asset](#modalità-asset)
+  - [Asset pronti](#asset-pronti)
   - [Edifici pronti](#edifici-pronti)
   - [Timbri](#timbri)
   - [Ricerca di asset gratuiti](#ricerca-di-asset-gratuiti)
@@ -58,8 +66,8 @@ macOS e Windows.
 
 | File | Uso |
 | --- | --- |
-| `Top-Down-Scene-Maker-0.3.0-x86_64.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
-| `scena-gbc_0.3.0_amd64.deb` | `sudo apt install ./scena-gbc_0.3.0_amd64.deb` |
+| `Top-Down-Scene-Maker-0.4.0-x86_64.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
+| `scena-gbc_0.4.0_amd64.deb` | `sudo apt install ./scena-gbc_0.4.0_amd64.deb` |
 
 Il pacchetto `.deb` si chiama `scena-gbc` perché è il nome tecnico del progetto, da cui
 dipende anche la cartella dei dati; nel menu delle applicazioni compare come Top-Down
@@ -92,9 +100,9 @@ npm run dist
 
 Il risultato finisce in `dist/`: sono gli stessi due file allegati alla release.
 
-L'icona (`build/icon.png`) è generata da `npm run icone` con ImageMagick; senza
-ImageMagick il pacchetto usa l'icona predefinita di Electron. La ricetta sta in
-`scripts/crea-icona.sh`.
+L'icona (`build/icon.png`) è generata da `npm run icone` con ImageMagick a partire dallo
+sprite `esempi/testa-di-vasone/asset.png`; senza ImageMagick il pacchetto usa l'icona
+predefinita di Electron. La ricetta sta in `scripts/crea-icona.sh`.
 
 ## Primo avvio
 
@@ -104,11 +112,35 @@ ImageMagick il pacchetto usa l'icona predefinita di Electron. La ricetta sta in
    pennello.
 3. Disegna. La rotellina ingrandisce, Spazio più trascinamento sposta la vista, Ctrl+Z
    torna indietro.
-4. Nel pannello GB Studio premi **Collega progetto GB Studio** e scegli il file
+4. Nel pannello a destra, sotto **Asset pronti**, scegli un ambiente (per esempio Parco) e
+   clicca un oggetto: si attacca al mouse, il clic successivo lo posa.
+5. Nel pannello GB Studio premi **Collega progetto GB Studio** e scegli il file
    `.gbsproj` del gioco.
-5. Scrivi il nome dello sfondo e premi **Esporta nello sfondo**.
-6. Riapri il progetto in GB Studio: gli sfondi si leggono da `assets/backgrounds`,
-   quindi se GB Studio era già aperto va chiuso e riaperto.
+6. Scrivi il nome dello sfondo e premi **Esporta nello sfondo**.
+7. Riapri il progetto in [GB Studio](https://gbstudio.dev): gli sfondi si leggono da
+   `assets/backgrounds`, quindi se GB Studio era già aperto va chiuso e riaperto.
+
+## Screenshot
+
+Scena di esempio con prato, strada, marciapiedi e la casa del custode posata con il
+generatore di edifici; a destra il catalogo degli asset pronti.
+
+![La scena nell'editor, con la casa del custode e gli arredi del parco](screenshots/scene.png)
+
+Il modulo degli edifici: nome, stile, piani, larghezza, scale, ascensore e tetto.
+
+![Il modulo Crea un edificio con i campi compilati](screenshots/preset-edifici.png)
+
+La modalità Asset, con uno sprite della mascotte disegnato pixel per pixel e salvato nella
+libreria.
+
+![L'editor di pixel con lo sprite della testa](screenshots/asset.png)
+
+La ricerca degli asset gratuiti, con autore e licenza in evidenza, e la libreria locale.
+
+![La finestra della ricerca con i risultati e la licenza](screenshots/free-assets-download.png)
+
+![La libreria locale con gli asset già aggiunti](screenshots/free-assets-mylibrary.png)
 
 ## Lingua
 
@@ -193,6 +225,9 @@ piccoli:
 
 - i quattro colori Game Boy con pennello, gomma, secchia e contagocce, più il
   **trasparente** (il quinto campione, quello a scacchiera) per lasciare i buchi;
+- la tela nasce **trasparente**, come le tele degli sprite: la gomma buca davvero, quindi
+  quello che cancelli resta vuoto anche nel PNG salvato. Per una scena la trasparenza non
+  serve, ma intanto che disegni non hai un fondo da ripulire;
 - misure da 1 a 128 pixel per lato, con **Applica dimensioni** che conserva il disegno
   già fatto;
 - **Specchio**, **Inverti**, **Contorno** (aggiunge il bordo scuro intorno alla figura),
@@ -208,6 +243,41 @@ piccoli:
 I buchi finiscono nel PNG, e le prove lo verificano sul file salvato. Se il disegno viene
 usato come tileset di scena, l'app riempie i buchi con il colore più chiaro e lo segnala:
 uno sfondo non può avere trasparenza.
+
+### Asset pronti
+
+Un **asset** è un oggetto già composto: un divano largo tre tile, un letto alto tre, un
+frigo, una panchina, un'isola ecologica con le quattro campane. Un **tileset** è invece
+il pannello di tile con cui disegni la scena. Il catalogo degli asset serve ad arredare
+senza disegnare ogni casella a mano.
+
+Nel pannello **Asset pronti**:
+
+1. scegli l'ambiente nell'elenco: Casa, Cucina, Bagno, Ufficio e negozio, Strada, Parco,
+   Campagna, Spiaggia, Montagna e neve, Tetto;
+2. le schede mostrano l'anteprima, il nome e la misura in tile (per esempio `3x2`);
+3. con un clic il pezzo si attacca al mouse, con il clic successivo lo posi. I tile che
+   servono si aggiungono al tileset della scena senza spostare quelli già in uso, quindi
+   il disegno che hai fatto resta com'è.
+
+Sono 132, tutti costruiti con i tile del kit: restano nei quattro colori e si possono
+correggere come tutto il resto. Qualche esempio per ambiente:
+
+| Ambiente | Cosa ci trovi |
+| --- | --- |
+| Casa | divano, letto, armadio, scaffale, camino, tavoli, sedie, tappeti, quadri, lampade, angolo salotto e camera da letto già composti |
+| Cucina e bagno | frigo, piano cucina, lavandino, fornelli, angolo cottura, WC, vasca, doccia, bagno completo |
+| Ufficio e negozio | scrivania, sedia, scaffale, orologio, distributore, vetrina, porta, insegne, postazione pronta |
+| Strada | panchine, lampioni, semaforo, cartello, fontana, cassetta delle lettere, idrante, cestino, tombino, pozzanghera, quattro campane della differenziata e l'isola ecologica 2x2 |
+| Parco e campagna | alberi, pini, cespugli, fiori, funghi, rocce, tronchi, canne, muschio, boschetto, stagno, pozzo, staccionata, recinto, balla di fieno, botte, campanile |
+| Spiaggia, montagna, tetto | ombrelloni, sdraio, palme, pontile, barca, salvagente, castello di sabbia, igloo, pupazzo di neve, slitta, ghiaione, crepaccio, antenna, condizionatore, abbaino, comignolo, parapetti, balconi |
+
+Gli asset servono per la scena, non per gli sprite: un oggetto da pochi tile sta su una
+mappa a griglia, uno sprite è un personaggio disegnato nella modalità Asset.
+
+I collider, gli attori, i trigger e gli eventi li aggiungi dopo in
+[GB Studio](https://gbstudio.dev): qui prepari la scena, che è il pezzo che GB Studio non
+sa fare.
 
 ### Edifici pronti
 
@@ -349,7 +419,8 @@ trasparente:
 
 - `esempi/zombino/`: quattro sprite in quattro direzioni (davanti, dietro, sinistra,
   destra);
-- `esempi/testa-di-vasone/`: uno sprite singolo.
+- `esempi/testa-di-vasone/`: uno sprite singolo, la testa sorridente che fa da mascotte e
+  da icona dell'app (`docs/logo.png` è la stessa immagine ingrandita).
 
 Autore toctocduck, licenza MIT come il resto del progetto: si possono copiare, modificare
 e usare anche in un gioco commerciale.
@@ -397,7 +468,9 @@ salvato quello che serve.
 
 ## Com'è fatto il codice
 
-Electron con TypeScript. Quattro cartelle, con i commenti in italiano:
+Electron con TypeScript. Quattro cartelle. Il codice, i nomi di funzioni e variabili e i
+commenti sono **scritti in italiano**: è un progetto personale, non una libreria da
+riusare altrove, e chi lo legge deve trovarsi le stesse parole dell'interfaccia.
 
 ```
 src/
@@ -416,6 +489,7 @@ I file che si toccano più spesso:
 | le regole del disegno a pixel | `src/shared/pixel.ts` |
 | l'editor degli asset | `src/renderer/src/disegno.ts` |
 | gli edifici pronti | `src/shared/edificio.ts` |
+| il catalogo degli asset pronti | `src/shared/asset-pronti.ts` |
 | i timbri | `src/shared/timbri.ts` |
 | i tile di esempio | `src/renderer/src/tileset-esempio.ts` |
 | la forza del magnete | `SOGLIA_AGGANCIO` in `src/renderer/src/tela.ts` |
@@ -453,15 +527,16 @@ npm run test:e2e
 
 Due giri di prove, eseguiti prima di ogni commit.
 
-`npm test` esegue 108 controlli sui calcoli, senza aprire finestre: colori e riduzione
+`npm test` esegue 115 controlli sui calcoli, senza aprire finestre: colori e riduzione
 alla tavolozza, scena, copia e incolla, agganci magnetici, regole di GB Studio, annulla e
 ripeti, nomi dei file, licenze, lettura delle risposte di GitHub e del registro di GB
 Studio, regole del disegno a pixel (secchia, specchio, contorno, ridimensionamento,
-ritaglio), trasparenza (buchi, specchio, contorno, PNG con alfa zero), timbri, lingua
+ritaglio), trasparenza (buchi, specchio, contorno, PNG con alfa zero), timbri, catalogo
+degli asset pronti (misure, caselle vuote, tile che esistono davvero nel kit), lingua
 (scelta dal sistema, segnaposto, tabella delle traduzioni) e schede degli sprite di
 esempio, con il PNG che devono aprire.
 
-`npm run test:e2e` esegue 130 controlli sull'app vera: la apre con il ponte di debug di
+`npm run test:e2e` esegue 145 controlli sull'app vera: la apre con il ponte di debug di
 Electron e la comanda come farebbe una persona. Clic, trascinamenti, rotellina, tasti; poi
 controlla lo stato interno, i file scritti sul disco e in qualche caso i pixel dello
 schermo (per esempio che la linea di aggancio sia magenta). Gli screenshot
@@ -469,7 +544,9 @@ finiscono in `/tmp/scena-gbc-prove`. Serve un display: su una macchina senza sch
 lanciato con `DISPLAY=:0` o dentro xvfb.
 
 Cosa coprono: disegno e strumenti, kit, modalità Asset con salvataggio nella libreria,
-edifici posati sulla mappa col clic, con i file su disco e il passaggio da un piano all'altro, timbri con miniatura,
+edifici posati sulla mappa col clic, con i file su disco e il passaggio da un piano
+all'altro, catalogo degli asset (dieci ambienti, anteprime, panchina e divano posati sulla
+mappa), timbri con miniatura,
 trasparenza con il PNG a buchi verificato sul disco, esportazione su un progetto GB Studio
 finto con la struttura vera (PNG controllato con ImageMagick, JSON con le posizioni),
 download di un asset da GitHub con la sua scheda di licenza, rifiuto degli indirizzi fuori

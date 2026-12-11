@@ -40,7 +40,8 @@ const COLORI_BORDO = '#86c06c'
 const MASSIMO_CRONOLOGIA = 200
 
 export class EditorDisegno {
-  disegno: Disegno = creaDisegno(16, 16, 3)
+  // Le tele degli asset nascono trasparenti: il vuoto attorno si vede a scacchi.
+  disegno: Disegno = creaDisegno(16, 16, TRASPARENTE)
   colore = 1
   strumento: StrumentoDisegno = 'pennello'
   griglia = true
@@ -144,7 +145,8 @@ export class EditorDisegno {
   /** Cambia le dimensioni senza perdere quello che c'e' gia'. */
   cambiaDimensioni(colonne: number, righe: number): void {
     this.registraMossa()
-    this.disegno = ridimensionaDisegno(this.disegno, colonne, righe, 3)
+    // La parte che si aggiunge nasce trasparente, come il foglio nuovo.
+    this.disegno = ridimensionaDisegno(this.disegno, colonne, righe, TRASPARENTE)
     this.adatta()
     this.opzioni.onCambia()
     this.opzioni.onMessaggio(`Disegno portato a ${this.disegno.colonne} x ${this.disegno.righe} pixel.`)
@@ -515,7 +517,8 @@ export class EditorDisegno {
         return
       }
       case 'gomma': {
-        if (mettiPixel(this.disegno, pixel.x, pixel.y, 3)) this.richiediDisegno()
+        // La gomma buca: sugli asset il buco resta trasparente anche nel PNG.
+        if (mettiPixel(this.disegno, pixel.x, pixel.y, TRASPARENTE)) this.richiediDisegno()
         return
       }
       default: {

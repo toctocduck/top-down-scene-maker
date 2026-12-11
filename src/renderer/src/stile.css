@@ -38,6 +38,9 @@ body {
 .finestra {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  /* Una colonna sola, larga quanto la finestra: senza questo, un pannello con
+     schede larghe allarga tutta la pagina e taglia la barra in alto. */
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
 }
 
@@ -46,7 +49,8 @@ body {
 .barra {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   padding: 7px 12px;
   background: var(--pannello);
   border-bottom: 1px solid var(--bordo);
@@ -347,6 +351,8 @@ select {
 }
 
 .stato .messaggio {
+  /* Senza min-width il messaggio lungo allarga la barra e taglia il pannello. */
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -783,4 +789,50 @@ button.scheda.attiva {
     linear-gradient(-45deg, transparent 75%, #2c443c 75%);
   background-size: 8px 8px;
   background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}
+
+/* Il catalogo degli asset pronti: due schede per riga, ognuna con l'anteprima
+   del pezzo, il nome e la misura in tile. */
+.griglia-asset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.scheda-asset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  background: var(--pannello-chiaro);
+  border: 1px solid rgba(224, 248, 207, 0.18);
+  border-radius: 6px;
+  color: var(--testo);
+  font: inherit;
+  cursor: pointer;
+}
+
+.scheda-asset:hover {
+  border-color: var(--accento);
+  background: #123340;
+}
+
+.scheda-asset img {
+  image-rendering: pixelated;
+  width: 100%;
+  max-width: 56px;
+  height: auto;
+}
+
+.scheda-asset .nome {
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.scheda-asset .misura {
+  font-size: 10px;
+  color: var(--tenue);
 }

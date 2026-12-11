@@ -39,6 +39,14 @@ import {
   type Tileset
 } from '../src/shared/doc'
 import {
+  AMBIENTI,
+  ASSET_PRONTI,
+  assetDellAmbiente,
+  categorieAsset,
+  generaAsset,
+  misuraAsset
+} from '../src/shared/asset-pronti'
+import {
   LINK_CURATI,
   consigliaTileset,
   costruisciQueryGitHub,
@@ -86,6 +94,73 @@ import { calcolaAggancio } from '../src/shared/snap'
 import { validaSfondo } from '../src/shared/validate'
 
 // ------------------------------ Colori ------------------------------
+
+describe('gli asset pronti', () => {
+  it('sono tanti e divisi per ambiente', () => {
+    expect(ASSET_PRONTI.length).toBeGreaterThan(100)
+    for (const ambiente of AMBIENTI) {
+      expect(assetDellAmbiente(ambiente.id).length).toBeGreaterThan(0)
+    }
+  })
+
+  it('hanno id e nomi tutti diversi', () => {
+    const id = ASSET_PRONTI.map((a) => a.id)
+    const nomi = ASSET_PRONTI.map((a) => a.nome)
+    expect(new Set(id).size).toBe(id.length)
+    expect(new Set(nomi).size).toBe(nomi.length)
+  })
+
+  it('ogni pezzo esiste davvero nel kit', () => {
+    // Se un nome è sbagliato, generaAsset si ferma: qui lo scopriamo prima.
+    for (const asset of ASSET_PRONTI) {
+      expect(() => generaAsset(asset), asset.nome).not.toThrow()
+    }
+  })
+
+  it('misura i pezzi larghi e quelli alti', () => {
+    const divano = ASSET_PRONTI.find((a) => a.id === 'divano')
+    const letto = ASSET_PRONTI.find((a) => a.id === 'letto')
+    const camera = ASSET_PRONTI.find((a) => a.id === 'camera')
+    expect(divano && misuraAsset(divano)).toEqual({ colonne: 3, righe: 1 })
+    expect(letto && misuraAsset(letto)).toEqual({ colonne: 1, righe: 3 })
+    expect(camera && misuraAsset(camera)).toEqual({ colonne: 2, righe: 3 })
+  })
+
+  it('lascia vuote le caselle che non servono', () => {
+    const camera = ASSET_PRONTI.find((a) => a.id === 'camera')
+    expect(camera).toBeDefined()
+    if (!camera) return
+    const { blocco } = generaAsset(camera)
+    expect(blocco.dati).toHaveLength(6)
+    // La seconda colonna, sotto la lampada, resta un buco.
+    expect(blocco.dati[3]).toBe(-1)
+    expect(blocco.dati[5]).toBe(-1)
+    expect(blocco.dati[0]).toBeGreaterThanOrEqual(0)
+  })
+
+  it('porta nel blocco solo i tile che gli servono', () => {
+    const frigo = ASSET_PRONTI.find((a) => a.id === 'frigo')
+    expect(frigo).toBeDefined()
+    if (!frigo) return
+    const generato = generaAsset(frigo)
+    expect(generato.blocco.w).toBe(1)
+    expect(generato.blocco.h).toBe(1)
+    // Il tile del frigo sta dentro il tileset dell'asset.
+    expect(generato.blocco.dati[0]).toBeGreaterThanOrEqual(0)
+    expect(generato.blocco.dati[0]).toBeLessThan(totaleTileTileset(generato.tileset))
+    expect(generato.categorie.map((c) => c.id)).toEqual(['cucina'])
+  })
+
+  it('mette insieme tile di categorie diverse', () => {
+    const stagno = ASSET_PRONTI.find((a) => a.id === 'stagno')
+    expect(stagno).toBeDefined()
+    if (!stagno) return
+    expect(categorieAsset(stagno).map((c) => c.id)).toEqual(['acqua', 'natura'])
+    const { blocco } = generaAsset(stagno)
+    expect(blocco.w).toBe(2)
+    expect(blocco.h).toBe(1)
+  })
+})
 
 describe('palette Game Boy', () => {
   it('riconosce il colore più vicino', () => {

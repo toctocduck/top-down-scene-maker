@@ -1107,18 +1107,40 @@ async function main() {
     const coloreBuco = await app.valuta(`return window.__scenaGbc.editorAsset().colore;`)
     verifica('Il quinto campione è il trasparente', coloreBuco === 4, `colore ${coloreBuco}`)
 
-    // Torno al colore scuro e disegno una riga: poi buco lo sfondo attorno.
+    // La tela degli asset nasce trasparente: il buco è il punto di partenza.
+    const telaNuovaAsset = await app.valuta(`
+      const e = window.__scenaGbc.editorAsset();
+      return { buchi: e.contaTrasparenti(), pixel: e.disegno.pixel.length };
+    `)
+    verifica(
+      'Una tela nuova per gli asset nasce trasparente',
+      telaNuovaAsset.buchi === telaNuovaAsset.pixel,
+      `${telaNuovaAsset.buchi} buchi su ${telaNuovaAsset.pixel}`
+    )
+
+    // Col secchio riempio tutto di scuro, poi disegno una figura chiara.
     const campioneScuro = await app.posizione('#asset-palette .campione-colore:nth-child(1)')
     await app.clic(campioneScuro.x, campioneScuro.y)
+    await app.clicSu('[data-strumento-asset="riempi"]')
+    await app.clic(centroAsset.x, centroAsset.y)
+    await attendi(200)
+    const campioneChiaro = await app.posizione('#asset-palette .campione-colore:nth-child(4)')
+    await app.clic(campioneChiaro.x, campioneChiaro.y)
+    await app.clicSu('[data-strumento-asset="pennello"]')
     await app.trascina(
       { x: centroAsset.x - 60, y: centroAsset.y },
       { x: centroAsset.x + 60, y: centroAsset.y }
     )
     const primaDelBuco = await app.valuta(`
       const e = window.__scenaGbc.editorAsset();
-      return { buchi: e.contaTrasparenti(), scuri: e.disegno.pixel.filter((v) => v === 0).length };
+      return { buchi: e.contaTrasparenti(), figura: e.disegno.pixel.filter((v) => v === 3).length };
     `)
-    verifica('Prima di bucarlo lo sfondo è pieno', primaDelBuco.buchi === 0, `${primaDelBuco.buchi} buchi`)
+    verifica('Dopo aver riempito, lo sfondo è pieno', primaDelBuco.buchi === 0, `${primaDelBuco.buchi} buchi`)
+    verifica(
+      'La figura chiara c’è',
+      primaDelBuco.figura > 0,
+      `${primaDelBuco.figura} pixel chiari`
+    )
 
     await app.clicSu('#asset-sfondo-trasparente')
     await attendi(300)
@@ -1126,14 +1148,14 @@ async function main() {
       const e = window.__scenaGbc.editorAsset();
       return {
         buchi: e.contaTrasparenti(),
-        scuri: e.disegno.pixel.filter((v) => v === 0).length,
+        figura: e.disegno.pixel.filter((v) => v === 3).length,
         messaggio: window.__scenaGbc.ultimoMessaggio()
       };
     `)
     verifica(
       'Il pulsante buca lo sfondo e lascia la figura',
-      dopoIlBuco.buchi > 50 && dopoIlBuco.scuri === primaDelBuco.scuri,
-      `${dopoIlBuco.buchi} buchi, ${dopoIlBuco.scuri} pixel della figura`
+      dopoIlBuco.buchi > 50 && dopoIlBuco.figura === primaDelBuco.figura,
+      `${dopoIlBuco.buchi} buchi, ${dopoIlBuco.figura} pixel della figura`
     )
     verifica(
       'Il messaggio spiega quanti pixel sono diventati trasparenti',
@@ -1406,6 +1428,134 @@ async function main() {
       `${portePrima} -> ${porteDopo} porte nella scena`
     )
 
+    // ---------- 11b. Gli asset pronti ----------
+    const catalogoAsset = await app.valuta(`
+      const select = document.getElementById('asset-ambiente');
+      return {
+        ambienti: select ? select.options.length : 0,
+        schede: document.querySelectorAll('#elenco-asset-pronti .scheda-asset').length,
+        immagini: document.querySelectorAll('#elenco-asset-pronti .scheda-asset img').length,
+        titolo: document.querySelector('#elenco-asset-pronti .scheda-asset .nome')?.textContent ?? ''
+      };
+    `)
+    verifica('Il catalogo offre dieci ambienti', catalogoAsset.ambienti === 10, `${catalogoAsset.ambienti} ambienti`)
+    verifica('Il catalogo mostra le schede degli asset', catalogoAsset.schede > 10, `${catalogoAsset.schede} schede`)
+    verifica(
+      'Ogni scheda ha la sua anteprima',
+      catalogoAsset.immagini === catalogoAsset.schede,
+      `${catalogoAsset.immagini} anteprime`
+    )
+    await app.screenshot('fase7-01-catalogo-asset')
+
+    // Cambiando ambiente cambiano gli asset mostrati.
+    await app.valuta(`
+      const select = document.getElementById('asset-ambiente');
+      select.value = 'strada';
+      select.dispatchEvent(new Event('change'));
+      return true;
+    `)
+    await attendi(300)
+    const strada = await app.valuta(`
+      return {
+        schede: document.querySelectorAll('#elenco-asset-pronti .scheda-asset').length,
+        panchina: Boolean(document.querySelector('[data-asset="panchina"]')),
+        campane: document.querySelectorAll('[data-asset^="campana"]').length
+      };
+    `)
+    verifica(
+      'L’ambiente strada porta panchine e campane',
+      strada.panchina && strada.campane === 4,
+      `${strada.schede} schede, ${strada.campane} campane`
+    )
+
+    // Un clic su una scheda attacca il pezzo al mouse.
+    await app.clicSu('[data-asset="panchina"]')
+    await attendi(400)
+    const manciata = await app.valuta(`
+      const i = window.__scenaGbc.tela.incolla;
+      return {
+        incolla: i ? { w: i.blocco.w, h: i.blocco.h } : null,
+        messaggio: window.__scenaGbc.ultimoMessaggio()
+      };
+    `)
+    verifica(
+      'La panchina si attacca al mouse',
+      manciata.incolla && manciata.incolla.w === 1 && manciata.incolla.h === 1,
+      JSON.stringify(manciata.incolla)
+    )
+    verifica(
+      'Il messaggio dice che è pronta da posare',
+      manciata.messaggio.includes('attaccato al mouse'),
+      manciata.messaggio
+    )
+
+    // E il clic sulla mappa la posa davvero.
+    const telaPrimaAsset = await app.valuta(`
+      return window.__scenaGbc.sessione.scena.tile.slice();
+    `)
+    const telaAsset = await app.posizione('#tela')
+    await app.mouse('mouseMoved', telaAsset.x, telaAsset.y)
+    // Dove finirà: la posizione dell'anteprima che segue il mouse.
+    const incollaPrima = await app.valuta(`
+      const i = window.__scenaGbc.tela.incolla;
+      return i ? { x: i.x, y: i.y } : null;
+    `)
+    await app.clic(telaAsset.x, telaAsset.y)
+    await attendi(500)
+    const dopoAsset = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      return {
+        messaggio: window.__scenaGbc.ultimoMessaggio(),
+        tile: s.scena.tile.slice(),
+        colonne: s.scena.colonne,
+        incolla: window.__scenaGbc.tela.incolla
+      };
+    `)
+    const dove = incollaPrima ? incollaPrima.y * dopoAsset.colonne + incollaPrima.x : -1
+    verifica(
+      'Il clic posa l’asset sulla mappa',
+      dove >= 0 && dopoAsset.tile[dove] >= 0 && dopoAsset.tile[dove] !== telaPrimaAsset[dove],
+      `indice ${dove >= 0 ? dopoAsset.tile[dove] : 'fuori scena'} in ${JSON.stringify(incollaPrima)}`
+    )
+    verifica(
+      'Il messaggio conferma la posa',
+      dopoAsset.messaggio.includes('posato'),
+      dopoAsset.messaggio
+    )
+    verifica(
+      'Dopo la posa il pezzo non resta attaccato al mouse',
+      dopoAsset.incolla === null,
+      JSON.stringify(dopoAsset.incolla)
+    )
+    await app.screenshot('fase7-02-asset-posato')
+
+    // Un asset largo tre occupa tre caselle.
+    await app.valuta(`
+      const select = document.getElementById('asset-ambiente');
+      select.value = 'casa';
+      select.dispatchEvent(new Event('change'));
+      return true;
+    `)
+    await attendi(250)
+    await app.clicSu('[data-asset="divano"]')
+    await attendi(400)
+    const divano = await app.valuta(`
+      const i = window.__scenaGbc.tela.incolla;
+      return i ? { w: i.blocco.w, h: i.blocco.h, dati: i.blocco.dati.slice() } : null;
+    `)
+    verifica(
+      'Il divano è largo tre tile',
+      divano && divano.w === 3 && divano.h === 1,
+      JSON.stringify(divano)
+    )
+    verifica(
+      'I tre pezzi del divano sono tre tile diversi',
+      divano && new Set(divano.dati).size === 3,
+      JSON.stringify(divano ? divano.dati : null)
+    )
+    await app.tasto('Escape', { code: 'Escape' })
+    await attendi(200)
+
     // ---------- 12. Disegnare in fretta: pennello misto, tasto destro, tasti ----------
     await app.clicSu('[data-strumento="pennello"]')
     const tileUno = await app.posizione('#tileset', 0.0625, 0.083, true)
@@ -1648,6 +1798,8 @@ async function main() {
         pannello: document.querySelector('.pannello.destra .sezione-titolo').textContent.trim(),
         kit: document.querySelector('#kit-categoria option').textContent.trim(),
         titoloFinestra: document.querySelector('#timbro-nome').getAttribute('title'),
+        asset: document.querySelectorAll('#elenco-asset-pronti .scheda-asset .nome')[0]?.textContent ?? '',
+        ambiente: document.querySelector('#asset-ambiente option')?.textContent ?? '',
         lingua: window.__scenaGbc.lingua()
       };
     `)
@@ -1666,6 +1818,11 @@ async function main() {
       'In inglese anche i suggerimenti si traducono',
       inInglese.titoloFinestra === 'Stamp name',
       String(inInglese.titoloFinestra)
+    )
+    verifica(
+      'In inglese si traducono anche gli asset pronti',
+      inInglese.ambiente === 'Home' && inInglese.asset === 'Sofa',
+      `${inInglese.ambiente} / ${inInglese.asset}`
     )
     await app.screenshot('fase8-02-inglese')
 

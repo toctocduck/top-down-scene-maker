@@ -1,13 +1,16 @@
 # Top-Down Scene Maker
 
+<img src="docs/logo.png" width="96" align="right" alt="Testa di Vasone, the mascot of the program">
+
 [Italiano](README.md) · **English**
 
-Version 0.3.0.
+Version 0.4.0.
 
-A tile map editor for Game Boy Color, made for people working with GB Studio. GB Studio
-has no background editor: a scene is drawn on top of a 160x144 PNG that uses four colors
-only. This program draws that PNG, keeps actors, triggers and exits in order and saves it
-into the `assets/backgrounds` folder of a GB Studio project.
+A tile map editor for Game Boy Color, made for people working with
+[GB Studio](https://gbstudio.dev). GB Studio has no background editor: a scene is drawn on
+top of a 160x144 PNG that uses four colors only. This program draws that PNG, keeps
+actors, triggers and exits in order and saves it into the `assets/backgrounds` folder of a
+GB Studio project.
 
 Beyond drawing:
 
@@ -16,9 +19,13 @@ Beyond drawing:
   beach, snow), all in the four official colors;
 - a building generator: floors, lift, stairs and roof, with the facade and one scene per
   floor, already linked to each other;
+- a catalog of 132 ready assets, that is objects and fittings already put together
+  (sofas, beds, fridges, benches, recycling banks, palms, signs, roof gear) split into ten
+  settings, placed on the scene with one click;
 - stamps, that is portions of scene saved with a name and reused with one click;
 - a pixel editor for sprites, objects and tiles, with transparent background;
-- a search for free assets with author and license in plain sight, plus a local library.
+- a search for free assets with author and license in plain sight, plus a local library;
+- the screenshots below, taken from the real app.
 
 The interface is in Italian and English, picked from the system language: Italian if the
 system is in Italian, English in every other case. It runs on 64-bit Linux.
@@ -28,11 +35,13 @@ system is in Italian, English in every other case. It runs on 64-bit Linux.
 - [Install](#install)
 - [Build from source](#build-from-source)
 - [First run](#first-run)
+- [Screenshots](#screenshots)
 - [Language](#language)
 - [The features, one by one](#the-features-one-by-one)
   - [Drawing](#drawing)
   - [The tile kit](#the-tile-kit)
   - [Asset mode](#asset-mode)
+  - [Ready-made assets](#ready-made-assets)
   - [Ready-made buildings](#ready-made-buildings)
   - [Stamps](#stamps)
   - [Free asset search](#free-asset-search)
@@ -57,8 +66,8 @@ or for macOS and Windows.
 
 | File | Use |
 | --- | --- |
-| `Top-Down-Scene-Maker-0.3.0-x86_64.AppImage` | nothing to install: make it executable (`chmod +x`) and open it |
-| `scena-gbc_0.3.0_amd64.deb` | `sudo apt install ./scena-gbc_0.3.0_amd64.deb` |
+| `Top-Down-Scene-Maker-0.4.0-x86_64.AppImage` | nothing to install: make it executable (`chmod +x`) and open it |
+| `scena-gbc_0.4.0_amd64.deb` | `sudo apt install ./scena-gbc_0.4.0_amd64.deb` |
 
 The `.deb` is called `scena-gbc` because that is the technical name of the project, the
 one the data folder also depends on; in the applications menu it shows up as Top-Down
@@ -102,11 +111,34 @@ ImageMagick the package uses Electron's default icon. The recipe is in
    (for example Ground and roads). The tiles appear in the box and you use them with the
    brush.
 3. Draw. The wheel zooms, Space plus drag moves the view, Ctrl+Z goes back.
-4. In the GB Studio panel press **Link GB Studio project** and choose the `.gbsproj` file
+4. In the right panel, under **Ready-made assets**, pick a setting (Park, for example) and
+   click an object: it follows the mouse, the next click places it.
+5. In the GB Studio panel press **Link GB Studio project** and choose the `.gbsproj` file
    of your game.
-5. Write the background name and press **Export to background**.
-6. Reopen the project in GB Studio: backgrounds are read from `assets/backgrounds`, so if
-   GB Studio was already open, close and reopen it.
+6. Write the background name and press **Export to background**.
+7. Reopen the project in [GB Studio](https://gbstudio.dev): backgrounds are read from
+   `assets/backgrounds`, so if GB Studio was already open, close and reopen it.
+
+## Screenshots
+
+A sample scene with grass, road, pavements and the park keeper's house placed with the
+building generator; on the right, the catalog of ready-made assets.
+
+![The scene in the editor, with the keeper's house and park furniture](screenshots/scene.png)
+
+The building form: name, style, floors, width, stairs, lift and roof.
+
+![The Create a building form with its fields filled in](screenshots/preset-edifici.png)
+
+Asset mode, with a sprite of the mascot drawn pixel by pixel and saved to the library.
+
+![The pixel editor with the head sprite](screenshots/asset.png)
+
+The free asset search, with author and license in plain sight, and the local library.
+
+![The search window with its results and the license](screenshots/free-assets-download.png)
+
+![The local library with the assets already added](screenshots/free-assets-mylibrary.png)
 
 ## Language
 
@@ -189,6 +221,9 @@ backgrounds:
 
 - the four Game Boy colors with brush, eraser, fill and color picker, plus
   **transparent** (the fifth swatch, the checkerboard one) to leave holes;
+- the canvas starts **transparent**, like sprite canvases: the eraser really punches a
+  hole, so what you erase stays empty in the saved PNG too. A scene does not need
+  transparency, but meanwhile you have no background to clean up;
 - sizes from 1 to 128 pixels per side, with **Apply size** that keeps what you already
   drew;
 - **Mirror**, **Invert**, **Outline** (adds a dark border around the shape), **Clear**,
@@ -204,6 +239,41 @@ backgrounds:
 The holes end up in the PNG, and the tests check the saved file. If the drawing is used
 as a scene tileset, the app fills the holes with the lightest color and says so: a
 background cannot have transparency.
+
+### Ready-made assets
+
+An **asset** is an object already put together: a sofa three tiles wide, a bed three tiles
+tall, a fridge, a bench, a recycling point with its four banks. A **tileset**, on the other
+hand, is the panel of tiles you draw with. The asset catalog is there to furnish a scene
+without drawing every square by hand.
+
+In the **Ready-made assets** panel:
+
+1. pick the setting from the list: Home, Kitchen, Bathroom, Office and shop, Street, Park,
+   Countryside, Beach, Mountain and snow, Rooftop;
+2. the cards show the preview, the name and the size in tiles (for example `3x2`);
+3. one click makes the piece follow the mouse, the next click places it. The tiles it
+   needs are added to the scene tileset without moving the ones already in use, so the
+   drawing you made stays as it is.
+
+There are 132 of them, all built from the kit tiles: they stay within the four colors and
+can be fixed like everything else. A few examples per setting:
+
+| Setting | What you find |
+| --- | --- |
+| Home | sofa, bed, wardrobe, shelf, fireplace, tables, chairs, rugs, paintings, lamps, ready living room corner and bedroom |
+| Kitchen and bathroom | fridge, kitchen counter, sink, stove, kitchenette, toilet, bathtub, shower, full bathroom |
+| Office and shop | desk, chair, shelf, clock, vending machine, shop window, door, signs, ready workstation |
+| Street | benches, street lamps, traffic light, signpost, fountain, mailbox, fire hydrant, bin, manhole, puddle, the four recycling banks and the 2x2 recycling point |
+| Park and countryside | trees, pines, bushes, flowers, mushrooms, rocks, logs, reeds, moss, grove, pond, well, fence, pen, hay bale, barrel, bell tower |
+| Beach, mountain, rooftop | parasols, deck chairs, palms, pier, boat, lifebuoy, sandcastle, igloo, snowman, sled, scree, crevasse, antenna, air conditioner, dormer window, chimney, parapets, balconies |
+
+Assets are for scenes, not for sprites: an object of a few tiles lives on a grid map, a
+sprite is a character drawn in Asset mode.
+
+Colliders, actors, triggers and events come later in
+[GB Studio](https://gbstudio.dev): here you prepare the scene, which is the part GB Studio
+cannot do.
 
 ### Ready-made buildings
 
@@ -342,7 +412,8 @@ In `esempi/` there are 16x16 sprites drawn by hand in Asset mode, with a transpa
 background:
 
 - `esempi/zombino/`: four sprites in four directions (front, back, left, right);
-- `esempi/testa-di-vasone/`: a single sprite.
+- `esempi/testa-di-vasone/`: a single sprite, the smiling head that works as mascot and as
+  the app icon (`docs/logo.png` is the same image, enlarged).
 
 Author toctocduck, MIT license like the rest of the project: they can be copied, changed
 and used even in a commercial game.
@@ -389,7 +460,9 @@ To back up, copy that folder; to start from scratch, delete it after saving what
 
 ## How the code is organised
 
-Electron with TypeScript. Four folders, with comments in Italian:
+Electron with TypeScript. Four folders. The code, the names of functions and variables and
+the comments are **written in Italian**: this is a personal project, not a library to
+reuse elsewhere, and whoever reads it should find the same words as the interface.
 
 ```
 src/
@@ -408,6 +481,7 @@ The files touched most often:
 | the pixel drawing rules | `src/shared/pixel.ts` |
 | the asset editor | `src/renderer/src/disegno.ts` |
 | the ready-made buildings | `src/shared/edificio.ts` |
+| the catalog of ready-made assets | `src/shared/asset-pronti.ts` |
 | the stamps | `src/shared/timbri.ts` |
 | the sample tiles | `src/renderer/src/tileset-esempio.ts` |
 | how hard snapping pulls | `SOGLIA_AGGANCIO` in `src/renderer/src/tela.ts` |
@@ -445,22 +519,24 @@ npm run test:e2e
 
 Two test rounds, run before every commit.
 
-`npm test` runs 108 checks on the calculations, without opening windows: colors and palette
+`npm test` runs 115 checks on the calculations, without opening windows: colors and palette
 reduction, scene handling, copy and paste, snapping, GB Studio rules, undo and redo, file
 names, licenses, parsing GitHub and GB Studio registry responses, pixel drawing rules
 (fill, mirror, outline, resize, crop), transparency (holes, mirror, outline, PNG with zero
-alpha), stamps, language (system detection, placeholders, translation table) and the cards
-of the example sprites, with the PNG they must open.
+alpha), stamps, the catalog of ready-made assets (sizes, empty squares, tiles that really
+exist in the kit), language (system detection, placeholders, translation table) and the
+cards of the example sprites, with the PNG they must open.
 
-`npm run test:e2e` runs 130 checks on the real app: it opens it through Electron's debug
+`npm run test:e2e` runs 145 checks on the real app: it opens it through Electron's debug
 bridge and drives it like a person would. Clicks, drags, wheel, keys; then it checks the
 internal state, the files written to disk and in some cases the screen pixels (for example
 that the snapping line is magenta). Screenshots land in `/tmp/scena-gbc-prove`. It
 needs a display: on a machine without a screen run it with `DISPLAY=:0` or inside xvfb.
 
 What they cover: drawing and tools, the kit, asset mode with saving to the library,
-buildings placed on the map with a click, with files on disk and moving from one floor to another, stamps with their
-thumbnail, transparency with the holed PNG checked on disk, export to a fake GB Studio
+buildings placed on the map with a click, with files on disk and moving from one floor to
+another, the asset catalog (ten settings, previews, a bench and a sofa placed on the map),
+stamps with their thumbnail, transparency with the holed PNG checked on disk, export to a fake GB Studio
 project with the real structure (PNG checked with ImageMagick, JSON with the positions),
 downloading an asset from GitHub with its license card, rejecting addresses outside the
 allowed list, the about window, and switching the interface from Italian to English and

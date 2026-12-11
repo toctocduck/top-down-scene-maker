@@ -24,6 +24,7 @@ import {
   type ModelloEdificio,
   type StileEdificio
 } from '../../shared/edificio'
+import { AMBIENTI, assetDellAmbiente, generaAsset, type AssetPronto } from '../../shared/asset-pronti'
 import { KIT_BASE, trovaCategoria } from '../../shared/kit-base'
 import { impostaLingua, linguaAttuale, linguaDaSistema, t } from '../../shared/i18n'
 import { traduciPagina } from './pagina'
@@ -1259,26 +1260,40 @@ elemento('ed-annulla').addEventListener('click', chiudiModuloEdificio)
  * che ci sono già, e mette il blocco in mano al mouse: il clic successivo lo
  * posa e aggiunge l'uscita della porta.
  */
-async function preparaPosamento(generato: EdificioGenerato): Promise<void> {
+/**
+ * Mette i tile nuovi nel tileset della scena senza spostare quelli che ci sono
+ * già e restituisce il blocco con gli indici aggiornati, pronto da posare.
+ * La usano sia gli edifici sia gli asset pronti.
+ */
+async function bloccoDaPosare(
+  tilesetNuovo: Tileset,
+  blocco: BloccoTile,
+  nomeSeNuovo: string
+): Promise<BloccoTile> {
   const base = sessione.tileset
   const unito = base
-    ? unisciTileset(base, generato.tileset)
+    ? unisciTileset(base, tilesetNuovo)
     : {
-        tileset: generato.tileset,
-        mappa: Array.from({ length: totaleTileTileset(generato.tileset) }, (_, i) => i)
+        tileset: tilesetNuovo,
+        mappa: Array.from({ length: totaleTileTileset(tilesetNuovo) }, (_, i) => i)
       }
   if (!base || unito.tileset.dati.length !== base.dati.length) {
-    await sessione.impostaTilesetDaPng(
-      dataUrlDaTileset(unito.tileset),
-      sessione.nomeTileset || t('Edificio: {nome}', { nome: generato.modello.nome })
-    )
+    await sessione.impostaTilesetDaPng(dataUrlDaTileset(unito.tileset), sessione.nomeTileset || nomeSeNuovo)
   }
 
-  const blocco: BloccoTile = {
-    w: generato.blocco.w,
-    h: generato.blocco.h,
-    dati: generato.blocco.dati.map((numero) => (numero < 0 ? -1 : unito.mappa[numero] ?? -1))
+  return {
+    w: blocco.w,
+    h: blocco.h,
+    dati: blocco.dati.map((numero) => (numero < 0 ? -1 : unito.mappa[numero] ?? -1))
   }
+}
+
+async function preparaPosamento(generato: EdificioGenerato): Promise<void> {
+  const blocco = await bloccoDaPosare(
+    generato.tileset,
+    generato.blocco,
+    t('Edificio: {nome}', { nome: generato.modello.nome })
+  )
   const { nome } = generato.modello
   const porta = generato.blocco.porta
 
@@ -1427,6 +1442,83 @@ async function aggiornaElencoEdifici(): Promise<void> {
     elencoEdifici.appendChild(scheda)
   }
 }
+
+// ------------------------------ Asset pronti ------------------------------
+
+const elencoAssetPronti = elemento('elenco-asset-pronti')
+const menuAmbienti = elemento<HTMLSelectElement>('asset-ambiente')
+
+/** Riempie l'elenco degli ambienti (casa, strada, parco...) e le schede. */
+function aggiornaAssetPronti(): void {
+  const scelto = menuAmbienti.value
+  menuAmbienti.innerHTML = ''
+  for (const ambiente of AMBIENTI) {
+    const opzione = document.createElement('option')
+    opzione.value = ambiente.id
+    opzione.textContent = t(ambiente.nome)
+    menuAmbienti.appendChild(opzione)
+  }
+  if (scelto) menuAmbienti.value = scelto
+  disegnaAssetPronti()
+}
+
+/** Le schede dell'ambiente scelto: anteprima, nome e misura in tile. */
+function disegnaAssetPronti(): void {
+  const ambiente = menuAmbienti.value || AMBIENTI[0].id
+  elencoAssetPronti.innerHTML = ''
+  for (const asset of assetDellAmbiente(ambiente)) {
+    // L'anteprima si costruisce con il tileset dell'asset: è esattamente
+    // quello che finirà sulla scena.
+    const generato = generaAsset(asset)
+    const scheda = document.createElement('button')
+    scheda.type = 'button'
+    scheda.className = 'scheda-asset'
+    scheda.title = t('Posiziona "{nome}" sulla scena', { nome: t(asset.nome) })
+    // Il nome tecnico serve alle prove automatiche per trovare la scheda.
+    scheda.dataset.asset = asset.id
+
+    const anteprima = anteprimaDaBlocco(generato.tileset, generato.blocco)
+    if (anteprima) {
+      const img = document.createElement('img')
+      img.src = anteprima
+      img.alt = ''
+      scheda.appendChild(img)
+    }
+
+    const nome = document.createElement('span')
+    nome.className = 'nome'
+    nome.textContent = t(asset.nome)
+
+    const misura = document.createElement('span')
+    misura.className = 'misura'
+    misura.textContent = `${generato.blocco.w}x${generato.blocco.h}`
+
+    scheda.append(nome, misura)
+    scheda.addEventListener('click', () => void posaAsset(asset))
+    elencoAssetPronti.appendChild(scheda)
+  }
+}
+
+/** Prende un asset del catalogo e lo attacca al mouse, pronto da posare. */
+async function posaAsset(asset: AssetPronto): Promise<void> {
+  const nome = t(asset.nome)
+  try {
+    const generato = generaAsset(asset)
+    const blocco = await bloccoDaPosare(generato.tileset, generato.blocco, t('Asset: {nome}', { nome }))
+    impostaModo('scena')
+    tela.impostaBlocco(blocco, () => {
+      messaggio(t('"{nome}" posato. Per un altro, clicca di nuovo la sua scheda.', { nome }))
+    })
+    messaggio(t('"{nome}" è attaccato al mouse: un clic lo posa dove vuoi.', { nome }))
+  } catch (errore) {
+    await mostraDialogo(t('Non sono riuscito a posare l’asset'), [
+      t('La scena e i tuoi disegni sono ancora qui.'),
+      errore instanceof Error ? errore.message : String(errore)
+    ])
+  }
+}
+
+menuAmbienti.addEventListener('change', () => disegnaAssetPronti())
 
 // ------------------------------ Pannello degli oggetti ------------------------------
 
@@ -1794,6 +1886,9 @@ async function avvio(): Promise<void> {
   // I timbri e gli edifici gia' creati, per poterli riusare.
   await caricaTimbri()
   await aggiornaElencoEdifici()
+
+  // Il catalogo degli asset pronti, ambiente per ambiente.
+  aggiornaAssetPronti()
 }
 
 // ------------------------------ Lingua e informazioni ------------------------------
@@ -1814,6 +1909,7 @@ function applicaLingua(): void {
   aggiornaElencoOggetti()
   aggiornaGuide()
   aggiornaSezioneGb()
+  aggiornaAssetPronti()
   void aggiornaElencoEdifici()
 }
 
@@ -1881,6 +1977,8 @@ Object.assign(window as unknown as Record<string, unknown>, {
     kit: () => KIT_BASE.map((c) => ({ id: c.id, nome: c.nome, tile: c.tile.length })),
     creaEdificio,
     aggiornaElencoEdifici,
+    aggiornaAssetPronti,
+    posaAsset,
     timbri: () => timbri,
     lingua: () => linguaAttuale(),
     cambiaLingua: (nuova: 'it' | 'en') => {

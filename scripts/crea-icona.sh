@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Genera l'icona dell'app (build/icon.png) con i quattro colori Game Boy.
+# Genera l'icona dell'app (build/icon.png) da esempi/testa-di-vasone/asset.png:
+# lo sprite della testa, ingrandito senza sfumature, sui colori del Game Boy.
 # Serve ImageMagick: se non c'e', l'icona precedente resta valida.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,17 +10,21 @@ if ! command -v convert >/dev/null 2>&1; then
   exit 0
 fi
 
+TESTA="esempi/testa-di-vasone/asset.png"
+if [ ! -f "$TESTA" ]; then
+  echo "Manca $TESTA: lascio l'icona com'e'."
+  exit 0
+fi
+
 mkdir -p build
 
+# 512 pixel di lato, fondo scuro, la testa al centro a 26 volte tanto.
 convert -size 512x512 xc:'#071821' \
-  -fill '#e0f8cf' -draw 'rectangle 56,88 456,424' \
-  -fill '#86c06c' -draw 'rectangle 56,296 456,424' \
-  -fill '#306850' -draw 'rectangle 56,296 456,312' \
-  -fill '#306850' -draw 'polygon 168,296 216,232 264,296' \
-  -fill '#306850' -draw 'rectangle 200,296 232,360' \
-  -fill '#e0f8cf' -draw 'rectangle 328,152 376,200' \
-  -fill '#86c06c' -draw 'point 90,110' -draw 'point 110,110' -draw 'point 130,110' \
-  -filter point -resize 512x512 \
+  \( "$TESTA" -filter point -resize 2600% \) \
+  -gravity center -composite \
+  -fill none -stroke '#306850' -strokewidth 10 \
+  -draw 'roundrectangle 5,5 506,506 30,30' \
+  -depth 8 \
   build/icon.png
 
 echo "Icona creata: build/icon.png"
