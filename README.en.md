@@ -515,9 +515,8 @@ more honest than keeping quiet about it.
 
 - The agent is **Mistral Vibe**, the terminal program from Mistral AI: it reads the
   project, writes the code, runs the tests and builds the packages.
-- The model configured in Vibe during development is `deepseek-v4-1-flash-1017` (you
-  can read it in `~/.vibe/config.toml`, under `active_model`). Vibe lets you change
-  model, so different sessions may have run on different models.
+- The model that wrote the code is `deepseek-v4-1-flash-1017`. Vibe lets you pick
+  between different models, so future sessions may run on another one.
 - Decisions stay with a person: what the program should do, how it should look, what
   comes first, what gets published. The code and the tests are written by the agent on
   request, with the human trying the app at every stage and saying what is wrong.

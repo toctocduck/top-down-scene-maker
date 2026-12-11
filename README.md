@@ -517,9 +517,8 @@ sembra più onesto che tacerlo.
 
 - L'agente è **Mistral Vibe**, il programma da terminale di Mistral AI: legge il
   progetto, scrive il codice, lancia le prove e costruisce i pacchetti.
-- Il modello configurato in Vibe durante lo sviluppo è `deepseek-v4-1-flash-1017` (si
-  legge in `~/.vibe/config.toml`, voce `active_model`). Vibe permette di cambiare
-  modello, quindi sessioni diverse possono aver girato su modelli diversi.
+- Il modello che ha scritto il codice è `deepseek-v4-1-flash-1017`. Vibe permette di
+  scegliere fra modelli diversi, quindi sessioni future possono girare su un altro.
 - Le decisioni restano di una persona: cosa deve fare il programma, come deve
   apparire, cosa è prioritario, cosa si pubblica. Il codice e le prove sono scritti
   dall'agente su richiesta, con l'umano che prova l'app a ogni fase e dice cosa non va.
