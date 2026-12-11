@@ -331,10 +331,9 @@ selettoreKit.addEventListener('change', async () => {
     const kit = t(categoria.nome)
     messaggio(
       arrivati.size > 0
-        ? t('Aggiunti {n} tile del kit "{kit}". Il disegno non cambia: è scelto il tile {primo}.', {
+        ? t('Aggiunti {n} tile del kit "{kit}". Il disegno non cambia: è già scelto il primo tile del kit.', {
             n: arrivati.size,
-            kit,
-            primo
+            kit
           })
         : t('Il kit "{kit}" è già nel pannello: non ho aggiunto niente, il disegno resta com’è.', {
             kit

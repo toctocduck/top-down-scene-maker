@@ -206,7 +206,7 @@ export const INGLESE: Record<string, string> = {
   '{categoria} ({n} tile)': '{categoria} ({n} tiles)',
   'Non sono riuscito a preparare i tile del kit.': 'I could not prepare the kit tiles.',
   'Kit non aggiunto': 'Kit not added',
-  'Aggiunti {n} tile del kit "{kit}". Il disegno non cambia: è scelto il tile {primo}.': 'Added {n} tiles from the "{kit}" kit. The drawing does not change: tile {primo} is selected.',
+  'Aggiunti {n} tile del kit "{kit}". Il disegno non cambia: è già scelto il primo tile del kit.': 'Added {n} tiles from the "{kit}" kit. The drawing does not change: the first tile of the kit is already selected.',
   'Il kit "{kit}" è già nel pannello: non ho aggiunto niente, il disegno resta com’è.': 'The "{kit}" kit is already in the panel: nothing was added and the drawing stays as it is.',
   'Pennello misto acceso: con più tile scelti ne alterna uno a caso.': 'Mixed brush on: with several tiles picked it alternates them.',
   'Pennello misto spento: usi sempre il primo tile scelto.': 'Mixed brush off: you always use the first tile picked.',
