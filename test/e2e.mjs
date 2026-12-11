@@ -617,10 +617,24 @@ async function main() {
     `)
     await attendi(120)
 
-    const centro = suSchermo(primoOggetto.x + primoOggetto.w / 2, primoOggetto.y + primoOggetto.h / 2)
+    // La tela può essersi spostata (un messaggio più lungo cambia l'altezza del
+    // riquadro): si rimisura adesso invece di usare i numeri di prima.
+    const areaOra = await app.posizione('#tela')
+    const vistaOra = await app.valuta(
+      'const t = window.__scenaGbc.tela; return { x: t.vista.x, y: t.vista.y, zoom: t.vista.zoom };'
+    )
+    const baseOra = { x: areaOra.x - areaOra.w / 2, y: areaOra.y - areaOra.h / 2 }
+    const suSchermoOra = (mx, my) => ({
+      x: baseOra.x + vistaOra.x + mx * vistaOra.zoom,
+      y: baseOra.y + vistaOra.y + my * vistaOra.zoom
+    })
+    const centro = suSchermoOra(
+      primoOggetto.x + primoOggetto.w / 2,
+      primoOggetto.y + primoOggetto.h / 2
+    )
     const scarto = 100 - primoOggetto.x - 1 // un pixel prima del bordo sinistro della guida
     await app.mouse('mousePressed', centro.x, centro.y)
-    const destinazione = { x: centro.x + scarto * vistaG.zoom, y: centro.y }
+    const destinazione = { x: centro.x + scarto * vistaOra.zoom, y: centro.y }
     for (let i = 1; i <= 8; i++) {
       await app.mouse('mouseMoved', centro.x + ((destinazione.x - centro.x) * i) / 8, centro.y, {
         buttons: 1
@@ -1030,7 +1044,7 @@ async function main() {
       };
     `)
     verifica('Il kit ha sedici categorie', catalogo.categorie === 16, `${catalogo.categorie}`)
-    verifica('Il kit ha 232 tile pronti', catalogo.tile === 232, `${catalogo.tile} tile`)
+    verifica('Il kit ha 233 tile pronti', catalogo.tile === 233, `${catalogo.tile} tile`)
     verifica(
       'Ci sono i pacchi nuovi (palazzi, villaggio, grotta, spiaggia, neve)',
       ['palazzi', 'villaggio', 'grotta', 'spiaggia', 'neve'].every((id) => catalogo.nomi.includes(id)),
@@ -1192,6 +1206,7 @@ async function main() {
 
 
     // ---------- 11. Gli edifici pronti ----------
+    const tilesetPrima = await app.valuta(`return window.__scenaGbc.sessione.nomeTileset;`)
     await app.clicSu('#crea-edificio')
     await attendi(300)
     const moduloAperto = await app.valuta(`
@@ -1205,7 +1220,7 @@ async function main() {
     verifica('Ci sono i tre stili di edificio', moduloAperto.stili === 3, `${moduloAperto.stili} stili`)
     verifica(
       'Il riepilogo del modulo si aggiorna',
-      moduloAperto.riepilogo.includes('piani'),
+      moduloAperto.riepilogo.includes('piani') && moduloAperto.riepilogo.includes('stanze'),
       moduloAperto.riepilogo
     )
 
@@ -1229,44 +1244,95 @@ async function main() {
         tileset: s.nomeTileset,
         ingresso: s.oggetti.some((o) => o.nome === 'Entra in prova-edificio'),
         tessere: s.scena.tile.filter((t) => t >= 0).length,
+        messaggio: window.__scenaGbc.ultimoMessaggio(),
         moduloChiuso: !document.getElementById('velo-edificio').classList.contains('aperto'),
         schede: document.querySelectorAll('#elenco-edifici .scheda-edificio').length,
         bottoni: document.querySelectorAll('#elenco-edifici .scheda-edificio .azioni button').length
       };
     `)
     verifica(
-      'Il tileset diventa quello dell’edificio',
-      dopoEdificio.tileset === 'Edificio: prova-edificio',
-      dopoEdificio.tileset
+      'Creare un edificio non tocca il tileset della scena',
+      dopoEdificio.tileset === tilesetPrima,
+      `${tilesetPrima} -> ${dopoEdificio.tileset}`
     )
-    verifica('Nasce l’uscita della porta d’ingresso', dopoEdificio.ingresso === true, 'uscita mancante')
-    verifica('La facciata è disegnata nella scena', dopoEdificio.tessere > 0, `${dopoEdificio.tessere} tile`)
+    verifica(
+      'Il blocco aspetta un clic per essere posato',
+      dopoEdificio.messaggio.includes('Clicca sulla mappa'),
+      dopoEdificio.messaggio
+    )
+    verifica(
+      'Prima di posarlo non c’è ancora l’uscita della porta',
+      dopoEdificio.ingresso === false,
+      'uscita già presente'
+    )
     verifica('Il modulo si chiude dopo la creazione', dopoEdificio.moduloChiuso === true)
     verifica('Il pannello mostra l’edificio creato', dopoEdificio.schede === 1, `${dopoEdificio.schede} schede`)
     verifica(
-      'Ci sono esterno, due piani e tetto',
+      'Ci sono Posiziona, due piani e tetto',
       dopoEdificio.bottoni === 4,
       `${dopoEdificio.bottoni} pulsanti`
     )
 
     const cartellaEdificio = join(datiUtente, 'edifici', 'prova-edificio')
     verifica(
-      'Sul disco ci sono la scheda e le scene',
+      'Sul disco ci sono la scheda e le stanze',
       existsSync(join(cartellaEdificio, 'edificio.json')) &&
         existsSync(join(cartellaEdificio, 'piano-0.scenagbc')) &&
-        existsSync(join(cartellaEdificio, 'piano-3.scenagbc')),
+        existsSync(join(cartellaEdificio, 'piano-2.scenagbc')) &&
+        !existsSync(join(cartellaEdificio, 'piano-3.scenagbc')),
       cartellaEdificio
     )
     const schedaEdificio = JSON.parse(readFileSync(join(cartellaEdificio, 'edificio.json'), 'utf8'))
     verifica(
       'La scheda ricorda il modello scelto',
-      schedaEdificio.modello.piani === 2 && schedaEdificio.modello.ascensore === true,
+      schedaEdificio.modello.piani === 2 &&
+        schedaEdificio.modello.ascensore === true &&
+        schedaEdificio.modello.larghezza === 5,
       JSON.stringify(schedaEdificio.modello)
     )
-    verifica('La scheda elenca quattro scene', schedaEdificio.piani.length === 4, `${schedaEdificio.piani.length}`)
+    verifica('La scheda elenca tre scene', schedaEdificio.piani.length === 3, `${schedaEdificio.piani.length}`)
     await app.screenshot('fase6-01-edificio-creato')
 
-    // Apriamo il piano 1 e controlliamo che sia una stanza vera.
+    // Il blocco si posa col clic, come un timbro: sulla mappa, non a parte.
+    const telaEdificio = await app.posizione('#tela')
+    await app.valuta(`window.__primaEdificio = window.__scenaGbc.sessione.scena.tile.slice(); return true;`)
+    await app.mouse('mouseMoved', telaEdificio.x, telaEdificio.y)
+    const posizioneIncolla = await app.valuta(`
+      const i = window.__scenaGbc.tela.incolla;
+      return i ? { x: i.x, y: i.y, w: i.blocco.w, h: i.blocco.h } : null;
+    `)
+    await app.clic(telaEdificio.x, telaEdificio.y)
+    await attendi(600)
+    const posato = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      const uscita = s.oggetti.find((o) => o.nome === 'Entra in prova-edificio');
+      return {
+        ingresso: Boolean(uscita),
+        tipo: uscita ? uscita.tipo : '',
+        tessere: s.scena.tile.filter((t) => t >= 0).length
+      };
+    `)
+    verifica('Posando il blocco nasce l’uscita della porta', posato.ingresso === true, 'uscita mancante')
+    verifica(
+      'L’uscita della porta è un oggetto di tipo uscita',
+      posato.tipo === 'uscita',
+      posato.tipo
+    )
+    const cambiati = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      const prima = window.__primaEdificio;
+      let cambiati = 0;
+      for (let i = 0; i < prima.length; i++) if (prima[i] !== s.scena.tile[i]) cambiati++;
+      return cambiati;
+    `)
+    verifica(
+      'Sulla mappa compaiono i tile dell’edificio',
+      cambiati > 0,
+      `${cambiati} tile cambiati, incolla in ${JSON.stringify(posizioneIncolla)}`
+    )
+    await app.screenshot('fase6-02-edificio-posato')
+
+    // Apriamo il piano 1 e controlliamo che sia una stanza piccola.
     await app.clicSu('#elenco-edifici .scheda-edificio .azioni button:nth-child(3)')
     await attendi(900)
     const interno = await app.valuta(`
@@ -1277,17 +1343,27 @@ async function main() {
         const chiave = [s.tileset.dati[i], s.tileset.dati[i+1], s.tileset.dati[i+2]].join(',');
         if (!ufficiali.includes(chiave)) fuori++;
       }
+      const conta = new Map();
+      for (const t of s.scena.tile) conta.set(t, (conta.get(t) ?? 0) + 1);
+      const piuUsato = Math.max(...conta.values());
       return {
         colonne: s.scena.colonne,
         righe: s.scena.righe,
         oggetti: s.oggetti.map((o) => o.nome),
+        piuUsato,
+        totale: s.scena.tile.length,
         fuori
       };
     `)
     verifica(
-      'Il piano 1 è una stanza di 20 x 18 tile (una schermata Game Boy)',
+      'Il piano è una scena di 20 x 18 tile (una schermata Game Boy)',
       interno.colonne === 20 && interno.righe === 18,
       `${interno.colonne}x${interno.righe}`
+    )
+    verifica(
+      'La stanza è piccola: il resto della scena è vuoto',
+      interno.piuUsato / interno.totale > 0.6,
+      `${interno.piuUsato} tile su ${interno.totale}`
     )
     verifica(
       'Nella stanza ci sono le uscite di scale e ascensore',
@@ -1295,21 +1371,40 @@ async function main() {
       interno.oggetti.join(', ')
     )
     verifica('La scena interna usa i quattro colori', interno.fuori === 0, `${interno.fuori} fuori palette`)
-    await app.screenshot('fase6-02-interno')
+    await app.screenshot('fase6-03-interno')
 
-    // E si torna all'esterno con un clic.
-    await app.clicSu('#elenco-edifici .scheda-edificio .azioni button:nth-child(1)')
+    // E il tetto, se richiesto.
+    await app.clicSu('#elenco-edifici .scheda-edificio .azioni button:nth-child(4)')
     await attendi(900)
-    const tornato = await app.valuta(`
+    const tetto = await app.valuta(`
       const s = window.__scenaGbc.sessione;
-      return { colonne: s.scena.colonne, righe: s.scena.righe };
+      return { oggetti: s.oggetti.map((o) => o.nome), nome: s.nomeTileset };
     `)
     verifica(
-      'Dal piano si torna alla scena esterna',
-      tornato.colonne === 10 && tornato.righe === 10,
-      `${tornato.colonne}x${tornato.righe}`
+      'Il tetto è una scena a parte con la sua uscita',
+      tetto.oggetti.includes('Scendi dal tetto'),
+      tetto.oggetti.join(', ')
     )
+    await app.screenshot('fase6-04-tetto')
 
+    // "Posiziona" riprende il blocco: si può mettere un'altra copia.
+    await app.clicSu('#elenco-edifici .scheda-edificio .azioni button:nth-child(1)')
+    await attendi(400)
+    const telaDopo = await app.posizione('#tela')
+    const portePrima = await app.valuta(`
+      return window.__scenaGbc.sessione.oggetti.filter((o) => o.nome === 'Entra in prova-edificio').length;
+    `)
+    await app.mouse('mouseMoved', telaDopo.x - 40, telaDopo.y - 40)
+    await app.clic(telaDopo.x - 40, telaDopo.y - 40)
+    await attendi(500)
+    const porteDopo = await app.valuta(`
+      return window.__scenaGbc.sessione.oggetti.filter((o) => o.nome === 'Entra in prova-edificio').length;
+    `)
+    verifica(
+      'Posiziona rimette il blocco in mano e si può posare di nuovo',
+      porteDopo === portePrima + 1,
+      `${portePrima} -> ${porteDopo} porte nella scena`
+    )
 
     // ---------- 12. Disegnare in fretta: pennello misto, tasto destro, tasti ----------
     await app.clicSu('[data-strumento="pennello"]')
@@ -1424,10 +1519,16 @@ async function main() {
         ? { larghezza: img.naturalWidth, altezza: img.naturalHeight, inizio: img.src.slice(0, 22) }
         : null;
     `)
+    const misuraTimbro = await app.valuta(`
+      const t = window.__scenaGbc.timbri()[0];
+      return { w: t.blocco.w, h: t.blocco.h };
+    `)
     verifica(
       'La scheda mostra il disegnino del timbro',
-      !!miniatura && miniatura.larghezza === 32 && miniatura.altezza === 32,
-      JSON.stringify(miniatura)
+      !!miniatura &&
+        miniatura.larghezza === misuraTimbro.w * 8 &&
+        miniatura.altezza === misuraTimbro.h * 8,
+      `${JSON.stringify(miniatura)} per una selezione di ${misuraTimbro.w}x${misuraTimbro.h}`
     )
     verifica(
       'Il disegnino è un PNG pronto da mostrare',

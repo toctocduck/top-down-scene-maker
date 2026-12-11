@@ -168,6 +168,8 @@ export class Tela {
   private appunti: BloccoTile | null = null
   /** Anteprima di incolla che segue il mouse, in coordinate tile. */
   private incolla: { blocco: BloccoTile; x: number; y: number } | null = null
+  /** Avviso da dare quando un blocco viene posato (serve agli edifici). */
+  private alPosare: ((x: number, y: number) => void) | null = null
 
   private trascinamento: Trascinamento | null = null
   private spazioPremuto = false
@@ -792,6 +794,7 @@ export class Tela {
       const t = this.tileDaPunto(p)
       this.incolla.x = t.x
       this.incolla.y = t.y
+      this.limitaIncolla()
       this.richiediDisegno()
     }
 
@@ -1194,6 +1197,19 @@ export class Tela {
     return copiaBlocco(this.sessione.scena, s.x0, s.y0, s.x1, s.y1)
   }
 
+  /**
+   * Prepara un blocco di tile da posare col clic successivo. Serve agli
+   * edifici pronti: `alPosare` avvisa dove e' stato appoggiato, cosi' chi
+   * chiama puo' aggiungere l'uscita della porta.
+   */
+  impostaBlocco(blocco: BloccoTile, alPosare?: (x: number, y: number) => void): boolean {
+    this.appunti = { w: blocco.w, h: blocco.h, dati: blocco.dati.slice() }
+    this.alPosare = alPosare ?? null
+    const pronto = this.incollaDaAppunti()
+    if (!pronto) this.alPosare = null
+    return pronto
+  }
+
   /** Prende un timbro salvato e lo prepara da posare col primo clic. */
   impostaTimbro(timbro: Timbro): boolean {
     this.appunti = {
@@ -1230,6 +1246,7 @@ export class Tela {
       x: s ? s.x0 : 0,
       y: s ? s.y0 : 0
     }
+    this.limitaIncolla()
     this.strumento = 'selezione'
     this.opzioni.onMessaggio(
       'Muovi il mouse e clicca per posare quello che hai copiato. Esc annulla.'
@@ -1239,13 +1256,31 @@ export class Tela {
     return true
   }
 
+  /**
+   * Tiene l'anteprima di incolla dentro la scena: cliccando vicino al bordo
+   * il pezzo si sposta quanto basta invece di finire fuori e sparire.
+   */
+  private limitaIncolla(): void {
+    if (!this.incolla) return
+    const maxX = Math.max(0, this.sessione.scena.colonne - this.incolla.blocco.w)
+    const maxY = Math.max(0, this.sessione.scena.righe - this.incolla.blocco.h)
+    this.incolla.x = Math.min(Math.max(0, this.incolla.x), maxX)
+    this.incolla.y = Math.min(Math.max(0, this.incolla.y), maxY)
+  }
+
   private posaIncolla(): void {
     if (!this.incolla) return
+    this.limitaIncolla()
     const { blocco, x, y } = this.incolla
     this.sessione.iniziaModifica()
     incollaBlocco(this.sessione.scena, blocco, x, y)
     this.selezione = { x0: x, y0: y, x1: x + blocco.w - 1, y1: y + blocco.h - 1 }
     this.incolla = null
+    // L'oggetto che accompagna il blocco entra nella stessa fotografia per
+    // l'annulla: chi chiama lo aggiunge qui, prima della fine della modifica.
+    const avviso = this.alPosare
+    this.alPosare = null
+    if (avviso) avviso(x, y)
     this.sessione.fineModifica()
     this.richiediDisegno()
   }
@@ -1253,6 +1288,7 @@ export class Tela {
   annullaIncolla(): boolean {
     if (!this.incolla) return false
     this.incolla = null
+    this.alPosare = null
     this.selezione = null
     this.richiediDisegno()
     this.opzioni.onMessaggio('Incolla annullato.')

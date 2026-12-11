@@ -663,6 +663,7 @@ ipcMain.handle('edifici:elenca', async (): Promise<EdificioSalvato[]> => {
         nome: scheda.nome,
         riepilogo: scheda.riepilogo,
         creato: scheda.creato,
+        modello: scheda.modello,
         piani: scheda.piani
       })
     } catch {

@@ -34,6 +34,8 @@ import {
   riempiArea,
   scriviTile,
   svuotaBlocco,
+  totaleTileTileset,
+  unisciTileset,
   type Tileset
 } from '../src/shared/doc'
 import {
@@ -56,7 +58,12 @@ import {
   normalizzaNomeSfondo
 } from '../src/shared/gbstudio'
 import { Cronologia, fotografia } from '../src/shared/history'
-import { descriviModello, generaEdificio, normalizzaModello } from '../src/shared/edificio'
+import {
+  descriviModello,
+  generaEdificio,
+  misuraBlocco,
+  normalizzaModello
+} from '../src/shared/edificio'
 import { tilesetDelleCategorie } from '../src/shared/kit-tileset'
 import {
   impostaLingua,
@@ -1014,6 +1021,9 @@ describe('edifici pronti', () => {
     rooftop: true
   })
 
+  const tileA = (scene: ReturnType<typeof creaScena>, x: number, y: number): number =>
+    scene.tile[y * scene.colonne + x]
+
   it('tiene i numeri dentro limiti sensati', () => {
     const m = normalizzaModello({ piani: 99, larghezza: 1, stile: 'palazzo' })
     expect(m.piani).toBe(6)
@@ -1023,45 +1033,66 @@ describe('edifici pronti', () => {
     expect(sbagliato.stile).toBe('palazzo')
   })
 
-  it('disegna una facciata larga come chiesto e alta quanto i piani', () => {
-    const edificio = generaEdificio(modelloBase)
-    expect(edificio.colonne).toBe(6)
-    // un parapetto + il tetto + tre piani
-    expect(edificio.righe).toBe(6)
-    expect(edificio.tile).toHaveLength(36)
-    expect(edificio.tile.every((t) => t >= 0)).toBe(true)
+  it('il blocco da posare è piccolo: larghezza scelta e tre o quattro righe', () => {
+    const casa = generaEdificio({ ...modelloBase, stile: 'casa', larghezza: 5 })
+    expect(casa.blocco.w).toBe(5)
+    expect(casa.blocco.h).toBe(4)
+    const palazzo = generaEdificio(modelloBase)
+    expect(palazzo.blocco.h).toBe(4)
+    expect(palazzo.blocco.dati).toHaveLength(6 * 4)
+    expect(palazzo.blocco.dati.every((n) => n >= 0)).toBe(true)
+    expect(misuraBlocco(modelloBase)).toEqual({ colonne: 6, righe: 4 })
   })
 
-  it('mette il tetto in cima e la porta al centro in basso', () => {
-    const edificio = generaEdificio(modelloBase)
-    const tetto = edificio.indice('palazzi', 'Tetto di ghiaia')
-    const porta = edificio.indice('palazzi', 'Porta a vetri')
-    const ultimaRiga = edificio.righe - 1
-    expect(edificio.tile[1 * edificio.colonne + 0]).toBe(tetto)
-    expect(edificio.tile[ultimaRiga * edificio.colonne + 3]).toBe(porta)
-    expect(edificio.uscite).toHaveLength(1)
-    expect(edificio.uscite[0].x).toBe(3 * 8)
+  it('il blocco ha il tetto sopra, la gronda sotto e la porta in fondo al centro', () => {
+    const casa = generaEdificio({ ...modelloBase, stile: 'casa', larghezza: 5 })
+    const w = casa.blocco.w
+    const h = casa.blocco.h
+    const tetto = casa.indice('tetti', 'Tegole chiare')
+    const gronda = casa.indice('tetti', 'Gronda')
+    const porta = casa.indice('villaggio', 'Porta di stalla')
+    expect(casa.blocco.dati[0 * w + 2]).toBe(tetto)
+    expect(casa.blocco.dati[2 * w + 2]).toBe(gronda)
+    expect(casa.blocco.dati[(h - 1) * w + casa.blocco.porta.x]).toBe(porta)
+    expect(casa.blocco.porta).toEqual({ x: 2, y: 3 })
   })
 
-  it('crea una scena per piano e, se richiesto, quella del tetto', () => {
+  it('crea una stanza per piano e, se richiesto, quella del tetto', () => {
     const edificio = generaEdificio(modelloBase)
     expect(edificio.piani).toHaveLength(4)
     expect(edificio.piani.map((p) => p.nome)).toEqual(['Piano terra', 'Piano 1', 'Piano 2', 'Tetto'])
     const senzaTetto = generaEdificio({ ...modelloBase, rooftop: false })
     expect(senzaTetto.piani).toHaveLength(3)
-    expect(senzaTetto.righe).toBe(5)
   })
 
-  it('ogni piano ha i muri attorno e il pavimento dentro', () => {
+  it('la stanza è piccola e il resto della scena resta vuoto', () => {
     const edificio = generaEdificio(modelloBase)
     const piano = edificio.piani[0]
     const muro = edificio.indice('interni', 'Muro interno chiaro')
-    const pavimento = edificio.indice('interni', 'Pavimento in legno')
+    const pavimento = edificio.indice('interni', 'Piastrella chiara')
+    const vuoto = edificio.indice('interni', 'Vuoto')
+
     expect(piano.scena.colonne).toBe(20)
     expect(piano.scena.righe).toBe(18)
-    expect(piano.scena.tile[0]).toBe(muro)
-    expect(piano.scena.tile[1]).toBe(muro)
-    expect(piano.scena.tile[1 * piano.scena.colonne + 2]).toBe(pavimento)
+    // Stanza di 8 x 5 appoggiata in basso, larga come l'edificio piu' un tile.
+    expect(tileA(piano.scena, 0, 0)).toBe(vuoto)
+    expect(tileA(piano.scena, 6, 13)).toBe(muro)
+    expect(tileA(piano.scena, 13, 13)).toBe(muro)
+    expect(tileA(piano.scena, 7, 14)).toBe(pavimento)
+    expect(tileA(piano.scena, 6, 17)).toBe(muro)
+    expect(tileA(piano.scena, 5, 17)).toBe(vuoto)
+    // La stanza occupa 40 tile: il resto e' vuoto.
+    const pieni = piano.scena.tile.filter((n) => n !== vuoto).length
+    expect(pieni).toBe(8 * 5)
+  })
+
+  it('la porta della stanza è in basso al centro', () => {
+    const edificio = generaEdificio(modelloBase)
+    const piano = edificio.piani[0]
+    const porta = edificio.indice('interni', 'Porta interna')
+    expect(tileA(piano.scena, 10, 17)).toBe(porta)
+    expect(piano.oggetti[0].nome).toBe('Esci in strada')
+    expect(piano.oggetti[0].x).toBe(10 * 8)
   })
 
   it('mette scale e ascensore solo se li hai chiesti', () => {
@@ -1069,10 +1100,8 @@ describe('edifici pronti', () => {
     const scala = conTutto.indice('interni', 'Scala')
     const ascensore = conTutto.indice('interni', 'Ascensore')
     const piano = conTutto.piani[0]
-    const colonne = piano.scena.colonne
-    const righe = piano.scena.righe
-    expect(piano.scena.tile[(righe - 3) * colonne + 1]).toBe(scala)
-    expect(piano.scena.tile[(righe - 3) * colonne + (colonne - 2)]).toBe(ascensore)
+    expect(tileA(piano.scena, 7, 15)).toBe(scala)
+    expect(tileA(piano.scena, 12, 15)).toBe(ascensore)
     expect(piano.oggetti.map((o) => o.nome)).toContain('Ascensore')
 
     const senza = generaEdificio({ ...modelloBase, scale: false, ascensore: false })
@@ -1082,11 +1111,13 @@ describe('edifici pronti', () => {
     expect(semplice.oggetti).toHaveLength(1)
   })
 
-  it('il tetto praticabile ha il parapetto attorno', () => {
+  it('il tetto praticabile ha il parapetto attorno alla terrazza', () => {
     const edificio = generaEdificio(modelloBase)
     const tetto = edificio.piani[3]
     const parapetto = edificio.indice('palazzi', 'Parapetto chiaro')
-    expect(tetto.scena.tile[0]).toBe(parapetto)
+    const vuoto = edificio.indice('interni', 'Vuoto')
+    expect(tileA(tetto.scena, 6, 13)).toBe(parapetto)
+    expect(tileA(tetto.scena, 0, 0)).toBe(vuoto)
     expect(tetto.oggetti[0].nome).toBe('Scendi dal tetto')
   })
 
@@ -1104,11 +1135,90 @@ describe('edifici pronti', () => {
     expect(interni && palazzi).toBeTruthy()
     const costruito = tilesetDelleCategorie([interni!, palazzi!])
     expect(costruito.tileset.larghezza).toBe(64)
-    expect(costruito.indice('interni', 'Ascensore')).toBe(interni!.tile.length - 1)
+    expect(costruito.indice('interni', 'Vuoto')).toBe(interni!.tile.length - 1)
     expect(costruito.indice('palazzi', 'Tetto di ghiaia')).toBe(
       interni!.tile.length + palazzi!.tile.findIndex((t) => t.nome === 'Tetto di ghiaia')
     )
     expect(() => costruito.indice('interni', 'Non esiste')).toThrow()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Unire due tileset: serve a posare un edificio senza perdere il disegno.
+// ---------------------------------------------------------------------------
+
+describe('unione di due tileset', () => {
+  // Un tileset di prova: un tile pieno per ogni colore indicato.
+  function tilesetDaColori(colori: number[]): Tileset {
+    const larghezza = colori.length * 8
+    const dati = new Uint8ClampedArray(larghezza * 8 * 4)
+    colori.forEach((colore, indice) => {
+      const [r, g, b] = RGB_GB[colore]
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          const i = (y * larghezza + indice * 8 + x) * 4
+          dati[i] = r
+          dati[i + 1] = g
+          dati[i + 2] = b
+          dati[i + 3] = 255
+        }
+      }
+    })
+    return { larghezza, altezza: 8, dati }
+  }
+
+  it('tiene i tile di partenza al loro posto e aggiunge i nuovi in fondo', () => {
+    const base = tilesetDaColori([3, 0])
+    const aggiunta = tilesetDaColori([1])
+    const { tileset, mappa } = unisciTileset(base, aggiunta)
+    expect(totaleTileTileset(base)).toBe(2)
+    // Il tileset è un rettangolo: l'ultima casella resta vuota e fa da riempitivo.
+    expect(totaleTileTileset(tileset)).toBe(4)
+    expect(mappa).toEqual([2])
+    // Il tile nuovo sta in fondo: seconda riga, prima colonna.
+    const inizioNuovo = (8 * tileset.larghezza + 0) * 4
+    expect([
+      tileset.dati[inizioNuovo],
+      tileset.dati[inizioNuovo + 1],
+      tileset.dati[inizioNuovo + 2]
+    ]).toEqual([48, 104, 80])
+    // I primi due tile non si sono mossi.
+    expect([tileset.dati[0], tileset.dati[1], tileset.dati[2]]).toEqual([224, 248, 207])
+    expect([tileset.dati[8 * 4], tileset.dati[8 * 4 + 1], tileset.dati[8 * 4 + 2]]).toEqual([
+      7, 24, 33
+    ])
+  })
+
+  it('riconosce i tile che ci sono già e li riusa', () => {
+    const base = tilesetDaColori([3, 0])
+    const { tileset, mappa } = unisciTileset(base, tilesetDaColori([0, 3]))
+    expect(totaleTileTileset(tileset)).toBe(2)
+    expect(mappa).toEqual([1, 0])
+  })
+
+  it('un edificio aggiunge solo i tile che mancano', () => {
+    const interni = trovaCategoria('interni')!
+    const base = tilesetDelleCategorie([interni])
+    const edificio = generaEdificio({ stile: 'casa', larghezza: 5, piani: 2 })
+    const { tileset, mappa } = unisciTileset(base.tileset, edificio.tileset)
+
+    // Una voce della mappa per ogni tile dell'edificio, tutte valide.
+    expect(mappa).toHaveLength(totaleTileTileset(edificio.tileset))
+    for (const indice of mappa) expect(indice).toBeGreaterThanOrEqual(0)
+
+    // I primi tile sono ancora quelli di partenza e non si sono spostati.
+    const primi = tilesetDelleCategorie([interni]).tileset
+    expect(tileset.dati.slice(0, primi.dati.length)).toEqual(primi.dati)
+
+    // Chi c'era già non viene duplicato: ogni tile dell'edificio punta a un
+    // indice che esiste, e l'unione non è più grande della somma.
+    const totaleBase = totaleTileTileset(base.tileset)
+    expect(totaleTileTileset(tileset)).toBeLessThanOrEqual(
+      totaleBase + totaleTileTileset(edificio.tileset) + 8
+    )
+    // Il vuoto dell'edificio è lo stesso tile che c'è già nella categoria.
+    const vuoto = edificio.indice('interni', 'Vuoto')
+    expect(mappa[vuoto]).toBe(base.indice('interni', 'Vuoto'))
   })
 })
 
@@ -1226,7 +1336,7 @@ describe('lingua', () => {
     expect(t('Cerca')).toBe('Cerca')
   })
 
-  it('la tabella inglese e\u0300 completa e coerente', () => {
+  it('la tabella inglese è completa e coerente', () => {
     const chiavi = Object.keys(INGLESE)
     expect(quanteTraduzioni()).toBe(chiavi.length)
     expect(chiavi.length).toBeGreaterThan(250)

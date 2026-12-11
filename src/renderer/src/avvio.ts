@@ -6,6 +6,9 @@ import {
   componiPixels,
   contaTileUnici,
   esportaOggetti,
+  totaleTileTileset,
+  unisciTileset,
+  type BloccoTile,
   type TipoOggetto,
   type Tileset
 } from '../../shared/doc'
@@ -15,8 +18,9 @@ import {
   STILI,
   descriviModello,
   generaEdificio,
-  misuraEsterno,
+  misuraBlocco,
   normalizzaModello,
+  type EdificioGenerato,
   type ModelloEdificio,
   type StileEdificio
 } from '../../shared/edificio'
@@ -1218,10 +1222,10 @@ function modelloDalModulo(): ModelloEdificio {
 
 function aggiornaRiepilogoEdificio(): void {
   const modello = modelloDalModulo()
-  const misura = misuraEsterno(modello)
+  const misura = misuraBlocco(modello)
   const scene = modello.piani + (modello.rooftop ? 1 : 0)
   elemento('ed-riepilogo').textContent = t(
-    '{modello}. Facciata {colonne} x {righe} tile, {scene} scene interne.',
+    '{modello}. Blocco di {colonne} x {righe} tile, {scene} stanze pronte.',
     {
       modello: descriviModello(modello),
       colonne: misura.colonne,
@@ -1250,30 +1254,50 @@ function chiudiModuloEdificio(): void {
 elemento('crea-edificio').addEventListener('click', apriModuloEdificio)
 elemento('ed-annulla').addEventListener('click', chiudiModuloEdificio)
 
-/** Disegna la facciata nella scena attuale e mette le uscite della porta. */
-function incollaFacciata(generato: ReturnType<typeof generaEdificio>): void {
-  const x0 = Math.max(0, Math.floor((sessione.scena.colonne - generato.colonne) / 2))
-  const y0 = Math.max(0, sessione.scena.righe - generato.righe - 1)
-
-  for (let y = 0; y < generato.righe; y++) {
-    for (let x = 0; x < generato.colonne; x++) {
-      const numero = generato.tile[y * generato.colonne + x]
-      if (numero < 0) continue
-      const cx = x0 + x
-      const cy = y0 + y
-      if (cx >= sessione.scena.colonne || cy >= sessione.scena.righe) continue
-      sessione.scena.tile[cy * sessione.scena.colonne + cx] = numero
-    }
+/**
+ * Aggiunge i tile dell'edificio al tileset della scena, senza spostare quelli
+ * che ci sono già, e mette il blocco in mano al mouse: il clic successivo lo
+ * posa e aggiunge l'uscita della porta.
+ */
+async function preparaPosamento(generato: EdificioGenerato): Promise<void> {
+  const base = sessione.tileset
+  const unito = base
+    ? unisciTileset(base, generato.tileset)
+    : {
+        tileset: generato.tileset,
+        mappa: Array.from({ length: totaleTileTileset(generato.tileset) }, (_, i) => i)
+      }
+  if (!base || unito.tileset.dati.length !== base.dati.length) {
+    await sessione.impostaTilesetDaPng(
+      dataUrlDaTileset(unito.tileset),
+      sessione.nomeTileset || t('Edificio: {nome}', { nome: generato.modello.nome })
+    )
   }
 
-  for (const uscita of generato.uscite) {
+  const blocco: BloccoTile = {
+    w: generato.blocco.w,
+    h: generato.blocco.h,
+    dati: generato.blocco.dati.map((numero) => (numero < 0 ? -1 : unito.mappa[numero] ?? -1))
+  }
+  const { nome } = generato.modello
+  const porta = generato.blocco.porta
+
+  tela.impostaBlocco(blocco, (x, y) => {
     sessione.oggetti.push({
-      ...uscita,
-      id: `${uscita.id}-${sessione.oggetti.length}`,
-      x: uscita.x + x0 * LATO_TILE,
-      y: uscita.y + y0 * LATO_TILE
+      id: `edificio-${nome}-porta-${sessione.oggetti.length}`,
+      tipo: 'uscita',
+      nome: t('Entra in {nome}', { nome }),
+      x: (x + porta.x) * LATO_TILE,
+      y: (y + porta.y) * LATO_TILE,
+      w: LATO_TILE,
+      h: LATO_TILE
     })
-  }
+    messaggio(
+      t('Edificio "{nome}" posato: la porta è pronta. Le stanze sono nel pannello Edifici.', {
+        nome
+      })
+    )
+  })
 }
 
 async function creaEdificio(): Promise<void> {
@@ -1282,46 +1306,32 @@ async function creaEdificio(): Promise<void> {
   const png = dataUrlDaTileset(generato.tileset)
   chiudiModuloEdificio()
   try {
-    // 1. Il tileset che serve all'edificio (facciata e interni insieme).
-    await sessione.impostaTilesetDaPng(png, `Edificio: ${modello.nome}`)
-
-    // 2. La facciata, appoggiata in basso al centro della scena.
-    sessione.iniziaModifica()
-    incollaFacciata(generato)
-    sessione.fineModifica()
-
-    // 3. Le scene da conservare: prima l'esterno, cosi' si torna sempre.
-    const scene: Array<{ nome: string; json: string }> = [
-      { nome: 'Esterno (facciata)', json: sessione.versoJson() }
-    ]
-    for (const piano of generato.piani) {
-      scene.push({
-        nome: piano.nome,
-        json: jsonProgetto({
-          scena: piano.scena,
-          oggetti: piano.oggetti,
-          guide: [],
-          tilesetPng: png,
-          nomeTileset: `Edificio: ${modello.nome}`,
-          gbStudio: { percorsoProgetto: sessione.gbStudio.percorsoProgetto, nomeSfondo: null }
-        })
+    // Le stanze: vuote, con porta, scale e ascensore, ognuna col suo tileset.
+    const scene = generato.piani.map((piano) => ({
+      nome: piano.nome,
+      json: jsonProgetto({
+        scena: piano.scena,
+        oggetti: piano.oggetti,
+        guide: [],
+        tilesetPng: png,
+        nomeTileset: `Edificio: ${modello.nome}`,
+        gbStudio: { percorsoProgetto: sessione.gbStudio.percorsoProgetto, nomeSfondo: null }
       })
-    }
+    }))
 
-    const salvato = await window.scena.edifici.crea({
+    await window.scena.edifici.crea({
       nome: modello.nome,
       riepilogo: descriviModello(modello),
       modello,
       piani: scene
     })
 
-    disegnaPannelloTileset()
-    tela.adattaAllaFinestra()
-    aggiornaInterfaccia()
     await aggiornaElencoEdifici()
+    await preparaPosamento(generato)
     messaggio(
-      t('Edificio "{nome}" creato: facciata nella scena e {n} scene interne pronte nel pannello Edifici.',
-        { nome: salvato.nome, n: generato.piani.length }
+      t(
+        'Edificio "{nome}" creato. Clicca sulla mappa per posarlo: le {n} stanze sono nel pannello Edifici.',
+        { nome: modello.nome, n: generato.piani.length }
       )
     )
   } catch (errore) {
@@ -1330,6 +1340,15 @@ async function creaEdificio(): Promise<void> {
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
+}
+
+/** Prepare un edificio già creato per posarlo di nuovo sulla mappa. */
+async function posizionaEdificio(modello: Record<string, unknown>): Promise<void> {
+  const generato = generaEdificio(modello as Partial<ModelloEdificio>)
+  await preparaPosamento(generato)
+  messaggio(
+    t('Edificio "{nome}" pronto: clicca sulla mappa per posarlo.', { nome: generato.modello.nome })
+  )
 }
 
 elemento('ed-crea').addEventListener('click', () => void creaEdificio())
@@ -1386,6 +1405,14 @@ async function aggiornaElencoEdifici(): Promise<void> {
 
     const azioni = document.createElement('div')
     azioni.className = 'azioni'
+
+    // Il blocco si può posare quante volte serve: la stanza resta una sola.
+    const posiziona = document.createElement('button')
+    posiziona.textContent = t('Posiziona')
+    posiziona.title = t('Prendi l’edificio e posalo sulla mappa')
+    posiziona.addEventListener('click', () => void posizionaEdificio(edificio.modello))
+    azioni.appendChild(posiziona)
+
     for (const piano of edificio.piani) {
       const bottone = document.createElement('button')
       bottone.textContent = piano.nome

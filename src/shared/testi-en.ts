@@ -136,8 +136,10 @@ export const INGLESE: Record<string, string> = {
   'Adatta la scena alla finestra (Ctrl+0)': 'Fit the scene to the window (Ctrl+0)',
 
   // ---------------------- Finestra dell'edificio ----------------------
-  "L'app disegna la facciata nella scena e prepara una scena pronta per ogni piano. Potrai aprirle dal pannello \"Edifici pronti\".":
-    'The app draws the facade in the scene and prepares one ready scene for each floor. You can open them from the "Ready-made buildings" panel.',
+  "L'app prepara il blocco da posare sulla mappa e una stanza vuota per ogni piano, da aprire dal pannello \"Edifici pronti\".":
+    'The app prepares the block to place on the map and one empty room per floor, to open from the "Ready-made buildings" panel.',
+  'Dopo la creazione il blocco resta attaccato al mouse: un clic lo posa dove vuoi. I tile dell’edificio si aggiungono a quelli della scena, senza cambiare il disegno già fatto.':
+    'After creation the block stays attached to the mouse: one click places it where you want. The building tiles are added to the scene tiles, without changing the drawing you already made.',
   Stile: 'Style',
   Piani: 'Floors',
   'Larghezza (tile)': 'Width (tiles)',
@@ -184,7 +186,15 @@ export const INGLESE: Record<string, string> = {
   'Clicca per usarlo': 'Click to use it',
   'Elimina questo timbro': 'Delete this stamp',
   'Miniatura non disponibile con questo tileset': 'Thumbnail not available with this tileset',
-  'Edificio "{nome}" creato: facciata nella scena e {n} scene interne pronte nel pannello Edifici.': 'Building "{nome}" created: facade in the scene and {n} indoor scenes ready in the Buildings panel.',
+  'Edificio "{nome}" creato. Clicca sulla mappa per posarlo: le {n} stanze sono nel pannello Edifici.':
+    'Building "{nome}" created. Click on the map to place it: the {n} rooms are in the Buildings panel.',
+  'Edificio "{nome}" pronto: clicca sulla mappa per posarlo.': 'Building "{nome}" ready: click on the map to place it.',
+  'Edificio "{nome}" posato: la porta è pronta. Le stanze sono nel pannello Edifici.':
+    'Building "{nome}" placed: the door is ready. The rooms are in the Buildings panel.',
+  Posiziona: 'Place',
+  'Prendi l’edificio e posalo sulla mappa': 'Pick the building up and place it on the map',
+  'Entra in {nome}': 'Enter {nome}',
+  'Edificio: {nome}': 'Building: {nome}',
   'La scena e i tuoi disegni sono ancora qui.': 'Your scene and drawings are still here.',
   'Non sono riuscito a creare l’edificio': 'I could not create the building',
   'Nessun edificio creato finora.': 'No buildings created yet.',
@@ -329,7 +339,7 @@ export const INGLESE: Record<string, string> = {
   'tetto praticabile': 'roof access',
   '{stile} · 1 piano · {l} tile di larghezza': '{stile} · 1 floor · {l} tiles wide',
   '{stile} · {n} piani · {l} tile di larghezza': '{stile} · {n} floors · {l} tiles wide',
-  '{modello}. Facciata {colonne} x {righe} tile, {scene} scene interne.': '{modello}. Facade {colonne} x {righe} tiles, {scene} indoor scenes.',
+  '{modello}. Blocco di {colonne} x {righe} tile, {scene} stanze pronte.': '{modello}. Block of {colonne} x {righe} tiles, {scene} rooms ready.',
   '{colonne} x {righe} tile = {larghezza} x {altezza} pixel. {unici} tile diversi. Occupa {n} schermata Game Boy.': '{colonne} x {righe} tiles = {larghezza} x {altezza} pixels. {unici} different tiles. Takes up {n} Game Boy screen.',
   '{colonne} x {righe} tile = {larghezza} x {altezza} pixel. {unici} tile diversi. Occupa {n} schermate Game Boy.': '{colonne} x {righe} tiles = {larghezza} x {altezza} pixels. {unici} different tiles. Takes up {n} Game Boy screens.',
   '{nome}: {totale} tile. {scelti} scelti: il pennello li alterna.': '{nome}: {totale} tiles. {scelti} picked: the brush alternates them.',

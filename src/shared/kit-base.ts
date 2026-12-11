@@ -1093,7 +1093,10 @@ function interniStrutture(): TileKit[] {
     con('Carta da parati scura', carta(2, 1)),
     con('Porta interna', portaInterna()),
     con('Scala', scala(true)),
-    con('Ascensore', ascensore())
+    con('Ascensore', ascensore()),
+    // Il vuoto: serve agli edifici pronti per lasciare scoperto quello che sta
+    // fuori da una stanza.
+    con('Vuoto', nuovo(0))
   ]
 }
 

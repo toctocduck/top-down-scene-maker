@@ -264,6 +264,92 @@ export function componiPixels(scena: Scena, ts: Tileset | null): Uint8ClampedArr
 }
 
 /** Il file JSON che accompagna il PNG: dove stanno gli oggetti, in tile. */
+/**
+ * Unisce due tileset in uno: prima tutti i tile del primo, nello stesso ordine,
+ * poi quelli del secondo che non ci sono gia'. Gli indici del primo tileset non
+ * cambiano, quindi una scena continua a puntare ai suoi tile.
+ *
+ * La mappa dice, per ogni tile del secondo tileset, che indice ha in quello
+ * unito: serve a posare un blocco (per esempio un edificio) senza toccare il
+ * disegno che c'e' gia'.
+ */
+export function unisciTileset(
+  base: Tileset,
+  aggiunta: Tileset
+): { tileset: Tileset; mappa: number[] } {
+  const colonneBase = Math.max(1, colonneTileset(base))
+  const totaleBase = totaleTileTileset(base)
+  const totaleAggiunta = totaleTileTileset(aggiunta)
+
+  // I tile come byte, per confrontarli e ricopiarli.
+  const tileDi = (ts: Tileset, indice: number): Uint8ClampedArray => {
+    const colonne = Math.max(1, colonneTileset(ts))
+    const x0 = (indice % colonne) * LATO_TILE
+    const y0 = Math.floor(indice / colonne) * LATO_TILE
+    const byte = new Uint8ClampedArray(LATO_TILE * LATO_TILE * 4)
+    for (let y = 0; y < LATO_TILE; y++) {
+      for (let x = 0; x < LATO_TILE; x++) {
+        const da = ((y0 + y) * ts.larghezza + (x0 + x)) * 4
+        const a = (y * LATO_TILE + x) * 4
+        byte[a] = ts.dati[da] ?? 0
+        byte[a + 1] = ts.dati[da + 1] ?? 0
+        byte[a + 2] = ts.dati[da + 2] ?? 0
+        byte[a + 3] = ts.dati[da + 3] ?? 255
+      }
+    }
+    return byte
+  }
+
+  const uguali = (a: Uint8ClampedArray, b: Uint8ClampedArray): boolean => {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+    return true
+  }
+
+  const tile: Uint8ClampedArray[] = []
+  for (let i = 0; i < totaleBase; i++) tile.push(tileDi(base, i))
+
+  const mappa: number[] = []
+  for (let i = 0; i < totaleAggiunta; i++) {
+    const byte = tileDi(aggiunta, i)
+    const trovato = tile.findIndex((esistente) => uguali(esistente, byte))
+    if (trovato >= 0) {
+      mappa.push(trovato)
+      continue
+    }
+    mappa.push(tile.length)
+    tile.push(byte)
+  }
+
+  // Il nuovo tileset: stessa larghezza, altezza che cresce quanto basta.
+  const righe = Math.max(1, Math.ceil(tile.length / colonneBase))
+  const larghezza = colonneBase * LATO_TILE
+  const altezza = righe * LATO_TILE
+  const dati = new Uint8ClampedArray(larghezza * altezza * 4)
+  // Le caselle che avanzano restano del colore piu' chiaro, come uno sfondo.
+  for (let i = 0; i < dati.length; i += 4) {
+    dati[i] = 224
+    dati[i + 1] = 248
+    dati[i + 2] = 207
+    dati[i + 3] = 255
+  }
+  tile.forEach((byte, indice) => {
+    const x0 = (indice % colonneBase) * LATO_TILE
+    const y0 = Math.floor(indice / colonneBase) * LATO_TILE
+    for (let y = 0; y < LATO_TILE; y++) {
+      for (let x = 0; x < LATO_TILE; x++) {
+        const a = (y * LATO_TILE + x) * 4
+        const da = ((y0 + y) * larghezza + (x0 + x)) * 4
+        dati[da] = byte[a]
+        dati[da + 1] = byte[a + 1]
+        dati[da + 2] = byte[a + 2]
+        dati[da + 3] = byte[a + 3]
+      }
+    }
+  })
+
+  return { tileset: { larghezza, altezza, dati }, mappa }
+}
+
 export interface EsportazioneOggetti {
   scena: { colonne: number; righe: number; larghezzaPx: number; altezzaPx: number }
   oggetti: Array<{

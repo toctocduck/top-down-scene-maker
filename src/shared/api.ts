@@ -120,6 +120,8 @@ export interface EdificioSalvato {
   nome: string
   riepilogo: string
   creato: string
+  /** Il modello con cui è stato creato: serve per posarlo di nuovo. */
+  modello: Record<string, unknown>
   piani: Array<{ nome: string; file: string }>
 }
 
