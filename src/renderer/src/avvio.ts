@@ -281,7 +281,7 @@ function riempiMenuKit(): void {
   selettoreKit.textContent = ''
   const vuota = document.createElement('option')
   vuota.value = ''
-  vuota.textContent = t('Scegli un kit...')
+  vuota.textContent = t('Aggiungi un kit...')
   selettoreKit.appendChild(vuota)
   for (const categoria of KIT_BASE) {
     const opzione = document.createElement('option')
@@ -298,21 +298,50 @@ function riempiMenuKit(): void {
 selettoreKit.addEventListener('change', async () => {
   const categoria = trovaCategoria(selettoreKit.value)
   if (!categoria) return
+  // Il menu torna sulla voce vuota, pronta per un altro kit.
+  selettoreKit.value = ''
   try {
-    const tileset = tilesetDaCategoria(categoria)
-    await sessione.impostaTilesetDaPng(dataUrlDaTileset(tileset), nomeTilesetKit(categoria))
-    tela.tileScelti = [0]
-    tela.tileSelezionato = 0
+    const nuovi = tilesetDaCategoria(categoria)
+    const base = sessione.tileset
+    // I tile del kit si aggiungono in coda a quelli già nel pannello: gli
+    // indici esistenti non cambiano, quindi il disegno sulla scena resta
+    // identico. La funzione scarta i tile che ci sono già.
+    const unito = base
+      ? unisciTileset(base, nuovi)
+      : {
+          tileset: nuovi,
+          mappa: Array.from({ length: totaleTileTileset(nuovi) }, (_, i) => i)
+        }
+    const totalePrima = base ? totaleTileTileset(base) : 0
+    const arrivati = new Set(unito.mappa.filter((indice) => indice >= totalePrima))
+
+    if (!base || unito.tileset.dati.length !== base.dati.length) {
+      await sessione.impostaTilesetDaPng(
+        dataUrlDaTileset(unito.tileset),
+        sessione.nomeTileset || nomeTilesetKit(categoria)
+      )
+    }
+
+    // Si comincia dal primo tile del kit appena aggiunto.
+    const primo = unito.mappa[0] ?? 0
+    tela.tileScelti = [primo]
+    tela.tileSelezionato = primo
     disegnaPannelloTileset()
     tela.richiediDisegno()
+    const kit = t(categoria.nome)
     messaggio(
-      t('Kit "{kit}" caricato: {n} tile pronti. Scegli il tile qui a sinistra e disegna.', {
-        kit: t(categoria.nome),
-        n: categoria.tile.length
-      })
+      arrivati.size > 0
+        ? t('Aggiunti {n} tile del kit "{kit}". Il disegno non cambia: è scelto il tile {primo}.', {
+            n: arrivati.size,
+            kit,
+            primo
+          })
+        : t('Il kit "{kit}" è già nel pannello: non ho aggiunto niente, il disegno resta com’è.', {
+            kit
+          })
     )
   } catch (errore) {
-    await mostraDialogo(t('Kit non caricato'), [
+    await mostraDialogo(t('Kit non aggiunto'), [
       t('Non sono riuscito a preparare i tile del kit.'),
       errore instanceof Error ? errore.message : String(errore)
     ])

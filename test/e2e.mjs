@@ -997,14 +997,26 @@ async function main() {
 
 
     // ---------- 9. Il kit base di tile ----------
+    // Prima di aggiungere un kit: che tileset c'è e com'è disegnata la scena.
+    const primaDelKit = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      return {
+        scena: s.scena.tile.slice(),
+        nome: s.nomeTileset,
+        lati: s.tileset ? [s.tileset.larghezza, s.tileset.altezza] : null,
+        scelto: window.__scenaGbc.tela.tileSelezionato
+      };
+    `)
+
     await app.valuta(`
       const selettore = document.getElementById('kit-categoria');
       selettore.value = 'tetti';
       selettore.dispatchEvent(new Event('change'));
     `)
-    await attendi(700)
+    await attendi(900)
     const kitBase = await app.valuta(`
       const s = window.__scenaGbc.sessione;
+      const tela = window.__scenaGbc.tela;
       const ufficiali = ['7,24,33', '48,104,80', '134,192,108', '224,248,207'];
       let fuori = 0;
       for (let i = 0; i < s.tileset.dati.length; i += 4) {
@@ -1013,21 +1025,49 @@ async function main() {
       }
       return {
         nome: s.nomeTileset,
-        larghezza: s.tileset.larghezza,
-        altezza: s.tileset.altezza,
+        lati: [s.tileset.larghezza, s.tileset.altezza],
         fuori,
-        opzioni: document.querySelectorAll('#kit-categoria option').length
+        scena: s.scena.tile.slice(),
+        scelti: tela.tileScelti.slice(),
+        opzioni: document.querySelectorAll('#kit-categoria option').length,
+        menu: document.getElementById('kit-categoria').value,
+        messaggio: window.__scenaGbc.ultimoMessaggio()
       };
     `)
+
+    const uguali = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
+    const righeTileset = (lati) => (lati ? Math.floor(lati[1] / 8) : 0)
+
     verifica(
-      'Il kit base si carica scegliendolo dal pannello',
-      kitBase.nome === 'Kit base: Tetti e comignoli',
-      kitBase.nome
+      'Il kit aggiunge i suoi tile al pannello',
+      righeTileset(kitBase.lati) > righeTileset(primaDelKit.lati),
+      `${JSON.stringify(primaDelKit.lati)} -> ${JSON.stringify(kitBase.lati)}`
     )
     verifica(
-      'Il kit dispone i tile otto per riga',
-      kitBase.larghezza === 64 && kitBase.altezza === 16,
-      `${kitBase.larghezza}x${kitBase.altezza}`
+      'Aggiungere un kit non tocca il disegno della scena',
+      uguali(primaDelKit.scena, kitBase.scena),
+      'la scena è cambiata'
+    )
+    verifica(
+      'Il tileset tiene il nome che aveva',
+      kitBase.nome === primaDelKit.nome,
+      `${primaDelKit.nome} -> ${kitBase.nome}`
+    )
+    verifica(
+      'Il messaggio dice quanti tile sono arrivati',
+      kitBase.messaggio.includes('Aggiunti') && kitBase.messaggio.includes('non cambia'),
+      kitBase.messaggio
+    )
+    verifica(
+      'Dopo l’aggiunta è scelto un tile solo, pronto da usare',
+      kitBase.scelti.length === 1 && kitBase.scelti[0] >= 0,
+      JSON.stringify(kitBase.scelti)
+    )
+    verifica('Il menu torna vuoto per il kit successivo', kitBase.menu === '', kitBase.menu)
+    verifica(
+      'I tile arrivano nella stessa griglia di quelli già presenti',
+      kitBase.lati[0] === primaDelKit.lati[0],
+      `${primaDelKit.lati[0]} -> ${kitBase.lati[0]} px di larghezza`
     )
     verifica('Il kit usa solo i quattro colori ufficiali', kitBase.fuori === 0, `${kitBase.fuori} fuori palette`)
     verifica(
@@ -1035,6 +1075,50 @@ async function main() {
       kitBase.opzioni === 17,
       `${kitBase.opzioni} voci`
     )
+
+    // Un secondo kit si somma al primo, di nuovo senza toccare il disegno.
+    await app.valuta(`
+      const selettore = document.getElementById('kit-categoria');
+      selettore.value = 'terreno';
+      selettore.dispatchEvent(new Event('change'));
+    `)
+    await attendi(900)
+    const dueKit = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      return {
+        lati: [s.tileset.larghezza, s.tileset.altezza],
+        scena: s.scena.tile.slice(),
+        messaggio: window.__scenaGbc.ultimoMessaggio()
+      };
+    `)
+    verifica(
+      'Un secondo kit si aggiunge sotto il primo',
+      righeTileset(dueKit.lati) > righeTileset(kitBase.lati),
+      `${JSON.stringify(kitBase.lati)} -> ${JSON.stringify(dueKit.lati)}`
+    )
+    verifica(
+      'Anche il secondo kit lascia il disegno com’è',
+      uguali(primaDelKit.scena, dueKit.scena),
+      'la scena è cambiata'
+    )
+
+    // Lo stesso kit una seconda volta non porta niente di nuovo.
+    await app.valuta(`
+      const selettore = document.getElementById('kit-categoria');
+      selettore.value = 'terreno';
+      selettore.dispatchEvent(new Event('change'));
+    `)
+    await attendi(900)
+    const kitRipetuto = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      return { lati: [s.tileset.larghezza, s.tileset.altezza], messaggio: window.__scenaGbc.ultimoMessaggio() };
+    `)
+    verifica(
+      'Lo stesso kit non viene aggiunto due volte',
+      uguali(kitRipetuto.lati, dueKit.lati) && kitRipetuto.messaggio.includes('già nel pannello'),
+      kitRipetuto.messaggio
+    )
+
     const catalogo = await app.valuta(`
       const categorie = window.__scenaGbc.kit();
       return {
@@ -1811,7 +1895,7 @@ async function main() {
     )
     verifica(
       'In inglese il menu dei kit si traduce',
-      inInglese.kit === 'Pick a kit...',
+      inInglese.kit === 'Add a kit...',
       inInglese.kit
     )
     verifica(

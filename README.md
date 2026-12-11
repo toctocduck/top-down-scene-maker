@@ -107,9 +107,9 @@ predefinita di Electron. La ricetta sta in `scripts/crea-icona.sh`.
 ## Primo avvio
 
 1. Apri l'app. La scena iniziale è 20x18 tile, cioè una schermata Game Boy.
-2. Nel pannello a sinistra, sotto Tileset, apri il menu **Scegli un kit...** e prendi una
-   categoria (per esempio Terreno). I tile compaiono nel riquadro e si usano con il
-   pennello.
+2. Nel pannello a sinistra, sotto Tileset, apri il menu **Aggiungi un kit...** e prendi una
+   categoria (per esempio Terreno). I suoi tile si aggiungono al pannello e si usano con il
+   pennello; se ne aggiungi un altro, si somma a quelli già presenti.
 3. Disegna. La rotellina ingrandisce, Spazio più trascinamento sposta la vista, Ctrl+Z
    torna indietro.
 4. Nel pannello a destra, sotto **Asset pronti**, scegli un ambiente (per esempio Parco) e
@@ -191,8 +191,14 @@ Salva servono solo per tenere più progetti separati.
 
 ### Kit di tile
 
-233 tile divisi in sedici categorie, caricati dal menu **Scegli un kit...** nel pannello
-Tileset.
+233 tile divisi in sedici categorie, da aggiungere al pannello Tileset con il menu
+**Aggiungi un kit...**.
+
+Ogni categoria si **somma** a quello che c'è già, come un pannello di pennelli: i tile
+arrivano in coda, gli indici esistenti non si spostano e il disegno sulla scena resta
+identico. Puoi quindi mettere insieme erba, tetti, mare e mobili nello stesso pannello, e
+un kit già aggiunto non viene duplicato: l'app se ne accorge e lo dice. Il nome del
+tileset resta quello che aveva; il menu torna vuoto, pronto per il kit successivo.
 
 | Categoria | Cosa contiene |
 | --- | --- |

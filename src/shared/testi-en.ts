@@ -44,10 +44,10 @@ export const INGLESE: Record<string, string> = {
   // ---------------------- Pannello sinistro ----------------------
   Tileset: 'Tileset',
   'Clicca un tile per sceglierlo.': 'Click a tile to pick it.',
-  'Scegli un kit...': 'Pick a kit...',
-  'Scegli un kit base gia\' disegnato': 'Pick a ready-made kit',
-  'Il kit base: tile pronti (tetti, muri, mare, bosco, negozi, interni) disegnati apposta per questa app. Licenza MIT, li puoi cambiare come vuoi.':
-    'The base kit: ready-made tiles (roofs, walls, sea, woods, shops, interiors) drawn for this app. MIT license, change them as you like.',
+  'Aggiungi un kit...': 'Add a kit...',
+  'Aggiungi i tile di un kit al pannello': "Add a kit's tiles to the panel",
+  "I kit si aggiungono al pannello come pennelli: quello che hai già disegnato resta com'è. Tile disegnati apposta per questa app, licenza MIT.":
+    'Kits are added to the panel like brushes: what you already drew stays as it is. Tiles drawn for this app, MIT license.',
   Misto: 'Mixed',
   "Con più tile scelti (Shift+clic) ne alterna uno a caso":
     'With several tiles picked (Shift+click) it alternates them',
@@ -204,9 +204,10 @@ export const INGLESE: Record<string, string> = {
   '{n} guide sulla scena.': '{n} guides on the scene.',
   'Kit base: {categoria}': 'Base kit: {categoria}',
   '{categoria} ({n} tile)': '{categoria} ({n} tiles)',
-  'Kit non caricato': 'Kit not loaded',
   'Non sono riuscito a preparare i tile del kit.': 'I could not prepare the kit tiles.',
-  'Kit "{kit}" caricato: {n} tile pronti. Scegli il tile qui a sinistra e disegna.': 'Kit "{kit}" loaded: {n} tiles ready. Pick a tile on the left and draw.',
+  'Kit non aggiunto': 'Kit not added',
+  'Aggiunti {n} tile del kit "{kit}". Il disegno non cambia: è scelto il tile {primo}.': 'Added {n} tiles from the "{kit}" kit. The drawing does not change: tile {primo} is selected.',
+  'Il kit "{kit}" è già nel pannello: non ho aggiunto niente, il disegno resta com’è.': 'The "{kit}" kit is already in the panel: nothing was added and the drawing stays as it is.',
   'Pennello misto acceso: con più tile scelti ne alterna uno a caso.': 'Mixed brush on: with several tiles picked it alternates them.',
   'Pennello misto spento: usi sempre il primo tile scelto.': 'Mixed brush off: you always use the first tile picked.',
   'Tileset "{file}" caricato e riportato ai 4 colori Game Boy. Se le immagini escono sfasate, controlla che ogni tile sia 8x8 pixel.': 'Tileset "{file}" loaded and brought back to the 4 Game Boy colors. If the images come out shifted, check that every tile is 8x8 pixels.',

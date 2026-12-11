@@ -107,9 +107,9 @@ ImageMagick the package uses Electron's default icon. The recipe is in
 ## First run
 
 1. Open the app. The starting scene is 20x18 tiles, that is one Game Boy screen.
-2. In the left panel, under Tileset, open the **Pick a kit...** menu and choose a category
-   (for example Ground and roads). The tiles appear in the box and you use them with the
-   brush.
+2. In the left panel, under Tileset, open the **Add a kit...** menu and choose a category
+   (for example Ground and roads). Its tiles are added to the panel and you use them with
+   the brush; add another one and it joins the ones already there.
 3. Draw. The wheel zooms, Space plus drag moves the view, Ctrl+Z goes back.
 4. In the right panel, under **Ready-made assets**, pick a setting (Park, for example) and
    click an object: it follows the mouse, the next click places it.
@@ -187,8 +187,14 @@ to keep several projects apart.
 
 ### The tile kit
 
-233 tiles split into sixteen categories, loaded from the **Pick a kit...** menu in the
-Tileset panel.
+233 tiles split into sixteen categories, added to the Tileset panel with the **Add a
+kit...** menu.
+
+Each category is **added** to what is already there, like a panel of brushes: the tiles
+arrive at the end, the existing indices do not move and the drawing on the scene stays
+exactly the same. You can therefore keep grass, roofs, sea and furniture in the same panel,
+and a kit already added is not duplicated: the app notices and says so. The tileset name
+stays as it was; the menu goes back to empty, ready for the next kit.
 
 | Category | What is in it |
 | --- | --- |
