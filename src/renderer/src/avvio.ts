@@ -241,6 +241,32 @@ inputFileTileset.addEventListener('change', async () => {
   if (!file) return
   try {
     const dataUrl = await leggiFileComeDataUrl(file)
+
+    // Se la scena è già disegnata, il nuovo pannello cambia l'aspetto dei tile
+    // che ci sono: meglio chiedere prima di sostituirlo.
+    const disegnata = sessione.scena.tile.some((valore) => valore >= 0)
+    if (disegnata) {
+      const risposta = await mostraDialogo(
+        t('Sostituire il pannello dei tile?'),
+        [
+          t(
+            'Il PNG diventa il nuovo pannello e il disegno resta dov’è, ma i tile prendono l’aspetto dei nuovi: la scena può cambiare.'
+          ),
+          t(
+            'Se vuoi tenere il pannello attuale e aggiungere solo qualche tile, usa il menu “Aggiungi un kit...”.'
+          )
+        ],
+        [
+          { etichetta: t('Annulla', undefined, 'finestra'), valore: 'no' },
+          { etichetta: t('Sostituisci'), valore: 'si', primario: true }
+        ]
+      )
+      if (risposta !== 'si') {
+        messaggio(t('Import annullato: il pannello dei tile è quello di prima.'))
+        return
+      }
+    }
+
     await sessione.impostaTilesetDaPng(dataUrl, file.name.replace(/\.png$/i, ''))
     tela.tileScelti = [0]
     tela.tileSelezionato = 0

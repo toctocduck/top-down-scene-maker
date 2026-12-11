@@ -1136,6 +1136,86 @@ async function main() {
     )
     await app.screenshot('fase5-01-kit')
 
+    // ---------- 9b. Importare un tileset chiede prima ----------
+    // Un PNG piccolo, quattro colori, due righe di tile.
+    const importaPng = () =>
+      app.valuta(`
+        const tela = document.createElement('canvas');
+        tela.width = 32;
+        tela.height = 16;
+        const ctx = tela.getContext('2d');
+        ctx.fillStyle = '#86c06c';
+        ctx.fillRect(0, 0, 32, 16);
+        ctx.fillStyle = '#071821';
+        ctx.fillRect(0, 0, 8, 8);
+        ctx.fillStyle = '#e0f8cf';
+        ctx.fillRect(8, 0, 8, 8);
+        ctx.fillStyle = '#306850';
+        ctx.fillRect(16, 0, 8, 8);
+        const blob = await new Promise((ok) => tela.toBlob(ok, 'image/png'));
+        const file = new File([blob], 'prova-import.png', { type: 'image/png' });
+        const trasferimento = new DataTransfer();
+        trasferimento.items.add(file);
+        const input = document.getElementById('file-tileset');
+        input.files = trasferimento.files;
+        input.dispatchEvent(new Event('change'));
+        return true;
+      `)
+
+    const primaDellImport = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      return { nome: s.nomeTileset, lati: [s.tileset.larghezza, s.tileset.altezza] };
+    `)
+    await importaPng()
+    await attendi(700)
+    const avvisoImport = await app.dialogoAperto()
+    verifica(
+      'Importare un tileset su una scena disegnata chiede conferma',
+      avvisoImport?.titolo === 'Sostituire il pannello dei tile?',
+      avvisoImport?.titolo ?? 'nessun avviso'
+    )
+    verifica(
+      'L’avviso ha Annulla e Sostituisci',
+      (avvisoImport?.bottoni ?? []).join('|') === 'Annulla|Sostituisci',
+      (avvisoImport?.bottoni ?? []).join('|')
+    )
+    await app.clicDialogo('Annulla')
+    await attendi(400)
+    const dopoImportAnnullato = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      return {
+        nome: s.nomeTileset,
+        lati: [s.tileset.larghezza, s.tileset.altezza],
+        messaggio: window.__scenaGbc.ultimoMessaggio()
+      };
+    `)
+    verifica(
+      'Annulla lascia il pannello com’era',
+      dopoImportAnnullato.nome === primaDellImport.nome && uguali(dopoImportAnnullato.lati, primaDellImport.lati),
+      `${dopoImportAnnullato.nome} ${JSON.stringify(dopoImportAnnullato.lati)}`
+    )
+    verifica(
+      'Il messaggio dice che l’import è stato annullato',
+      dopoImportAnnullato.messaggio.includes('Import annullato'),
+      dopoImportAnnullato.messaggio
+    )
+
+    // Col consenso, invece, il pannello viene sostituito davvero.
+    await importaPng()
+    await attendi(700)
+    await app.clicDialogo('Sostituisci')
+    await attendi(900)
+    const dopoSostituzione = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      return { nome: s.nomeTileset, lati: [s.tileset.larghezza, s.tileset.altezza] };
+    `)
+    verifica(
+      'Con Sostituisci il pannello diventa il PNG importato',
+      dopoSostituzione.nome === 'prova-import' &&
+        uguali(dopoSostituzione.lati, [32, 16]),
+      `${dopoSostituzione.nome} ${JSON.stringify(dopoSostituzione.lati)}`
+    )
+
     // ---------- 10. La modalita' asset ----------
     const bottoneAsset = await app.posizione('#modo-asset')
     await app.clic(bottoneAsset.x, bottoneAsset.y)

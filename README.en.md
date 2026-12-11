@@ -4,7 +4,7 @@
 
 [Italiano](README.md) · **English**
 
-Version 0.4.0.
+Version 0.4.1.
 
 A tile map editor for Game Boy Color, made for people working with
 [GB Studio](https://gbstudio.dev). GB Studio has no background editor: a scene is drawn on
@@ -66,8 +66,8 @@ or for macOS and Windows.
 
 | File | Use |
 | --- | --- |
-| `Top-Down-Scene-Maker-0.4.0-x86_64.AppImage` | nothing to install: make it executable (`chmod +x`) and open it |
-| `scena-gbc_0.4.0_amd64.deb` | `sudo apt install ./scena-gbc_0.4.0_amd64.deb` |
+| `Top-Down-Scene-Maker-0.4.1-x86_64.AppImage` | nothing to install: make it executable (`chmod +x`) and open it |
+| `scena-gbc_0.4.1_amd64.deb` | `sudo apt install ./scena-gbc_0.4.1_amd64.deb` |
 
 The `.deb` is called `scena-gbc` because that is the technical name of the project, the
 one the data folder also depends on; in the applications menu it shows up as Top-Down
@@ -195,6 +195,10 @@ arrive at the end, the existing indices do not move and the drawing on the scene
 exactly the same. You can therefore keep grass, roofs, sea and furniture in the same panel,
 and a kit already added is not duplicated: the app notices and says so. The tileset name
 stays as it was; the menu goes back to empty, ready for the next kit.
+
+**Import tileset**, on the other hand, replaces the panel with a PNG of yours. If the scene
+is already drawn the app asks first, because the tiles already placed take on the new look:
+you can cancel and use the kit menu to add only what you need.
 
 | Category | What is in it |
 | --- | --- |
@@ -533,7 +537,7 @@ alpha), stamps, the catalog of ready-made assets (sizes, empty squares, tiles th
 exist in the kit), language (system detection, placeholders, translation table) and the
 cards of the example sprites, with the PNG they must open.
 
-`npm run test:e2e` runs 145 checks on the real app: it opens it through Electron's debug
+`npm run test:e2e` runs 158 checks on the real app: it opens it through Electron's debug
 bridge and drives it like a person would. Clicks, drags, wheel, keys; then it checks the
 internal state, the files written to disk and in some cases the screen pixels (for example
 that the snapping line is magenta). Screenshots land in `/tmp/scena-gbc-prove`. It
@@ -542,7 +546,8 @@ needs a display: on a machine without a screen run it with `DISPLAY=:0` or insid
 What they cover: drawing and tools, the kit, asset mode with saving to the library,
 buildings placed on the map with a click, with files on disk and moving from one floor to
 another, the asset catalog (ten settings, previews, a bench and a sofa placed on the map),
-stamps with their thumbnail, transparency with the holed PNG checked on disk, export to a fake GB Studio
+kits added without touching the drawing, importing a tileset with a confirmation before
+replacing the panel, stamps with their thumbnail, transparency with the holed PNG checked on disk, export to a fake GB Studio
 project with the real structure (PNG checked with ImageMagick, JSON with the positions),
 downloading an asset from GitHub with its license card, rejecting addresses outside the
 allowed list, the about window, and switching the interface from Italian to English and

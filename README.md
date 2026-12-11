@@ -4,7 +4,7 @@
 
 **Italiano** · [English](README.en.md)
 
-Versione 0.4.0.
+Versione 0.4.1.
 
 Editor di mappe a tile per Game Boy Color, pensato per chi lavora con
 [GB Studio](https://gbstudio.dev). GB Studio non ha un editor di sfondi: la scena si
@@ -66,8 +66,8 @@ macOS e Windows.
 
 | File | Uso |
 | --- | --- |
-| `Top-Down-Scene-Maker-0.4.0-x86_64.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
-| `scena-gbc_0.4.0_amd64.deb` | `sudo apt install ./scena-gbc_0.4.0_amd64.deb` |
+| `Top-Down-Scene-Maker-0.4.1-x86_64.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
+| `scena-gbc_0.4.1_amd64.deb` | `sudo apt install ./scena-gbc_0.4.1_amd64.deb` |
 
 Il pacchetto `.deb` si chiama `scena-gbc` perché è il nome tecnico del progetto, da cui
 dipende anche la cartella dei dati; nel menu delle applicazioni compare come Top-Down
@@ -199,6 +199,10 @@ arrivano in coda, gli indici esistenti non si spostano e il disegno sulla scena 
 identico. Puoi quindi mettere insieme erba, tetti, mare e mobili nello stesso pannello, e
 un kit già aggiunto non viene duplicato: l'app se ne accorge e lo dice. Il nome del
 tileset resta quello che aveva; il menu torna vuoto, pronto per il kit successivo.
+
+**Importa tileset**, invece, sostituisce il pannello con un PNG tuo. Se la scena è già
+disegnata l'app chiede conferma prima di farlo, perché i tile già posati prendono l'aspetto
+dei nuovi: si può annullare e usare il menu dei kit per aggiungere solo quello che serve.
 
 | Categoria | Cosa contiene |
 | --- | --- |
@@ -542,7 +546,7 @@ degli asset pronti (misure, caselle vuote, tile che esistono davvero nel kit), l
 (scelta dal sistema, segnaposto, tabella delle traduzioni) e schede degli sprite di
 esempio, con il PNG che devono aprire.
 
-`npm run test:e2e` esegue 145 controlli sull'app vera: la apre con il ponte di debug di
+`npm run test:e2e` esegue 158 controlli sull'app vera: la apre con il ponte di debug di
 Electron e la comanda come farebbe una persona. Clic, trascinamenti, rotellina, tasti; poi
 controlla lo stato interno, i file scritti sul disco e in qualche caso i pixel dello
 schermo (per esempio che la linea di aggancio sia magenta). Gli screenshot
@@ -552,7 +556,8 @@ lanciato con `DISPLAY=:0` o dentro xvfb.
 Cosa coprono: disegno e strumenti, kit, modalità Asset con salvataggio nella libreria,
 edifici posati sulla mappa col clic, con i file su disco e il passaggio da un piano
 all'altro, catalogo degli asset (dieci ambienti, anteprime, panchina e divano posati sulla
-mappa), timbri con miniatura,
+mappa), kit che si sommano senza toccare il disegno, import di un tileset con la conferma
+prima di sostituire il pannello, timbri con miniatura,
 trasparenza con il PNG a buchi verificato sul disco, esportazione su un progetto GB Studio
 finto con la struttura vera (PNG controllato con ImageMagick, JSON con le posizioni),
 download di un asset da GitHub con la sua scheda di licenza, rifiuto degli indirizzi fuori
