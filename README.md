@@ -12,7 +12,7 @@ GB Studio.
 
 Oltre al disegno:
 
-- un kit di 232 tile pronti in sedici categorie (terreno, acqua, muri, tetti, bosco,
+- un kit di 233 tile pronti in sedici categorie (terreno, acqua, muri, tetti, bosco,
   montagna, città, negozi, interni, mobili, cucina, palazzi moderni, villaggio, grotta,
   spiaggia, neve), nei quattro colori ufficiali;
 - un generatore di edifici: piani, ascensore, scale e tetto, con la facciata e una scena
@@ -159,7 +159,7 @@ Salva servono solo per tenere più progetti separati.
 
 ### Kit di tile
 
-232 tile divisi in sedici categorie, caricati dal menu **Scegli un kit...** nel pannello
+233 tile divisi in sedici categorie, caricati dal menu **Scegli un kit...** nel pannello
 Tileset.
 
 | Categoria | Cosa contiene |
@@ -213,18 +213,19 @@ uno sfondo non può avere trasparenza.
 
 Nel pannello **Edifici pronti** c'è il pulsante **Crea un edificio**. Il modulo chiede
 nome, stile (palazzo moderno, casa di campagna, negozio), numero di piani (da 1 a 6),
-larghezza della facciata in tile (da 4 a 10) e tre caselle: scale, ascensore, tetto
-praticabile. Il riepilogo si aggiorna mentre scegli.
+larghezza in tile (da 4 a 10) e tre caselle: scale, ascensore, tetto praticabile. Il
+riepilogo si aggiorna mentre scegli.
 
-Alla conferma l'app prepara il tileset con i pezzi giusti, disegna la facciata in basso al
-centro della scena, mette l'uscita "Entra in ..." sulla porta e crea una scena per ogni
-piano con muri, pavimento, porta d'ingresso, scale (salita e discesa), ascensore se
-richiesto e tetto con parapetto.
+Alla conferma nasce un blocco di pochi tile visto dall'alto, con tetto, gronda, finestre e
+porta, e per ogni piano una stanza pronta: muri, pavimento, porta, scale e ascensore, con
+il vuoto attorno. Il blocco resta attaccato al mouse: un clic lo posa dove vuoi e aggiunge
+l'uscita della porta. I tile dell'edificio si aggiungono a quelli della scena, senza
+spostare quelli già in uso.
 
-Nel pannello compaiono poi i pulsanti **Esterno (facciata)**, **Piano terra**, **Piano 1**
-e così via fino al **Tetto**: un clic apre quella scena nell'editor con il suo tileset, e
-da lì la esporti in GB Studio come qualsiasi altra. L'esterno resta salvato, quindi si
-torna indietro con un clic.
+Nel pannello compaiono **Posiziona** e un pulsante per ogni stanza: **Piano terra**,
+**Piano 1** e così via fino al **Tetto**. **Posiziona** riprende il blocco per metterlo
+sulla mappa un'altra volta; gli altri aprono quella stanza nell'editor, con il suo tileset,
+pronta da arredare, e da lì la esporti in GB Studio come qualsiasi altra scena.
 
 Le cartelle degli edifici stanno nella cartella dati dell'app (`edifici/<nome>/`) e sono
 progetti normali, uno per scena.
@@ -452,7 +453,7 @@ npm run test:e2e
 
 Due giri di prove, eseguiti prima di ogni commit.
 
-`npm test` esegue 104 controlli sui calcoli, senza aprire finestre: colori e riduzione
+`npm test` esegue 108 controlli sui calcoli, senza aprire finestre: colori e riduzione
 alla tavolozza, scena, copia e incolla, agganci magnetici, regole di GB Studio, annulla e
 ripeti, nomi dei file, licenze, lettura delle risposte di GitHub e del registro di GB
 Studio, regole del disegno a pixel (secchia, specchio, contorno, ridimensionamento,
@@ -460,7 +461,7 @@ ritaglio), trasparenza (buchi, specchio, contorno, PNG con alfa zero), timbri, l
 (scelta dal sistema, segnaposto, tabella delle traduzioni) e schede degli sprite di
 esempio, con il PNG che devono aprire.
 
-`npm run test:e2e` esegue 126 controlli sull'app vera: la apre con il ponte di debug di
+`npm run test:e2e` esegue 130 controlli sull'app vera: la apre con il ponte di debug di
 Electron e la comanda come farebbe una persona. Clic, trascinamenti, rotellina, tasti; poi
 controlla lo stato interno, i file scritti sul disco e in qualche caso i pixel dello
 schermo (per esempio che la linea di aggancio sia magenta). Gli screenshot
@@ -468,7 +469,7 @@ finiscono in `/tmp/scena-gbc-prove`. Serve un display: su una macchina senza sch
 lanciato con `DISPLAY=:0` o dentro xvfb.
 
 Cosa coprono: disegno e strumenti, kit, modalità Asset con salvataggio nella libreria,
-edifici con i file su disco e il passaggio da un piano all'altro, timbri con miniatura,
+edifici posati sulla mappa col clic, con i file su disco e il passaggio da un piano all'altro, timbri con miniatura,
 trasparenza con il PNG a buchi verificato sul disco, esportazione su un progetto GB Studio
 finto con la struttura vera (PNG controllato con ImageMagick, JSON con le posizioni),
 download di un asset da GitHub con la sua scheda di licenza, rifiuto degli indirizzi fuori

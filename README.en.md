@@ -11,7 +11,7 @@ into the `assets/backgrounds` folder of a GB Studio project.
 
 Beyond drawing:
 
-- a kit of 232 ready tiles in sixteen categories (ground, water, walls, roofs, woods,
+- a kit of 233 ready tiles in sixteen categories (ground, water, walls, roofs, woods,
   mountains, town, shops, interiors, furniture, kitchen, modern blocks, village, cave,
   beach, snow), all in the four official colors;
 - a building generator: floors, lift, stairs and roof, with the facade and one scene per
@@ -155,7 +155,7 @@ to keep several projects apart.
 
 ### The tile kit
 
-232 tiles split into sixteen categories, loaded from the **Pick a kit...** menu in the
+233 tiles split into sixteen categories, loaded from the **Pick a kit...** menu in the
 Tileset panel.
 
 | Category | What is in it |
@@ -208,19 +208,20 @@ background cannot have transparency.
 ### Ready-made buildings
 
 In the **Ready-made buildings** panel there is the **Create a building** button. The form
-asks for name, style (modern block, country house, shop), number of floors (1 to 6),
-facade width in tiles (4 to 10) and three checkboxes: stairs, lift, roof access. The
-summary updates while you choose.
+asks for name, style (modern block, country house, shop), number of floors (1 to 6), width
+in tiles (4 to 10) and three checkboxes: stairs, lift, roof access. The summary updates
+while you choose.
 
-On confirm the app prepares the tileset with the right pieces, draws the facade at the
-bottom center of the scene, puts the "Enter ..." exit on the door and creates one scene
-per floor with walls, floor, entrance door, stairs (up and down), the lift if requested
-and the roof with its parapet.
+On confirm you get a small block seen from above, with roof, eaves, windows and door, plus
+one ready room per floor: walls, floor, door, stairs and lift, with empty space around.
+The block stays attached to the mouse: one click places it where you want and adds the
+door exit. The building tiles are added to the scene tiles, without moving the ones
+already in use.
 
-The panel then shows the buttons **Outside (facade)**, **Ground floor**, **Floor 1** and
-so on up to the **Roof**: one click opens that scene in the editor with its tileset, and
-from there you export it to GB Studio like any other. The outside scene is always kept, so
-you go back with one click.
+The panel then shows **Place** and one button per room: **Ground floor**, **Floor 1** and
+so on up to the **Roof**. **Place** picks the block up again for another copy on the map;
+the others open that room in the editor, with its tileset, ready to furnish, and from
+there you export it to GB Studio like any other scene.
 
 Building folders live in the app data folder (`edifici/<nome>/`) and are normal projects,
 one per scene.
@@ -444,21 +445,21 @@ npm run test:e2e
 
 Two test rounds, run before every commit.
 
-`npm test` runs 104 checks on the calculations, without opening windows: colors and palette
+`npm test` runs 108 checks on the calculations, without opening windows: colors and palette
 reduction, scene handling, copy and paste, snapping, GB Studio rules, undo and redo, file
 names, licenses, parsing GitHub and GB Studio registry responses, pixel drawing rules
 (fill, mirror, outline, resize, crop), transparency (holes, mirror, outline, PNG with zero
 alpha), stamps, language (system detection, placeholders, translation table) and the cards
 of the example sprites, with the PNG they must open.
 
-`npm run test:e2e` runs 126 checks on the real app: it opens it through Electron's debug
+`npm run test:e2e` runs 130 checks on the real app: it opens it through Electron's debug
 bridge and drives it like a person would. Clicks, drags, wheel, keys; then it checks the
 internal state, the files written to disk and in some cases the screen pixels (for example
 that the snapping line is magenta). Screenshots land in `/tmp/scena-gbc-prove`. It
 needs a display: on a machine without a screen run it with `DISPLAY=:0` or inside xvfb.
 
 What they cover: drawing and tools, the kit, asset mode with saving to the library,
-buildings with files on disk and moving from one floor to another, stamps with their
+buildings placed on the map with a click, with files on disk and moving from one floor to another, stamps with their
 thumbnail, transparency with the holed PNG checked on disk, export to a fake GB Studio
 project with the real structure (PNG checked with ImageMagick, JSON with the positions),
 downloading an asset from GitHub with its license card, rejecting addresses outside the
