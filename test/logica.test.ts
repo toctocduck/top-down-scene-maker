@@ -1,7 +1,7 @@
 // Prove automatiche della logica: nessuna finestra, solo calcoli.
 // Si lanciano con "npm test".
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   contaColori,
@@ -939,6 +939,64 @@ describe('pixel trasparenti', () => {
     expect(dati[3]).toBe(0)
     expect([dati[4], dati[5], dati[6], dati[7]]).toEqual([224, 248, 207, 255])
   })
+})
+
+// ---------------------------------------------------------------------------
+// Gli sprite di esempio nel repository: la libreria li deve poter aprire.
+// ---------------------------------------------------------------------------
+
+describe('esempi di sprite nel repository', () => {
+  const radice = new URL('../esempi/', import.meta.url)
+
+  // Una cartella con dentro scheda.json e' una voce di libreria.
+  function trova(cartella: URL, trovate: URL[]): URL[] {
+    for (const voce of readdirSync(cartella, { withFileTypes: true })) {
+      if (!voce.isDirectory()) continue
+      const piena = new URL(`${voce.name}/`, cartella)
+      if (existsSync(new URL('scheda.json', piena))) trovate.push(piena)
+      trova(piena, trovate)
+    }
+    return trovate
+  }
+
+  const cartelle = trova(radice, [])
+
+  it('ci sono gli sprite di esempio', () => {
+    expect(cartelle.length).toBeGreaterThanOrEqual(5)
+  })
+
+  for (const cartella of cartelle) {
+    const nome = cartella.pathname.replace(/\/$/, '').split('/').pop() ?? ''
+
+    it(`la scheda di ${nome} e' completa e punta al PNG giusto`, () => {
+      const scheda = JSON.parse(readFileSync(new URL('scheda.json', cartella), 'utf8')) as Record<
+        string,
+        unknown
+      >
+      for (const campo of [
+        'nome',
+        'file',
+        'formato',
+        'autore',
+        'licenza',
+        'fonte',
+        'pagina',
+        'aggiunto',
+        'larghezza',
+        'altezza'
+      ]) {
+        expect(scheda, `campo ${campo}`).toHaveProperty(campo)
+      }
+      expect(scheda.nome).toBe(nome)
+      expect(scheda.formato).toBe('png')
+      // Il file indicato deve esistere: se il nome cambia, la libreria salta la voce.
+      const png = readFileSync(new URL(String(scheda.file), cartella))
+      expect(dimensioniPng(new Uint8Array(png))).toEqual({
+        larghezza: scheda.larghezza,
+        altezza: scheda.altezza
+      })
+    })
+  }
 })
 
 // ---------------------------------------------------------------------------

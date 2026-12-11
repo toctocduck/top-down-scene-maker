@@ -337,14 +337,19 @@ and those stay empty in the file.
 
 ## Included examples
 
-In `esempi/zombino/` there are four 16x16 sprites (front, back, left, right), drawn by
-hand in Asset mode with a transparent background. Author toctocduck, MIT license like the
-rest of the project: they can be copied, changed and used even in a commercial game.
+In `esempi/` there are 16x16 sprites drawn by hand in Asset mode, with a transparent
+background:
 
-To have them in the app library, copy the four folders into
-`~/.config/Top-Down Scene Maker/libreria/`: each one contains the PNG and the card with
-author and license. `esempi/zombino/anteprima.png` shows them enlarged and
-`esempi/zombino/LEGGIMI.md` reports the details.
+- `esempi/zombino/`: four sprites in four directions (front, back, left, right);
+- `esempi/testa-di-vasone/`: a single sprite.
+
+Author toctocduck, MIT license like the rest of the project: they can be copied, changed
+and used even in a commercial game.
+
+Each sprite folder contains the PNG and the card with author and license, so copying it
+into `~/.config/Top-Down Scene Maker/libreria/` is enough to find it in the app. The
+enlarged previews are in the `anteprima.png` of both folders; `esempi/LEGGIMI.md` reports
+the details.
 
 ## Keyboard shortcuts
 
@@ -439,11 +444,12 @@ npm run test:e2e
 
 Two test rounds, run before every commit.
 
-`npm test` runs 98 checks on the calculations, without opening windows: colors and palette
+`npm test` runs 104 checks on the calculations, without opening windows: colors and palette
 reduction, scene handling, copy and paste, snapping, GB Studio rules, undo and redo, file
 names, licenses, parsing GitHub and GB Studio registry responses, pixel drawing rules
 (fill, mirror, outline, resize, crop), transparency (holes, mirror, outline, PNG with zero
-alpha), stamps and language (system detection, placeholders, translation table).
+alpha), stamps, language (system detection, placeholders, translation table) and the cards
+of the example sprites, with the PNG they must open.
 
 `npm run test:e2e` runs 126 checks on the real app: it opens it through Electron's debug
 bridge and drives it like a person would. Clicks, drags, wheel, keys; then it checks the

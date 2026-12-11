@@ -343,15 +343,20 @@ vuoti, e restano vuoti anche nel file.
 
 ## Esempi inclusi
 
-In `esempi/zombino/` ci sono quattro sprite 16 x 16 (davanti, dietro, sinistra, destra),
-disegnati a mano con la modalità Asset e con lo sfondo trasparente. Autore toctocduck,
-licenza MIT come il resto del progetto: si possono copiare, modificare e usare anche in
-un gioco commerciale.
+In `esempi/` ci sono sprite 16 x 16 disegnati a mano con la modalità Asset, con lo sfondo
+trasparente:
 
-Per averli nella libreria dell'app basta copiare le quattro cartelle dentro
-`~/.config/Top-Down Scene Maker/libreria/`: ognuna contiene il PNG e la scheda con autore
-e licenza. `esempi/zombino/anteprima.png` li mostra ingranditi e
-`esempi/zombino/LEGGIMI.md` riporta i dettagli.
+- `esempi/zombino/`: quattro sprite in quattro direzioni (davanti, dietro, sinistra,
+  destra);
+- `esempi/testa-di-vasone/`: uno sprite singolo.
+
+Autore toctocduck, licenza MIT come il resto del progetto: si possono copiare, modificare
+e usare anche in un gioco commerciale.
+
+Ogni cartella di sprite contiene il PNG e la scheda con autore e licenza, quindi basta
+copiarla dentro `~/.config/Top-Down Scene Maker/libreria/` per ritrovarla nell'app. Le
+anteprime ingrandite sono negli `anteprima.png` delle due cartelle; `esempi/LEGGIMI.md`
+riporta i dettagli.
 
 ## Scorciatoie
 
@@ -447,12 +452,13 @@ npm run test:e2e
 
 Due giri di prove, eseguiti prima di ogni commit.
 
-`npm test` esegue 98 controlli sui calcoli, senza aprire finestre: colori e riduzione alla
-tavolozza, scena, copia e incolla, agganci magnetici, regole di GB Studio, annulla e
+`npm test` esegue 104 controlli sui calcoli, senza aprire finestre: colori e riduzione
+alla tavolozza, scena, copia e incolla, agganci magnetici, regole di GB Studio, annulla e
 ripeti, nomi dei file, licenze, lettura delle risposte di GitHub e del registro di GB
 Studio, regole del disegno a pixel (secchia, specchio, contorno, ridimensionamento,
-ritaglio), trasparenza (buchi, specchio, contorno, PNG con alfa zero), timbri e lingua
-(scelta dal sistema, segnaposto, tabella delle traduzioni).
+ritaglio), trasparenza (buchi, specchio, contorno, PNG con alfa zero), timbri, lingua
+(scelta dal sistema, segnaposto, tabella delle traduzioni) e schede degli sprite di
+esempio, con il PNG che devono aprire.
 
 `npm run test:e2e` esegue 126 controlli sull'app vera: la apre con il ponte di debug di
 Electron e la comanda come farebbe una persona. Clic, trascinamenti, rotellina, tasti; poi
