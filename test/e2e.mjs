@@ -1052,8 +1052,13 @@ async function main() {
       };
     `)
     verifica('Il pulsante Asset mostra l’editor dei pixel', vistaAsset.assetVisibile && vistaAsset.scenaNascosta, JSON.stringify(vistaAsset))
-    verifica('Ci sono i quattro colori nella tavolozza', vistaAsset.campioni === 4, `${vistaAsset.campioni} campioni`)
+    verifica(
+      'Ci sono i quattro colori e il trasparente nella tavolozza',
+      vistaAsset.campioni === 5,
+      `${vistaAsset.campioni} campioni`
+    )
     verifica('Il riepilogo del disegno è scritto in chiaro', vistaAsset.info.includes('16 x 16'), vistaAsset.info)
+    verifica('Il riepilogo dice quanti pixel sono trasparenti', vistaAsset.info.includes('trasparenti'), vistaAsset.info)
     await app.screenshot('fase5-02-modalita-asset')
 
     const campione = await app.posizione('#asset-palette .campione-colore:nth-child(1)')
@@ -1082,6 +1087,47 @@ async function main() {
     `)
     verifica('Annulla toglie il tratto appena fatto', dopoAnnullaAsset === 0, `${dopoAnnullaAsset} pixel scuri`)
 
+    // ---------- 10b. Il trasparente, per gli sprite ----------
+    const campioneBuco = await app.posizione('#asset-palette .campione-colore.trasparente')
+    await app.clic(campioneBuco.x, campioneBuco.y)
+    const coloreBuco = await app.valuta(`return window.__scenaGbc.editorAsset().colore;`)
+    verifica('Il quinto campione è il trasparente', coloreBuco === 4, `colore ${coloreBuco}`)
+
+    // Torno al colore scuro e disegno una riga: poi buco lo sfondo attorno.
+    const campioneScuro = await app.posizione('#asset-palette .campione-colore:nth-child(1)')
+    await app.clic(campioneScuro.x, campioneScuro.y)
+    await app.trascina(
+      { x: centroAsset.x - 60, y: centroAsset.y },
+      { x: centroAsset.x + 60, y: centroAsset.y }
+    )
+    const primaDelBuco = await app.valuta(`
+      const e = window.__scenaGbc.editorAsset();
+      return { buchi: e.contaTrasparenti(), scuri: e.disegno.pixel.filter((v) => v === 0).length };
+    `)
+    verifica('Prima di bucarlo lo sfondo è pieno', primaDelBuco.buchi === 0, `${primaDelBuco.buchi} buchi`)
+
+    await app.clicSu('#asset-sfondo-trasparente')
+    await attendi(300)
+    const dopoIlBuco = await app.valuta(`
+      const e = window.__scenaGbc.editorAsset();
+      return {
+        buchi: e.contaTrasparenti(),
+        scuri: e.disegno.pixel.filter((v) => v === 0).length,
+        messaggio: window.__scenaGbc.ultimoMessaggio()
+      };
+    `)
+    verifica(
+      'Il pulsante buca lo sfondo e lascia la figura',
+      dopoIlBuco.buchi > 50 && dopoIlBuco.scuri === primaDelBuco.scuri,
+      `${dopoIlBuco.buchi} buchi, ${dopoIlBuco.scuri} pixel della figura`
+    )
+    verifica(
+      'Il messaggio spiega quanti pixel sono diventati trasparenti',
+      dopoIlBuco.messaggio.includes(`${dopoIlBuco.buchi}`),
+      dopoIlBuco.messaggio
+    )
+    await app.screenshot('fase5-04-sfondo-trasparente')
+
     const bottoneSalva = await app.posizione('#asset-salva')
     await app.clic(bottoneSalva.x, bottoneSalva.y)
     await attendi(800)
@@ -1096,6 +1142,16 @@ async function main() {
       salvatoAsset.esito.includes('Salvato in'),
       salvatoAsset.esito || salvatoAsset.messaggio
     )
+    const percorsoAsset = (salvatoAsset.esito.split('Salvato in:')[1] || '').trim()
+    let alfaMinima = 'non letto'
+    try {
+      alfaMinima = execFileSync('convert', [percorsoAsset, '-format', '%[fx:minima.a]', 'info:'])
+        .toString()
+        .trim()
+    } catch (errore) {
+      alfaMinima = `errore: ${errore.message}`
+    }
+    verifica('Nel PNG salvato i buchi sono trasparenti davvero', alfaMinima === '0', `alfa minima ${alfaMinima}`)
 
     await app.valuta(`
       document.getElementById('asset-colonne').value = '8';
@@ -1121,6 +1177,17 @@ async function main() {
       `${dopoUsoAsset.nome} ${dopoUsoAsset.larghezza}x${dopoUsoAsset.altezza}`
     )
     verifica('Dopo l’uso si torna alla scena', dopoUsoAsset.modo === 'scena', dopoUsoAsset.modo)
+    const buchiDopoUso = await app.valuta(`
+      return {
+        buchi: window.__scenaGbc.editorAsset().contaTrasparenti(),
+        messaggio: window.__scenaGbc.ultimoMessaggio()
+      };
+    `)
+    verifica(
+      'Per uno sfondo i buchi vengono riempiti e spiegati',
+      buchiDopoUso.buchi === 0 && buchiDopoUso.messaggio.includes('trasparenti'),
+      buchiDopoUso.messaggio
+    )
     await app.screenshot('fase5-03-asset-usato')
 
 

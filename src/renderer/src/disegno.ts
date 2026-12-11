@@ -10,6 +10,7 @@ import { RGB_GB } from '../../shared/palette'
 import {
   contorno,
   contaColori,
+  TRASPARENTE,
   copiaDisegno,
   creaDisegno,
   dentroDisegno,
@@ -95,7 +96,13 @@ export class EditorDisegno {
   /** Riepilogo in parole semplici: dimensioni e quanti pixel per colore. */
   get riepilogo(): string {
     const conteggi = contaColori(this.disegno)
-    const nomi = [t('scurissimo'), t('scuro'), t('chiaro'), t('chiarissimo')]
+    const nomi = [
+      t('scurissimo'),
+      t('scuro'),
+      t('chiaro'),
+      t('chiarissimo'),
+      t('trasparenti')
+    ]
     const parti = conteggi.map((n, i) => `${nomi[i]} ${n}`).join(' · ')
     return t('{colonne} x {righe} pixel · {parti}', {
       colonne: this.disegno.colonne,
@@ -117,7 +124,7 @@ export class EditorDisegno {
   }
 
   impostaColore(colore: number): void {
-    this.colore = Math.max(0, Math.min(3, colore))
+    this.colore = Math.max(0, Math.min(TRASPARENTE, colore))
     this.opzioni.onCambia()
   }
 
@@ -177,10 +184,67 @@ export class EditorDisegno {
     )
   }
 
-  /** Svuota tutto con un colore solo. */
-  svuota(colore = 3): void {
+  /** Svuota tutto: di partenza il disegno resta con lo sfondo trasparente. */
+  svuota(colore = TRASPARENTE): void {
     this.registraMossa()
     this.disegno = creaDisegno(this.disegno.colonne, this.disegno.righe, colore)
+    this.richiediDisegno()
+    this.opzioni.onCambia()
+  }
+
+  /**
+   * Rende trasparente lo sfondo del disegno: parte dai bordi e buca solo la
+   * regione collegata, quindi i colori chiari dentro la figura restano.
+   * Restituisce quanti pixel ha reso trasparenti.
+   */
+  sfondoTrasparente(): number {
+    const { colonne, righe } = this.disegno
+    const partenza = leggiPixel(this.disegno, 0, 0)
+    if (partenza === -1 || partenza === TRASPARENTE) return 0
+
+    this.registraMossa()
+    const visti = new Set<number>()
+    const coda: Array<[number, number]> = []
+    const spingi = (x: number, y: number): void => {
+      if (x < 0 || y < 0 || x >= colonne || y >= righe) return
+      const chiave = y * colonne + x
+      if (visti.has(chiave)) return
+      if (leggiPixel(this.disegno, x, y) !== partenza) return
+      visti.add(chiave)
+      coda.push([x, y])
+    }
+    for (let x = 0; x < colonne; x++) {
+      spingi(x, 0)
+      spingi(x, righe - 1)
+    }
+    for (let y = 0; y < righe; y++) {
+      spingi(0, y)
+      spingi(colonne - 1, y)
+    }
+    while (coda.length > 0) {
+      const [x, y] = coda.pop() as [number, number]
+      this.disegno.pixel[y * colonne + x] = TRASPARENTE
+      spingi(x - 1, y)
+      spingi(x + 1, y)
+      spingi(x, y - 1)
+      spingi(x, y + 1)
+    }
+
+    this.richiediDisegno()
+    this.opzioni.onCambia()
+    return visti.size
+  }
+
+  /** Quanti pixel sono un buco: serve prima di usare il disegno come tileset. */
+  contaTrasparenti(): number {
+    return this.disegno.pixel.filter((valore) => valore === TRASPARENTE).length
+  }
+
+  /** Chiude i buchi con il colore piu' chiaro (uno sfondo non ha trasparenza). */
+  chiudiTrasparenti(): void {
+    for (let i = 0; i < this.disegno.pixel.length; i++) {
+      if (this.disegno.pixel[i] === TRASPARENTE) this.disegno.pixel[i] = 3
+    }
     this.richiediDisegno()
     this.opzioni.onCambia()
   }
@@ -309,8 +373,14 @@ export class EditorDisegno {
     // I pixel del disegno, uno per uno.
     for (let y = 0; y < righe; y++) {
       for (let x = 0; x < colonne; x++) {
-        const colore = RGB_GB[pixel[y * colonne + x]]
-        ctx.fillStyle = `rgb(${colore[0]},${colore[1]},${colore[2]})`
+        const valore = pixel[y * colonne + x]
+        if (valore === TRASPARENTE) {
+          // Scacchiera: cosi' si capisce che li' non c'e' colore.
+          ctx.fillStyle = (x + y) % 2 === 0 ? '#12262c' : '#0c1a20'
+        } else {
+          const colore = RGB_GB[valore]
+          ctx.fillStyle = `rgb(${colore[0]},${colore[1]},${colore[2]})`
+        }
         ctx.fillRect(this.panX + x * lato, this.panY + y * lato, lato, lato)
       }
     }

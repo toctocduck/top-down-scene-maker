@@ -17,7 +17,9 @@ import {
   riempi,
   ritaglia,
   specchia,
-  testoDaDisegno
+  testoDaDisegno,
+  TRASPARENTE,
+  VALORI_PIXEL
 } from '../src/shared/pixel'
 import {
   componiPixels,
@@ -881,6 +883,61 @@ describe('disegno di un asset', () => {
     const copia = copiaDisegno(d)
     mettiPixel(copia, 0, 0, 0)
     expect(leggiPixel(d, 0, 0)).toBe(3)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Il trasparente: serve per gli sprite, che devono avere il vuoto attorno.
+// ---------------------------------------------------------------------------
+
+describe('pixel trasparenti', () => {
+  it('un foglio può nascere tutto trasparente', () => {
+    const d = creaDisegno(4, 4, TRASPARENTE)
+    expect(d.pixel).toHaveLength(16)
+    expect(d.pixel.every((v) => v === TRASPARENTE)).toBe(true)
+    expect(contaColori(d)).toHaveLength(VALORI_PIXEL)
+    expect(contaColori(d)[TRASPARENTE]).toBe(16)
+  })
+
+  it('lo specchio non buca né chiude i buchi', () => {
+    const d = creaDisegno(4, 2, TRASPARENTE)
+    mettiPixel(d, 0, 0, 1)
+    specchia(d, 'orizzontale')
+    expect(leggiPixel(d, 3, 0)).toBe(1)
+    expect(leggiPixel(d, 0, 0)).toBe(TRASPARENTE)
+    expect(contaColori(d)[TRASPARENTE]).toBe(7)
+  })
+
+  it('invertire i colori lascia i buchi dov’erano', () => {
+    const d = creaDisegno(2, 1, TRASPARENTE)
+    mettiPixel(d, 0, 0, 0)
+    inverti(d)
+    expect(leggiPixel(d, 0, 0)).toBe(3)
+    expect(leggiPixel(d, 1, 0)).toBe(TRASPARENTE)
+  })
+
+  it('il contorno gira attorno alla figura senza disegnare sui buchi lontani', () => {
+    // Sfondo dichiarato chiarissimo, ma attorno alla figura c'e' il vuoto:
+    // il contorno deve comparire, e i buchi lontani devono restare buchi.
+    const d = creaDisegno(8, 8, 3)
+    for (let y = 2; y <= 5; y++) for (let x = 2; x <= 5; x++) mettiPixel(d, x, y, 1)
+    for (let y = 0; y < 8; y++) {
+      mettiPixel(d, 0, y, TRASPARENTE)
+      mettiPixel(d, 7, y, TRASPARENTE)
+    }
+    // 16 pixel: il giro attorno al quadrato, senza gli angoli (toccati solo di lato).
+    const quanti = contorno(d, 0, 3)
+    expect(quanti).toBe(16)
+    expect(leggiPixel(d, 1, 2)).toBe(0)
+    expect(leggiPixel(d, 0, 0)).toBe(TRASPARENTE)
+  })
+
+  it('nel PNG il buco ha trasparenza zero', () => {
+    const d = creaDisegno(2, 1, TRASPARENTE)
+    mettiPixel(d, 1, 0, 3)
+    const dati = pixelRgba(d, RGB_GB)
+    expect(dati[3]).toBe(0)
+    expect([dati[4], dati[5], dati[6], dati[7]]).toEqual([224, 248, 207, 255])
   })
 })
 

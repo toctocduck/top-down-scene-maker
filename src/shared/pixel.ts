@@ -7,6 +7,16 @@
 /** Quanti colori si possono usare in un disegno. */
 export const COLORI_DISPONIBILI = 4
 
+/**
+ * Il valore che significa "qui non c'e' niente".
+ * Gli sprite per GB Studio hanno bisogno di uno sfondo trasparente: il Game Boy
+ * mostra il colore 0 come trasparente, ma l'immagine deve avere davvero i buchi.
+ */
+export const TRASPARENTE = COLORI_DISPONIBILI
+
+/** Quanti valori puo' avere un pixel: i 4 colori piu' il trasparente. */
+export const VALORI_PIXEL = COLORI_DISPONIBILI + 1
+
 /** Il lato massimo, in pixel, di un asset disegnato a mano. */
 export const LATO_MASSIMO = 128
 
@@ -27,7 +37,7 @@ function limita(valore: number, minimo: number, massimo: number): number {
 export function creaDisegno(colonne: number, righe: number, fondo = 3): Disegno {
   const larghezza = limita(colonne, 1, LATO_MASSIMO)
   const altezza = limita(righe, 1, LATO_MASSIMO)
-  const colore = limita(fondo, 0, COLORI_DISPONIBILI - 1)
+  const colore = limita(fondo, 0, TRASPARENTE)
   return { colonne: larghezza, righe: altezza, pixel: new Array(larghezza * altezza).fill(colore) }
 }
 
@@ -50,7 +60,7 @@ export function leggiPixel(d: Disegno, x: number, y: number): number {
 /** Colora un pixel. Restituisce vero se qualcosa e' cambiato davvero. */
 export function mettiPixel(d: Disegno, x: number, y: number, colore: number): boolean {
   if (!dentroDisegno(d, x, y)) return false
-  const nuovo = limita(colore, 0, COLORI_DISPONIBILI - 1)
+  const nuovo = limita(colore, 0, TRASPARENTE)
   const indice = y * d.colonne + x
   if (d.pixel[indice] === nuovo) return false
   d.pixel[indice] = nuovo
@@ -63,7 +73,7 @@ export function mettiPixel(d: Disegno, x: number, y: number, colore: number): bo
  */
 export function riempi(d: Disegno, x: number, y: number, colore: number): number {
   if (!dentroDisegno(d, x, y)) return 0
-  const nuovo = limita(colore, 0, COLORI_DISPONIBILI - 1)
+  const nuovo = limita(colore, 0, TRASPARENTE)
   const partenza = d.pixel[y * d.colonne + x]
   if (partenza === nuovo) return 0
 
@@ -111,8 +121,8 @@ export function specchia(d: Disegno, asse: 'orizzontale' | 'verticale' = 'orizzo
 
 /** Scambia i colori fra loro: il nero diventa bianco, il chiaro diventa scuro. */
 export function inverti(d: Disegno): void {
-  const mappa = [3, 2, 1, 0]
-  for (let i = 0; i < d.pixel.length; i++) d.pixel[i] = mappa[d.pixel[i]]
+  const mappa = [3, 2, 1, 0, TRASPARENTE]
+  for (let i = 0; i < d.pixel.length; i++) d.pixel[i] = mappa[d.pixel[i]] ?? d.pixel[i]
 }
 
 /**
@@ -121,17 +131,20 @@ export function inverti(d: Disegno): void {
  */
 export function contorno(d: Disegno, colore: number, sfondo: number): number {
   const nuovo = limita(colore, 0, COLORI_DISPONIBILI - 1)
-  const da = limita(sfondo, 0, COLORI_DISPONIBILI - 1)
+  const da = limita(sfondo, 0, TRASPARENTE)
   if (nuovo === da) return 0
+  // Sfondo e' sia il colore scelto sia il trasparente: si contorna la figura.
+  const eSfondo = (valore: number): boolean => valore === da || valore === TRASPARENTE
   const cambi: number[] = []
   for (let y = 0; y < d.righe; y++) {
     for (let x = 0; x < d.colonne; x++) {
-      if (leggiPixel(d, x, y) !== da) continue
+      const qui = leggiPixel(d, x, y)
+      if (qui === -1 || !eSfondo(qui)) continue
       const vicino =
-        (leggiPixel(d, x - 1, y) !== -1 && leggiPixel(d, x - 1, y) !== da) ||
-        (leggiPixel(d, x + 1, y) !== -1 && leggiPixel(d, x + 1, y) !== da) ||
-        (leggiPixel(d, x, y - 1) !== -1 && leggiPixel(d, x, y - 1) !== da) ||
-        (leggiPixel(d, x, y + 1) !== -1 && leggiPixel(d, x, y + 1) !== da)
+        (leggiPixel(d, x - 1, y) !== -1 && !eSfondo(leggiPixel(d, x - 1, y))) ||
+        (leggiPixel(d, x + 1, y) !== -1 && !eSfondo(leggiPixel(d, x + 1, y))) ||
+        (leggiPixel(d, x, y - 1) !== -1 && !eSfondo(leggiPixel(d, x, y - 1))) ||
+        (leggiPixel(d, x, y + 1) !== -1 && !eSfondo(leggiPixel(d, x, y + 1)))
       if (vicino) cambi.push(y * d.colonne + x)
     }
   }
@@ -200,7 +213,13 @@ export function pixelRgba(
 ): Uint8ClampedArray {
   const dati = new Uint8ClampedArray(d.colonne * d.righe * 4)
   for (let i = 0; i < d.pixel.length; i++) {
-    const [r, g, b] = colori[d.pixel[i]]
+    const valore = d.pixel[i]
+    if (valore === TRASPARENTE) {
+      // Rosso, verde, blu a zero e trasparenza a zero: il buco.
+      dati[i * 4 + 3] = 0
+      continue
+    }
+    const [r, g, b] = colori[valore]
     dati[i * 4] = r
     dati[i * 4 + 1] = g
     dati[i * 4 + 2] = b
@@ -211,7 +230,7 @@ export function pixelRgba(
 
 /** Quanti pixel usa ciascun colore: utile per il riepilogo nell'interfaccia. */
 export function contaColori(d: Disegno): number[] {
-  const conteggi = [0, 0, 0, 0]
+  const conteggi = new Array<number>(VALORI_PIXEL).fill(0)
   for (const valore of d.pixel) conteggi[valore]++
   return conteggi
 }

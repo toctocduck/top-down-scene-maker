@@ -772,3 +772,15 @@ button.scheda.attiva {
   gap: 8px;
   margin-bottom: 8px;
 }
+
+/* Il campione del trasparente: la classica scacchiera. */
+.campione-colore.trasparente {
+  background-color: #0c1a20;
+  background-image:
+    linear-gradient(45deg, #2c443c 25%, transparent 25%),
+    linear-gradient(-45deg, #2c443c 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #2c443c 75%),
+    linear-gradient(-45deg, transparent 75%, #2c443c 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}

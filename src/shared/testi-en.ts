@@ -109,6 +109,8 @@ export const INGLESE: Record<string, string> = {
   Colori: 'Colors',
   'Sono i quattro colori ufficiali: quello scelto ha il bordo chiaro.':
     'These are the four official colors: the chosen one has a light border.',
+  'Sono i quattro colori ufficiali più il trasparente (la scacchiera): quello scelto ha il bordo chiaro.':
+    'These are the four official colors plus transparent (the checkerboard): the chosen one has a light border.',
   'Prendi colore': 'Color picker',
   Specchio: 'Mirror',
   Inverti: 'Invert',
@@ -367,5 +369,14 @@ export const INGLESE: Record<string, string> = {
   // ---------------------- Nomi di partenza ----------------------
   timbro: 'stamp',
   'mio-asset': 'my-asset',
-  'palazzo-1': 'building-1'
+  'palazzo-1': 'building-1',
+
+  // ---------------------- Trasparenza ----------------------
+  'Trasparente: qui non c’è colore': 'Transparent: no color here',
+  'Sfondo trasparente': 'Transparent background',
+  'Buca lo sfondo: quello che resta è la figura, utile per gli sprite': 'Punch out the background: what is left is the figure, handy for sprites',
+  'Sfondo reso trasparente su {n} pixel: la figura resta, il resto diventa un buco.': 'Background made transparent on {n} pixels: the figure stays, the rest becomes a hole.',
+  'Lo sfondo è già trasparente, non c’è niente da bucare.': 'The background is already transparent, there is nothing to punch out.',
+  'Il tuo disegno è ora il tileset della scena. Aveva {n} pixel trasparenti: per uno sfondo li ho riempiti con il colore più chiaro.': 'Your drawing is now the scene tileset. It had {n} transparent pixels: for a background I filled them with the lightest color.',
+  'trasparenti': 'transparent',
 }

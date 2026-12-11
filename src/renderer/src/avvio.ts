@@ -42,6 +42,7 @@ import {
 import { nomeTilesetKit, tilesetDaCategoria } from './kit'
 import { Sessione, jsonProgetto } from './sessione'
 import { Tela, type Strumento } from './tela'
+import { TRASPARENTE } from '../../shared/pixel'
 
 // ------------------------------ Aiuti per la pagina ------------------------------
 
@@ -891,6 +892,15 @@ function preparaPalette(): void {
     campioniAsset.appendChild(bottone)
     bottoniColore.push(bottone)
   })
+
+  // Il quinto campione e' il buco: serve agli sprite, che su Game Boy hanno
+  // lo sfondo trasparente.
+  const trasparente = document.createElement('button')
+  trasparente.className = 'campione-colore trasparente'
+  trasparente.title = t('Trasparente: qui non c’è colore')
+  trasparente.addEventListener('click', () => editorAsset().impostaColore(TRASPARENTE))
+  campioniAsset.appendChild(trasparente)
+  bottoniColore.push(trasparente)
 }
 
 /** Rinfresca i numeri e i pulsanti della modalita' asset. */
@@ -993,6 +1003,9 @@ elemento('asset-usa').addEventListener('click', async () => {
     ])
     return
   }
+  // Uno sfondo non puo' avere buchi: prima di usarlo come tileset li chiudo.
+  const buchi = e.contaTrasparenti()
+  if (buchi > 0) e.chiudiTrasparenti()
   try {
     await sessione.impostaTilesetDaPng(await e.dataUrl(), 'Il mio asset')
     tela.tileScelti = [0]
@@ -1000,12 +1013,34 @@ elemento('asset-usa').addEventListener('click', async () => {
     disegnaPannelloTileset()
     tela.richiediDisegno()
     impostaModo('scena')
-    messaggio(t('Il tuo disegno è ora il tileset della scena: scegli un tile e disegna.'))
+    messaggio(
+      buchi > 0
+        ? t(
+            'Il tuo disegno è ora il tileset della scena. Aveva {n} pixel trasparenti: per uno sfondo li ho riempiti con il colore più chiaro.',
+            { n: buchi }
+          )
+        : t('Il tuo disegno è ora il tileset della scena: scegli un tile e disegna.')
+    )
   } catch (errore) {
     await mostraDialogo(t('Disegno non usabile come tileset'), [
       errore instanceof Error ? errore.message : String(errore)
     ])
   }
+})
+
+elemento('asset-sfondo-trasparente').addEventListener('click', () => {
+  const e = editorAsset()
+  const quanti = e.sfondoTrasparente()
+  if (quanti === 0) {
+    messaggio(t('Lo sfondo è già trasparente, non c’è niente da bucare.'))
+    return
+  }
+  messaggio(
+    t(
+      'Sfondo reso trasparente su {n} pixel: la figura resta, il resto diventa un buco.',
+      { n: quanti }
+    )
+  )
 })
 
 elemento('asset-esporta').addEventListener('click', async () => {
