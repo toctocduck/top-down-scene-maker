@@ -1,16 +1,17 @@
 /* Aspetto dell'app: toni verdi del Game Boy, sobrio, tutto in italiano. */
 
 :root {
-  --fondo: #06141c;
-  --pannello: #0a1f28;
-  --pannello-chiaro: #0d2831;
-  --bordo: #1b3f42;
-  --bordo-vivo: #2f6b5c;
-  --testo: #e0f8cf;
-  --tenue: #8fbf9a;
+  /* Tema neutro: pannelli grigio antracite, verde Game Boy solo come accento. */
+  --fondo: #14161a;
+  --pannello: #1b1e23;
+  --pannello-chiaro: #23272d;
+  --bordo: #333941;
+  --bordo-vivo: #4d555e;
+  --testo: #e7e9ec;
+  --tenue: #9aa2aa;
   --accento: #86c06c;
   --accento-scuro: #306850;
-  --righello: #0b232b;
+  --righello: #171a1e;
   --guida: #2ee6d6;
   --aggancio: #ff2bd6;
   --margine-righello: 20px;
@@ -124,7 +125,7 @@ button:hover:not(:disabled),
 input:hover,
 select:hover {
   border-color: var(--bordo-vivo);
-  background: #12333a;
+  background: #262b31;
 }
 
 button:focus-visible,
@@ -153,7 +154,7 @@ button.primario {
 }
 
 button.primario:hover:not(:disabled) {
-  background: #3d8464;
+  background: #86c06c;
 }
 
 button.icona {
@@ -288,7 +289,7 @@ select {
 }
 
 .voce-oggetto:hover {
-  background: #12333a;
+  background: #262b31;
   border-color: var(--bordo);
 }
 
@@ -363,7 +364,7 @@ select {
 .velo {
   position: fixed;
   inset: 0;
-  background: rgba(3, 12, 18, 0.72);
+  background: rgba(8, 9, 11, 0.72);
   display: none;
   align-items: center;
   justify-content: center;
@@ -564,7 +565,7 @@ button.scheda.attiva {
 
 .licenza.libera {
   color: #a8e28f;
-  border-color: #2f6b5c;
+  border-color: #4d5560;
   background: rgba(134, 192, 108, 0.12);
 }
 
@@ -650,7 +651,7 @@ button.scheda.attiva {
 /* Il campione scelto si riconosce anche quando e' il colore piu' scuro,
    che altrimenti si confonderebbe con lo sfondo del pannello. */
 .campione-colore {
-  outline: 2px solid rgba(224, 248, 207, 0.3);
+  outline: 2px solid rgba(231, 233, 236, 0.3);
   outline-offset: 1px;
 }
 
@@ -680,7 +681,7 @@ button.scheda.attiva {
 /* Le schede degli edifici e dei timbri. */
 .scheda-edificio,
 .scheda-timbro {
-  border: 1px solid rgba(224, 248, 207, 0.18);
+  border: 1px solid rgba(231, 233, 236, 0.16);
   border-radius: 6px;
   padding: 8px;
   margin-bottom: 8px;
@@ -730,9 +731,9 @@ button.scheda.attiva {
   flex: none;
   object-fit: contain;
   image-rendering: pixelated;
-  border: 1px solid rgba(224, 248, 207, 0.18);
+  border: 1px solid rgba(231, 233, 236, 0.16);
   border-radius: 4px;
-  background: rgba(7, 24, 33, 0.55);
+  background: rgba(10, 12, 15, 0.55);
 }
 
 .scheda-timbro .usa .miniatura.vuota {
@@ -783,10 +784,10 @@ button.scheda.attiva {
 .campione-colore.trasparente {
   background-color: #0c1a20;
   background-image:
-    linear-gradient(45deg, #2c443c 25%, transparent 25%),
-    linear-gradient(-45deg, #2c443c 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #2c443c 75%),
-    linear-gradient(-45deg, transparent 75%, #2c443c 75%);
+    linear-gradient(45deg, #3a414a 25%, transparent 25%),
+    linear-gradient(-45deg, #3a414a 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #3a414a 75%),
+    linear-gradient(-45deg, transparent 75%, #3a414a 75%);
   background-size: 8px 8px;
   background-position: 0 0, 0 4px, 4px -4px, -4px 0;
 }
@@ -807,7 +808,7 @@ button.scheda.attiva {
   gap: 2px;
   padding: 6px 4px;
   background: var(--pannello-chiaro);
-  border: 1px solid rgba(224, 248, 207, 0.18);
+  border: 1px solid rgba(231, 233, 236, 0.16);
   border-radius: 6px;
   color: var(--testo);
   font: inherit;
@@ -816,7 +817,7 @@ button.scheda.attiva {
 
 .scheda-asset:hover {
   border-color: var(--accento);
-  background: #123340;
+  background: #2b3037;
 }
 
 .scheda-asset img {
@@ -835,4 +836,18 @@ button.scheda.attiva {
 .scheda-asset .misura {
   font-size: 10px;
   color: var(--tenue);
+}
+
+/* Le tavolozze che la scena sta usando: un gruppetto di quadratini per ognuna. */
+.tavolozza-scena {
+  display: flex;
+  border: 1px solid rgba(231, 233, 236, 0.22);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.colore-tavolozza {
+  width: 14px;
+  height: 16px;
+  display: block;
 }

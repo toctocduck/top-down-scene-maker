@@ -88,7 +88,23 @@ import {
   normalizzaTimbro,
   tilePieniTimbro
 } from '../src/shared/timbri'
-import { trovaCategoria } from '../src/shared/kit-base'
+import {
+  KIT_BASE,
+  eccezioniTavolozze,
+  trovaCategoria,
+  type CategoriaKit
+} from '../src/shared/kit-base'
+import {
+  TAVOLOZZA_BASE,
+  TAVOLOZZE,
+  analizzaColoriScena,
+  coloriDelTile,
+  hexDaRgb,
+  raggruppaInTavolozze,
+  rgbDaHex,
+  riduciTilesetAQuattroColori,
+  trovaTavolozza
+} from '../src/shared/tavolozze'
 import { RGB_GB, indiceColorePiuVicino, quantizzaPixels } from '../src/shared/palette'
 import { calcolaAggancio } from '../src/shared/snap'
 import { validaSfondo } from '../src/shared/validate'
@@ -185,6 +201,174 @@ describe('palette Game Boy', () => {
       expect(ammessi).toContain([dati[i], dati[i + 1], dati[i + 2]].join(','))
       expect(dati[i + 3]).toBe(255)
     }
+  })
+})
+
+describe('tavolozze di colori', () => {
+  it('ogni tavolozza ha quattro colori esadecimali validi', () => {
+    for (const tavolozza of TAVOLOZZE) {
+      expect(tavolozza.colori).toHaveLength(4)
+      for (const colore of tavolozza.colori) {
+        expect(colore).toMatch(/^#[0-9a-f]{6}$/)
+      }
+      // Quattro colori diversi, altrimenti la scala non serve a niente.
+      expect(new Set(tavolozza.colori).size).toBe(4)
+      // Il nome deve esistere anche in inglese.
+      expect(INGLESE[tavolozza.nome]).toBeTruthy()
+    }
+    // Nessun identificativo ripetuto.
+    expect(new Set(TAVOLOZZE.map((t) => t.id)).size).toBe(TAVOLOZZE.length)
+  })
+
+  it('la tavolozza di base è quella di GB Studio', () => {
+    expect(TAVOLOZZA_BASE.id).toBe('gb')
+    expect(TAVOLOZZA_BASE.colori).toEqual(['#071821', '#306850', '#86c06c', '#e0f8cf'])
+    // Un identificativo che non esiste ricade sulla base, senza rompere niente.
+    expect(trovaTavolozza('inventata').id).toBe('gb')
+  })
+
+  it('un colore fa avanti e indietro senza perdere pezzi', () => {
+    expect(rgbDaHex('#306850')).toEqual([48, 104, 80])
+    expect(hexDaRgb(48, 104, 80)).toBe('#306850')
+    // I valori fuori scala vengono riportati dentro.
+    expect(hexDaRgb(-10, 300, 12.4)).toBe('#00ff0c')
+  })
+
+  it('le eccezioni del kit puntano a categorie, tile e tavolozze che esistono', () => {
+    const elenco = eccezioniTavolozze()
+    expect(elenco.length).toBeGreaterThan(10)
+    const ids = new Set(TAVOLOZZE.map((t) => t.id))
+    for (const voce of elenco) {
+      const categoria = trovaCategoria(voce.categoria)
+      expect(categoria, `categoria mancante: ${voce.categoria}`).toBeTruthy()
+      expect(categoria?.tile.some((t) => t.nome === voce.tile), `tile mancante: ${voce.tile}`).toBe(true)
+      expect(ids.has(voce.tavolozza), `tavolozza mancante: ${voce.tavolozza}`).toBe(true)
+    }
+  })
+
+  it('ogni categoria del kit ha una tavolozza vera', () => {
+    const ids = new Set(TAVOLOZZE.map((t) => t.id))
+    for (const categoria of KIT_BASE) {
+      expect(ids.has(categoria.tavolozza), `categoria senza tavolozza: ${categoria.id}`).toBe(true)
+      for (const singolo of categoria.tile) {
+        if (!singolo.tavolozza) continue
+        expect(ids.has(singolo.tavolozza), `tile senza tavolozza: ${singolo.nome}`).toBe(true)
+      }
+    }
+  })
+
+  it('i tile si raggruppano in tavolozze da quattro colori', () => {
+    const gruppi = raggruppaInTavolozze([
+      ['#000000', '#111111'],
+      ['#222222', '#333333'],
+      ['#444444', '#555555'],
+      ['#000000', '#666666']
+    ])
+    expect(gruppi.length).toBeGreaterThanOrEqual(2)
+    for (const gruppo of gruppi) expect(gruppo.length).toBeLessThanOrEqual(4)
+    // I colori presenti in ingresso ci sono tutti anche in uscita.
+    const uscita = new Set(gruppi.flat())
+    expect(uscita.size).toBe(7)
+  })
+
+  it('una scena con una sola categoria usa una tavolozza sola', () => {
+    const categoria: CategoriaKit = {
+      id: 'prova',
+      nome: 'Prova',
+      descrizione: '',
+      tavolozza: 'bosco',
+      tile: [
+        { nome: 'Scuro', pixel: new Array(64).fill(1) },
+        { nome: 'Chiaro', pixel: new Array(64).fill(3) }
+      ]
+    }
+    const { tileset } = tilesetDelleCategorie([categoria])
+    const scena = { colonne: 4, righe: 1, tile: [0, 1, 0, 1] }
+    const analisi = analizzaColoriScena(scena, tileset)
+    expect(analisi.tileTroppiColori).toBe(0)
+    expect(analisi.tavolozze).toHaveLength(1)
+    expect(analisi.tavolozze[0].colori).toHaveLength(2)
+    expect(analisi.tavolozze[0].tile).toBe(4)
+    expect(analisi.colori).toBe(2)
+  })
+
+  it('tre categorie di colori diversi portano tre tavolozze', () => {
+    const scelte = [trovaCategoria('natura')!, trovaCategoria('acqua')!, trovaCategoria('tetti')!]
+    const { tileset, indice } = tilesetDelleCategorie(scelte)
+    const scena = {
+      colonne: 3,
+      righe: 1,
+      tile: [
+        indice(scelte[0].id, scelte[0].tile[0].nome),
+        indice(scelte[1].id, scelte[1].tile[0].nome),
+        indice(scelte[2].id, scelte[2].tile[0].nome)
+      ]
+    }
+    const analisi = analizzaColoriScena(scena, tileset)
+    expect(analisi.tileTroppiColori).toBe(0)
+    expect(analisi.tavolozze).toHaveLength(3)
+  })
+
+  it('una scena vuota non ha tavolozze', () => {
+    const vuota = analizzaColoriScena({ colonne: 2, righe: 2, tile: [-1, -1, -1, -1] }, null)
+    expect(vuota).toEqual({ tavolozze: [], tileTroppiColori: 0, colori: 0 })
+  })
+
+  it('un tile con cinque colori viene ridotto a quattro', () => {
+    // Un tile 8x8: quattro quadranti di 4x4 più un pixel di un quinto colore.
+    const larghezza = 8
+    const dati = new Uint8ClampedArray(larghezza * 8 * 4)
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        const i = (y * larghezza + x) * 4
+        const colore: [number, number, number] =
+          x < 4 && y < 4
+            ? [255, 0, 0]
+            : x >= 4 && y < 4
+              ? [0, 255, 0]
+              : x < 4
+                ? [0, 0, 255]
+                : [255, 255, 0]
+        dati[i] = colore[0]
+        dati[i + 1] = colore[1]
+        dati[i + 2] = colore[2]
+        dati[i + 3] = 255
+      }
+    }
+    // Il quinto colore, su un solo pixel: deve sparire.
+    const quinto = (7 * larghezza + 7) * 4
+    dati[quinto] = 0
+    dati[quinto + 1] = 0
+    dati[quinto + 2] = 0
+
+    const tileset = { larghezza, altezza: 8, dati }
+    expect(coloriDelTile(tileset, 0, 1)).toHaveLength(5)
+    const ridotti = riduciTilesetAQuattroColori(tileset)
+    expect(ridotti).toBe(1)
+    const rimasti = coloriDelTile(tileset, 0, 1)
+    expect(rimasti).toHaveLength(4)
+    // I quattro colori pieni restano dove erano.
+    expect(rimasti).toContain('#ff0000')
+    expect(rimasti).toContain('#00ff00')
+    expect(rimasti).toContain('#0000ff')
+    expect(rimasti).toContain('#ffff00')
+    // E il tile non ha più cinque colori, quindi la scena è a norma.
+    const analisi = analizzaColoriScena({ colonne: 1, righe: 1, tile: [0] }, tileset)
+    expect(analisi.tileTroppiColori).toBe(0)
+  })
+
+  it('un tile che sta già in quattro colori non viene toccato', () => {
+    const dati = new Uint8ClampedArray(8 * 8 * 4)
+    for (let i = 0; i < dati.length; i += 4) {
+      dati[i] = 7
+      dati[i + 1] = 24
+      dati[i + 2] = 33
+      dati[i + 3] = 255
+    }
+    const tileset = { larghezza: 8, altezza: 8, dati }
+    const prima = Array.from(dati)
+    expect(riduciTilesetAQuattroColori(tileset)).toBe(0)
+    expect(Array.from(dati)).toEqual(prima)
   })
 })
 
@@ -479,10 +663,27 @@ describe('controlli prima di esportare', () => {
     expect(esito.valido).toBe(true)
   })
 
-  it('segnala i colori non ammessi', () => {
-    const esito = validaSfondo({ larghezza: 160, altezza: 144, pixelFuoriPalette: 12 })
+  it('segnala un tile con più di quattro colori', () => {
+    const esito = validaSfondo({ larghezza: 160, altezza: 144, tileTroppiColori: 3 })
     expect(esito.valido).toBe(false)
-    expect(esito.errori[0]).toContain('12 pixel')
+    expect(esito.errori[0]).toContain('3 tile')
+  })
+
+  it('segnala una scena con più di otto tavolozze', () => {
+    const esito = validaSfondo({ larghezza: 160, altezza: 144, tavolozze: 9 })
+    expect(esito.valido).toBe(false)
+    expect(esito.errori[0]).toContain('9 tavolozze')
+  })
+
+  it('accetta una scena con otto tavolozze', () => {
+    const esito = validaSfondo({ larghezza: 160, altezza: 144, tavolozze: 8 })
+    expect(esito.valido).toBe(true)
+  })
+
+  it('avvisa se il progetto è monocromatico, senza bloccare', () => {
+    const esito = validaSfondo({ larghezza: 160, altezza: 144, modalitaColore: 'monocromatico' })
+    expect(esito.valido).toBe(true)
+    expect(esito.avvisi[0]).toContain('monocromatica')
   })
 
   it('avvisa se ci sono troppi tile diversi, senza bloccare', () => {

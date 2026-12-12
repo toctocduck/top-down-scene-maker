@@ -76,9 +76,10 @@
           </section>
 
           <section>
-            <h2 data-i18n class="sezione-titolo">Colori ammessi</h2>
-            <p data-i18n class="nota">Uno sfondo Game Boy Color usa solo questi quattro colori. L'app li applica da sola: non puoi sbagliare.</p>
-            <div class="riga" id="campioni-colori" style="margin-top: 8px"></div>
+            <h2 data-i18n class="sezione-titolo">Tavolozze della scena</h2>
+            <p data-i18n class="nota">Ogni tile usa al massimo quattro colori, e una scena può averne fino a otto tavolozze. Qui vedi quelle in uso: sotto la scena, sopra il colore.</p>
+            <div class="riga" id="campioni-colori" style="margin-top: 8px; flex-wrap: wrap"></div>
+            <p id="tavolozze-info" class="nota" style="margin-top: 8px">-</p>
           </section>
 
           <section>
@@ -247,8 +248,12 @@
 
           <section>
             <h2 data-i18n class="sezione-titolo">Colori</h2>
+            <div class="riga">
+              <select data-i18n-title id="asset-tavolozza" style="width: 100%" title="Scegli i quattro colori con cui disegnare">
+              </select>
+            </div>
             <div class="riga" id="asset-palette" style="margin-top: 8px"></div>
-            <p data-i18n class="nota" style="margin-top: 8px">Sono i quattro colori ufficiali più il trasparente (la scacchiera): quello scelto ha il bordo chiaro.</p>
+            <p data-i18n class="nota" style="margin-top: 8px">Quattro colori più il trasparente (la scacchiera): quello scelto ha il bordo chiaro. Cambiando tavolozza, il disegno si ricolora.</p>
           </section>
 
           <section>

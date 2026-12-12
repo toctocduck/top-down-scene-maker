@@ -106,14 +106,18 @@ export class Sessione {
     this.nomeTileset = 'Esempio'
   }
 
-  /** Sostituisce il tileset (gia' ridotto ai quattro colori). */
-  async impostaTilesetDaPng(pngDataUrl: string, nome: string): Promise<void> {
-    const ts = await tilesetDaPng(pngDataUrl)
-    this.tileset = ts
+  /**
+   * Sostituisce il tileset. Restituisce quanti tile sono stati ridotti a
+   * quattro colori: zero se erano già a norma.
+   */
+  async impostaTilesetDaPng(pngDataUrl: string, nome: string): Promise<number> {
+    const { tileset, ridotti } = await tilesetDaPng(pngDataUrl)
+    this.tileset = tileset
     this.tilesetPng = pngDataUrl
     this.nomeTileset = nome
     this.notifica()
     this.pianificaAutosalvataggio()
+    return ridotti
   }
 
   // ---------------------------- Annulla / ripeti ----------------------------
@@ -237,7 +241,7 @@ export class Sessione {
 
     const png = dati.tileset?.png ?? null
     if (png) {
-      this.tileset = await tilesetDaPng(png)
+      this.tileset = (await tilesetDaPng(png)).tileset
       this.tilesetPng = png
       this.nomeTileset = dati.tileset?.nome ?? 'Importato'
     } else {

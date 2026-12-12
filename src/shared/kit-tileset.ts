@@ -4,7 +4,7 @@
 
 import { LATO_TILE, type Tileset } from './doc'
 import type { CategoriaKit } from './kit-base'
-import { RGB_GB } from './palette'
+import { rgbTavolozza, trovaTavolozza, type Tavolozza } from './tavolozze'
 
 /** Quanti tile per riga: 8 stanno comodi nel pannello di sinistra. */
 export const TILE_PER_RIGA = 8
@@ -13,6 +13,8 @@ interface TilePiatto {
   categoriaId: string
   nome: string
   pixel: readonly number[]
+  /** I quattro colori con cui si disegna questo tile. */
+  tavolozza: Tavolozza
 }
 
 /**
@@ -28,7 +30,13 @@ export function tilesetDelleCategorie(categorie: CategoriaKit[]): {
   const tile: TilePiatto[] = []
   for (const categoria of categorie) {
     for (const singolo of categoria.tile) {
-      tile.push({ categoriaId: categoria.id, nome: singolo.nome, pixel: singolo.pixel })
+      // Il tile può avere una tavolozza sua; se no vale quella della categoria.
+      tile.push({
+        categoriaId: categoria.id,
+        nome: singolo.nome,
+        pixel: singolo.pixel,
+        tavolozza: trovaTavolozza(singolo.tavolozza ?? categoria.tavolozza)
+      })
     }
   }
   if (tile.length === 0) throw new Error('Nessun tile da mettere nel tileset')
@@ -39,8 +47,9 @@ export function tilesetDelleCategorie(categorie: CategoriaKit[]): {
   const altezza = righe * LATO_TILE
   const dati = new Uint8ClampedArray(larghezza * altezza * 4)
 
-  // Un tileset non ha trasparenza: gli spazi vuoti prendono il colore piu' chiaro.
-  const [sr, sg, sb] = RGB_GB[3]
+  // Un tileset non ha trasparenza: gli spazi vuoti prendono il colore piu'
+  // chiaro della prima tavolozza.
+  const [sr, sg, sb] = rgbTavolozza(tile[0].tavolozza)[3]
   for (let i = 0; i < dati.length; i += 4) {
     dati[i] = sr
     dati[i + 1] = sg
@@ -53,7 +62,7 @@ export function tilesetDelleCategorie(categorie: CategoriaKit[]): {
     const baseY = Math.floor(numero / perRiga) * LATO_TILE
     for (let y = 0; y < LATO_TILE; y++) {
       for (let x = 0; x < LATO_TILE; x++) {
-        const colore = RGB_GB[singolo.pixel[y * LATO_TILE + x]]
+        const colore = rgbTavolozza(singolo.tavolozza)[singolo.pixel[y * LATO_TILE + x]]
         const dove = ((baseY + y) * larghezza + baseX + x) * 4
         dati[dove] = colore[0]
         dati[dove + 1] = colore[1]

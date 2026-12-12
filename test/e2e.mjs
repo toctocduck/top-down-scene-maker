@@ -337,18 +337,35 @@ function preparaProgettoGbStudio() {
 }
 
 // Una libreria gia' pronta, scritta dove l'app la cerca. Serve per provare
-// "Usa come tileset" senza dipendere dalla rete.
+// "Usa come tileset" senza dipendere dalla rete. Il primo tile ha cinque
+// colori: deve essere ridotto a quattro durante l'importazione.
 function preparaLibreria() {
   const cartella = join(datiUtente, 'libreria', 'prato-di-prova')
   mkdirSync(cartella, { recursive: true })
   execFileSync('convert', [
     '-size',
     '32x16',
-    'xc:#ff0000',
+    'xc:#0000ff',
+    '-fill',
+    '#ff0000',
+    '-draw',
+    'rectangle 0,0 7,7',
     '-fill',
     '#00ff00',
     '-draw',
-    'rectangle 16,0 31,15',
+    'rectangle 0,0 3,3',
+    '-fill',
+    '#ffff00',
+    '-draw',
+    'rectangle 4,0 7,3',
+    '-fill',
+    '#ff00ff',
+    '-draw',
+    'rectangle 0,4 3,7',
+    '-fill',
+    '#00ffff',
+    '-draw',
+    'rectangle 6,7 7,7',
     join(cartella, 'asset.png')
   ])
   writeFileSync(
@@ -733,16 +750,47 @@ async function main() {
       JSON.stringify(salvato)
     )
 
-    // ---------- 13. PNG esportato con soli 4 colori ----------
+    // ---------- 12b. Il pannello delle tavolozze ----------
+    const pannelloTavolozze = await app.valuta(`
+      const s = window.__scenaGbc.sessione;
+      const analisi = window.__scenaGbc.analizzaColori(s.scena, s.tileset);
+      const gruppi = [...document.querySelectorAll('#campioni-colori .tavolozza-scena')];
+      return {
+        attese: analisi.tavolozze.length,
+        gruppi: gruppi.length,
+        perGruppo: gruppi.map((g) => g.querySelectorAll('.colore-tavolozza').length),
+        colori: analisi.colori,
+        info: document.getElementById('tavolozze-info').textContent
+      };
+    `)
+    verifica(
+      'Il pannello mostra una tavolozza per ogni gruppo di colori della scena',
+      pannelloTavolozze.gruppi === pannelloTavolozze.attese && pannelloTavolozze.gruppi >= 1,
+      `${pannelloTavolozze.gruppi} gruppi, attesi ${pannelloTavolozze.attese}`
+    )
+    verifica(
+      'Ogni tavolozza del pannello mostra al massimo quattro colori',
+      pannelloTavolozze.perGruppo.every((n) => n > 0 && n <= 4),
+      JSON.stringify(pannelloTavolozze.perGruppo)
+    )
+    verifica(
+      'Il riepilogo dice quante tavolozze e quanti colori sono in uso',
+      /Tavolozze in uso: \d+/.test(pannelloTavolozze.info) && /\d+ colori/.test(pannelloTavolozze.info),
+      pannelloTavolozze.info
+    )
+
+    // ---------- 13. PNG esportato con le regole di colore di GB Studio ----------
     const preparato = await app.valuta(`
       const p = await window.__scenaGbc.preparaPng();
       return { larghezza: p.larghezza, altezza: p.altezza, byte: p.byte.length,
-               fuoriPalette: p.fuoriPalette, tileUnici: p.tileUnici, valido: p.esito.valido };
+               tavolozze: p.tavolozze, colori: p.colori,
+               tileUnici: p.tileUnici, errori: p.esito.errori, valido: p.esito.valido };
     `)
     verifica(
-      'Il PNG esportato usa solo i 4 colori ufficiali',
-      preparato.fuoriPalette === 0,
-      `${preparato.fuoriPalette} pixel sbagliati`
+      'Il PNG esportato rispetta le regole di colore di GB Studio',
+      preparato.valido === true && preparato.tavolozze >= 1 && preparato.tavolozze <= 8,
+      `${preparato.tavolozze} tavolozze, ${preparato.colori} colori` +
+        (preparato.errori.length > 0 ? `: ${preparato.errori[0]}` : '')
     )
     verifica(
       'Il PNG ha la misura giusta (24x20 tile = 192x160 px)',
@@ -826,7 +874,12 @@ async function main() {
         execFileSync('identify', ['-format', '%k', percorsoPng]).toString().trim()
       )
       verifica('Il PNG ha la misura giusta', misura === '192x160', misura)
-      verifica('Il PNG usa al massimo i 4 colori Game Boy', colori <= 4, `${colori} colori`)
+      // Fino a otto tavolozze da quattro colori: trentadue in tutto.
+      verifica(
+        'Il PNG è a colori ma resta dentro le otto tavolozze di GB Studio',
+        colori >= 3 && colori <= 32,
+        `${colori} colori`
+      )
     }
 
     if (existsSync(percorsoOggetti)) {
@@ -973,15 +1026,39 @@ async function main() {
     const dopoUso = await app.valuta(`
       const s = window.__scenaGbc.sessione;
       if (!s.tileset) return null;
-      const ufficiali = ['7,24,33', '48,104,80', '134,192,108', '224,248,207'];
-      let fuori = 0;
-      for (let i = 0; i < s.tileset.dati.length; i += 4) {
-        const chiave = [s.tileset.dati[i], s.tileset.dati[i+1], s.tileset.dati[i+2]].join(',');
-        if (!ufficiali.includes(chiave)) fuori++;
+      const L = s.tileset.larghezza;
+      const dati = s.tileset.dati;
+      const perTile = [];
+      for (let ty = 0; ty + 8 <= s.tileset.altezza; ty += 8) {
+        for (let tx = 0; tx + 8 <= L; tx += 8) {
+          const visti = new Set();
+          for (let py = 0; py < 8; py++) {
+            for (let px = 0; px < 8; px++) {
+              const i = ((ty + py) * L + (tx + px)) * 4;
+              visti.add([dati[i], dati[i + 1], dati[i + 2]].join(','));
+            }
+          }
+          perTile.push(visti.size);
+        }
       }
-      return { nome: s.nomeTileset, larghezza: s.tileset.larghezza,
-               altezza: s.tileset.altezza, fuoriPalette: fuori,
-               finestraAperta: document.querySelector('.velo.aperto') !== null };
+      // I colori non Game Boy rimasti: l'import non deve forzare i quattro verdi.
+      const colori = new Set();
+      for (let i = 0; i < dati.length; i += 4) {
+        colori.add([dati[i], dati[i + 1], dati[i + 2]].join(','));
+      }
+      const verdi = ['7,24,33', '48,104,80', '134,192,108', '224,248,207'];
+      const fuoriVerdi = [...colori].filter((c) => !verdi.includes(c)).length;
+      return {
+        nome: s.nomeTileset,
+        larghezza: L,
+        altezza: s.tileset.altezza,
+        massimoColori: Math.max(...perTile),
+        primo: perTile[0],
+        altri: perTile.slice(1),
+        fuoriVerdi,
+        messaggio: window.__scenaGbc.ultimoMessaggio(),
+        finestraAperta: document.querySelector('.velo.aperto') !== null
+      };
     `)
     verifica(
       'Usa come tileset carica il PNG della libreria',
@@ -989,9 +1066,24 @@ async function main() {
       JSON.stringify({ l: dopoUso?.larghezza, a: dopoUso?.altezza })
     )
     verifica(
-      'Il tileset importato viene riportato ai 4 colori Game Boy',
-      dopoUso && dopoUso.fuoriPalette === 0,
-      `${dopoUso?.fuoriPalette} pixel fuori palette`
+      'Il tile con cinque colori viene ridotto a quattro',
+      dopoUso && dopoUso.primo === 4 && dopoUso.massimoColori <= 4,
+      `tile 0: ${dopoUso?.primo} colori, massimo ${dopoUso?.massimoColori}`
+    )
+    verifica(
+      'Gli altri tile tengono i loro colori',
+      dopoUso && dopoUso.altri.length === 7 && dopoUso.altri.every((n) => n === 1),
+      JSON.stringify(dopoUso?.altri)
+    )
+    verifica(
+      'L’import non forza i quattro verdi Game Boy',
+      dopoUso && dopoUso.fuoriVerdi >= 3,
+      `${dopoUso?.fuoriVerdi} colori propri`
+    )
+    verifica(
+      'Il messaggio dice quanti tile sono stati ridotti',
+      dopoUso && dopoUso.messaggio.includes('1 tile con più di quattro colori'),
+      dopoUso?.messaggio
     )
     verifica('La finestra si chiude dopo la scelta', dopoUso?.finestraAperta === false)
 
@@ -1017,16 +1109,25 @@ async function main() {
     const kitBase = await app.valuta(`
       const s = window.__scenaGbc.sessione;
       const tela = window.__scenaGbc.tela;
-      const ufficiali = ['7,24,33', '48,104,80', '134,192,108', '224,248,207'];
-      let fuori = 0;
-      for (let i = 0; i < s.tileset.dati.length; i += 4) {
-        const chiave = [s.tileset.dati[i], s.tileset.dati[i+1], s.tileset.dati[i+2]].join(',');
-        if (!ufficiali.includes(chiave)) fuori++;
+      // Regole GB Studio: ogni tile al massimo quattro colori.
+      const L = s.tileset.larghezza;
+      let peggiore = 0;
+      for (let ty = 0; ty + 8 <= s.tileset.altezza; ty += 8) {
+        for (let tx = 0; tx + 8 <= L; tx += 8) {
+          const visti = new Set();
+          for (let py = 0; py < 8; py++) {
+            for (let px = 0; px < 8; px++) {
+              const i = ((ty + py) * L + (tx + px)) * 4;
+              visti.add([s.tileset.dati[i], s.tileset.dati[i+1], s.tileset.dati[i+2]].join(','));
+            }
+          }
+          peggiore = Math.max(peggiore, visti.size);
+        }
       }
       return {
         nome: s.nomeTileset,
         lati: [s.tileset.larghezza, s.tileset.altezza],
-        fuori,
+        fuori: peggiore,
         scena: s.scena.tile.slice(),
         scelti: tela.tileScelti.slice(),
         opzioni: document.querySelectorAll('#kit-categoria option').length,
@@ -1069,7 +1170,11 @@ async function main() {
       kitBase.lati[0] === primaDelKit.lati[0],
       `${primaDelKit.lati[0]} -> ${kitBase.lati[0]} px di larghezza`
     )
-    verifica('Il kit usa solo i quattro colori ufficiali', kitBase.fuori === 0, `${kitBase.fuori} fuori palette`)
+    verifica(
+      'Nessun tile del kit supera i quattro colori',
+      kitBase.fuori <= 4,
+      `il tile più ricco ne usa ${kitBase.fuori}`
+    )
     verifica(
       'Il menu del kit elenca tutte le categorie',
       kitBase.opzioni === 17,
@@ -1257,6 +1362,43 @@ async function main() {
     `)
     verifica('Il clic sulla tavolozza sceglie il colore', disegnoAsset.colore === 0, `colore ${disegnoAsset.colore}`)
     verifica('Il pennello disegna sulla tela degli asset', disegnoAsset.neri >= 4, `${disegnoAsset.neri} pixel scuri`)
+
+    const cambioTavolozza = await app.valuta(`
+      const menu = document.getElementById('asset-tavolozza');
+      const prima = window.__scenaGbc.editorAsset().tavolozza.id;
+      menu.value = 'fuoco';
+      menu.dispatchEvent(new Event('change'));
+      const e = window.__scenaGbc.editorAsset();
+      const campioni = [...document.querySelectorAll('#asset-palette .campione-colore')];
+      const risultato = {
+        prima,
+        dopo: e.tavolozza.id,
+        colori: [...e.tavolozza.colori],
+        opzioni: menu.querySelectorAll('option').length,
+        campioni: campioni.slice(0, 4).map((b) => b.style.background),
+        messaggio: window.__scenaGbc.ultimoMessaggio()
+      };
+      // Si torna alla tavolozza di partenza, per non sporcare le prove dopo.
+      menu.value = 'gb';
+      menu.dispatchEvent(new Event('change'));
+      return risultato;
+    `)
+    verifica(
+      'Il menu offre tutte le tavolozze, in italiano',
+      cambioTavolozza.opzioni >= 20 && cambioTavolozza.messaggio.includes('Tavolozza'),
+      `${cambioTavolozza.opzioni} voci: ${cambioTavolozza.messaggio}`
+    )
+    verifica(
+      'Scegliendo una tavolozza l’editor cambia i suoi quattro colori',
+      cambioTavolozza.prima === 'gb' && cambioTavolozza.dopo === 'fuoco' &&
+        cambioTavolozza.colori.join(',') === '#200800,#681808,#c83808,#f8b848',
+      `${cambioTavolozza.prima} -> ${cambioTavolozza.dopo}: ${cambioTavolozza.colori.join(' ')}`
+    )
+    verifica(
+      'I campioni sotto la tela si ricolorano subito',
+      cambioTavolozza.campioni.length === 4 && cambioTavolozza.campioni[2].includes('200, 56, 8'),
+      JSON.stringify(cambioTavolozza.campioni)
+    )
 
     const bottoneAnnullaAsset = await app.posizione('#asset-annulla')
     await app.clic(bottoneAnnullaAsset.x, bottoneAnnullaAsset.y)
@@ -1523,12 +1665,7 @@ async function main() {
     await attendi(900)
     const interno = await app.valuta(`
       const s = window.__scenaGbc.sessione;
-      const ufficiali = ['7,24,33', '48,104,80', '134,192,108', '224,248,207'];
-      let fuori = 0;
-      for (let i = 0; i < s.tileset.dati.length; i += 4) {
-        const chiave = [s.tileset.dati[i], s.tileset.dati[i+1], s.tileset.dati[i+2]].join(',');
-        if (!ufficiali.includes(chiave)) fuori++;
-      }
+      const analisi = window.__scenaGbc.analizzaColori(s.scena, s.tileset);
       const conta = new Map();
       for (const t of s.scena.tile) conta.set(t, (conta.get(t) ?? 0) + 1);
       const piuUsato = Math.max(...conta.values());
@@ -1538,7 +1675,8 @@ async function main() {
         oggetti: s.oggetti.map((o) => o.nome),
         piuUsato,
         totale: s.scena.tile.length,
-        fuori
+        fuori: analisi.tileTroppiColori,
+        tavolozze: analisi.tavolozze.length
       };
     `)
     verifica(
@@ -1556,7 +1694,11 @@ async function main() {
       interno.oggetti.some((n) => n.includes('Scale')) && interno.oggetti.includes('Ascensore'),
       interno.oggetti.join(', ')
     )
-    verifica('La scena interna usa i quattro colori', interno.fuori === 0, `${interno.fuori} fuori palette`)
+    verifica(
+      'La scena interna rispetta le tavolozze di GB Studio',
+      interno.fuori === 0 && interno.tavolozze >= 1 && interno.tavolozze <= 8,
+      `${interno.fuori} tile troppo ricchi, ${interno.tavolozze} tavolozze`
+    )
     await app.screenshot('fase6-03-interno')
 
     // E il tetto, se richiesto.

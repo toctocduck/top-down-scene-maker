@@ -6,7 +6,7 @@
 // src/shared/pixel.ts e si possono provare da sole.
 
 import { t } from '../../shared/i18n'
-import { RGB_GB } from '../../shared/palette'
+import { rgbTavolozza, TAVOLOZZA_BASE, type Tavolozza } from '../../shared/tavolozze'
 import {
   contorno,
   contaColori,
@@ -42,6 +42,8 @@ const MASSIMO_CRONOLOGIA = 200
 export class EditorDisegno {
   // Le tele degli asset nascono trasparenti: il vuoto attorno si vede a scacchi.
   disegno: Disegno = creaDisegno(16, 16, TRASPARENTE)
+  /** I colori con cui si disegna: si possono cambiare dal pannello. */
+  tavolozza: Tavolozza = TAVOLOZZA_BASE
   colore = 1
   strumento: StrumentoDisegno = 'pennello'
   griglia = true
@@ -280,7 +282,14 @@ export class EditorDisegno {
 
   /** Il disegno in forma RGBA, pronta per diventare un PNG. */
   pixelRgba(): Uint8ClampedArray {
-    return pixelRgba(this.disegno, RGB_GB)
+    return pixelRgba(this.disegno, rgbTavolozza(this.tavolozza))
+  }
+
+  /** Cambia i quattro colori del disegno (quelli già messi si ricolorano). */
+  impostaTavolozza(tavolozza: Tavolozza): void {
+    this.tavolozza = tavolozza
+    this.richiediDisegno()
+    this.opzioni.onCambia()
   }
 
   /** Il file PNG del disegno (i byte da scrivere sul disco). */
@@ -378,9 +387,9 @@ export class EditorDisegno {
         const valore = pixel[y * colonne + x]
         if (valore === TRASPARENTE) {
           // Scacchiera: cosi' si capisce che li' non c'e' colore.
-          ctx.fillStyle = (x + y) % 2 === 0 ? '#12262c' : '#0c1a20'
+          ctx.fillStyle = (x + y) % 2 === 0 ? '#2a2f35' : '#1f2328'
         } else {
-          const colore = RGB_GB[valore]
+          const colore = rgbTavolozza(this.tavolozza)[valore]
           ctx.fillStyle = `rgb(${colore[0]},${colore[1]},${colore[2]})`
         }
         ctx.fillRect(this.panX + x * lato, this.panY + y * lato, lato, lato)

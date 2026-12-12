@@ -65,17 +65,17 @@ export interface OpzioniTela {
 
 /** Colori dell'interfaccia sovrapposta (non finiscono mai nell'esportazione). */
 const COLORI = {
-  fondo: '#06141c',
-  carta: '#e0f8cf',
+  fondo: '#14161a',
+  carta: '#eef0f2',
   ombra: 'rgba(0, 0, 0, 0.45)',
-  griglia: 'rgba(7, 24, 33, 0.16)',
-  pagina: 'rgba(7, 24, 33, 0.55)',
+  griglia: 'rgba(20, 22, 26, 0.16)',
+  pagina: 'rgba(20, 22, 26, 0.5)',
   selezione: '#ffd166',
   selezioneRiempi: 'rgba(255, 209, 102, 0.16)',
-  righello: '#0b232b',
-  righelloBordo: '#1b3f42',
-  righelloTesto: '#8fbf9a',
-  righelloTacca: '#2f6b5c',
+  righello: '#171a1e',
+  righelloBordo: '#333941',
+  righelloTesto: '#a7aeb5',
+  righelloTacca: '#4d555e',
   guida: '#2ee6d6',
   aggancio: '#ff2bd6'
 }

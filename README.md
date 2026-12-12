@@ -4,19 +4,21 @@
 
 **Italiano** · [English](README.en.md)
 
-Versione 0.4.1.
+Versione 0.5.0.
 
 Editor di mappe a tile per Game Boy Color, pensato per chi lavora con
 [GB Studio](https://gbstudio.dev). GB Studio non ha un editor di sfondi: la scena si
-disegna su un PNG da 160x144 pixel con quattro colori soltanto. Questo programma serve a
-disegnare quel PNG, a tenere in ordine attori, trigger e uscite e a salvarlo nella
-cartella `assets/backgrounds` del progetto GB Studio.
+disegna su un PNG da 160x144 pixel, con al massimo quattro colori per ogni mattonella da
+8x8 e otto tavolozze per scena. Questo programma serve a disegnare quel PNG, a tenere in
+ordine attori, trigger e uscite e a salvarlo nella cartella `assets/backgrounds` del
+progetto GB Studio.
 
 Oltre al disegno:
 
 - un kit di 233 tile pronti in sedici categorie (terreno, acqua, muri, tetti, bosco,
   montagna, città, negozi, interni, mobili, cucina, palazzi moderni, villaggio, grotta,
-  spiaggia, neve), nei quattro colori ufficiali;
+  spiaggia, neve), ognuna con la sua tavolozza di quattro colori: prato verde, mare blu,
+  tetti rossi, neve bianca;
 - un generatore di edifici: piani, ascensore, scale e tetto, con la facciata e una scena
   per ogni piano, già collegate tra loro;
 - un catalogo di 132 asset pronti, cioè oggetti e arredi già composti (divani, letti,
@@ -29,6 +31,9 @@ Oltre al disegno:
 
 L'interfaccia è in italiano e in inglese, scelta dalla lingua di sistema: italiano se il
 sistema è in italiano, inglese in tutti gli altri casi. Gira su Linux a 64 bit.
+
+L'interfaccia è scura e neutra, con il verde del Game Boy solo come accento: i colori che
+conta vedere sono quelli del disegno.
 
 ## Indice
 
@@ -46,7 +51,7 @@ sistema è in italiano, inglese in tutti gli altri casi. Gira su Linux a 64 bit.
   - [Timbri](#timbri)
   - [Ricerca di asset gratuiti](#ricerca-di-asset-gratuiti)
   - [Esportare in GB Studio](#esportare-in-gb-studio)
-  - [I quattro colori](#i-quattro-colori)
+  - [Colori e tavolozze](#colori-e-tavolozze)
 - [Esempi inclusi](#esempi-inclusi)
 - [Scorciatoie](#scorciatoie)
 - [Dove finiscono i dati](#dove-finiscono-i-dati)
@@ -66,8 +71,8 @@ macOS e Windows.
 
 | File | Uso |
 | --- | --- |
-| `Top-Down-Scene-Maker-0.4.1-x86_64.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
-| `scena-gbc_0.4.1_amd64.deb` | `sudo apt install ./scena-gbc_0.4.1_amd64.deb` |
+| `Top-Down-Scene-Maker-0.5.0-x86_64.AppImage` | non si installa: rendilo eseguibile (`chmod +x`) e aprilo |
+| `scena-gbc_0.5.0_amd64.deb` | `sudo apt install ./scena-gbc_0.5.0_amd64.deb` |
 
 Il pacchetto `.deb` si chiama `scena-gbc` perché è il nome tecnico del progetto, da cui
 dipende anche la cartella dei dati; nel menu delle applicazioni compare come Top-Down
@@ -233,8 +238,9 @@ In alto, accanto al marchio, ci sono due pulsanti: **Scena** e **Asset**. In mod
 Asset l'app diventa un piccolo editor di pixel per sprite, oggetti, tile e sfondi
 piccoli:
 
-- i quattro colori Game Boy con pennello, gomma, secchia e contagocce, più il
-  **trasparente** (il quinto campione, quello a scacchiera) per lasciare i buchi;
+- quattro colori scelti da un menu di 21 tavolozze, con pennello, gomma, secchia e
+  contagocce, più il **trasparente** (il quinto campione, quello a scacchiera) per
+  lasciare i buchi;
 - la tela nasce **trasparente**, come le tele degli sprite: la gomma buca davvero, quindi
   quello che cancelli resta vuoto anche nel PNG salvato. Per una scena la trasparenza non
   serve, ma intanto che disegni non hai un fondo da ripulire;
@@ -270,7 +276,7 @@ Nel pannello **Asset pronti**:
    servono si aggiungono al tileset della scena senza spostare quelli già in uso, quindi
    il disegno che hai fatto resta com'è.
 
-Sono 132, tutti costruiti con i tile del kit: restano nei quattro colori e si possono
+Sono 132, tutti costruiti con i tile del kit: ognuno usa la tavolozza giusta e si può
 correggere come tutto il resto. Qualche esempio per ambiente:
 
 | Ambiente | Cosa ci trovi |
@@ -406,21 +412,42 @@ posizioni o a riusarle in uno script:
 I nomi dentro il JSON restano in italiano: è un formato di dati e non cambia con la
 lingua dell'interfaccia.
 
-### I quattro colori
+### Colori e tavolozze
 
-| Colore | Codice |
+Il Game Boy Color non ha una tavolozza unica. GB Studio controlla due regole:
+
+| Regola | Limite |
 | --- | --- |
-| più scuro | `#071821` |
-| scuro | `#306850` |
-| chiaro | `#86c06c` |
-| più chiaro | `#e0f8cf` |
+| Colori dentro un tile da 8x8 | 4 |
+| Tavolozze diverse in una scena | 8 |
 
-Ogni immagine in ingresso, tileset importato o asset scaricato viene riportata al colore
-ufficiale più vicino: non si può esportare qualcosa fuori norma.
+Una **tavolozza** è un gruppo di quattro colori, dal più scuro al più chiaro. Disegnando
+il prato con la tavolozza del prato e l'acqua con quella del mare, la stessa scena ha
+verde e azzurro insieme.
 
-Gli sfondi per GB Studio escono sempre a quattro colori pieni, senza trasparenza. La
-trasparenza serve agli **sprite**: i PNG salvati dall'editor di asset possono avere pixel
-vuoti, e restano vuoti anche nel file.
+L'app porta 21 tavolozze pronte: prato, mare, pietra, tegole, bosco, roccia, vetro,
+campagna, grotta, sabbia, neve, asfalto, insegne, legno, mobili, ceramica, più cinque per
+sprite e tile (GB Studio verde, Game Boy grigio, notte, tramonto, fuoco).
+
+- il kit assegna la tavolozza a ogni categoria e la cambia per i tile che stanno male
+  nella scala dei vicini: l'asfalto in mezzo al prato, la neve in montagna, le campane
+  della differenziata;
+- il pannello **Tavolozze della scena** mostra quante tavolozze sta usando il disegno e
+  quanti colori sono in tutto, con i campioni in fila;
+- in modalità Asset il menu **Tavolozza** cambia i quattro colori con cui disegni, e il
+  disegno si ricolora subito;
+- un tileset importato non viene più forzato sui quattro verdi: i colori restano, e solo
+  i tile che sforano i quattro colori vengono ridotti (l'app dice quanti);
+- prima di esportare, le due regole vengono controllate e, se qualcosa non va, il
+  messaggio dice quanti tile o quante tavolozze sono di troppo.
+
+I quattro verdi di GB Studio (`#071821`, `#306850`, `#86c06c`, `#e0f8cf`) restano la
+tavolozza predefinita e si possono sempre scegliere: vanno bene per uno stile
+monocromatico, ma non sono un obbligo.
+
+Gli sfondi per GB Studio escono con colori pieni e senza trasparenza. La trasparenza serve
+agli **sprite**: i PNG salvati dall'editor di asset possono avere pixel vuoti, e restano
+vuoti anche nel file.
 
 ## Esempi inclusi
 
@@ -494,7 +521,8 @@ I file che si toccano più spesso:
 
 | Cosa vuoi cambiare | File |
 | --- | --- |
-| i colori della tavolozza | `src/shared/palette.ts` |
+| le tavolozze dei colori | `src/shared/tavolozze.ts` |
+| i quattro verdi di GB Studio | `src/shared/palette.ts` |
 | i tile del kit | `src/shared/kit-base.ts` |
 | le regole del disegno a pixel | `src/shared/pixel.ts` |
 | l'editor degli asset | `src/renderer/src/disegno.ts` |
@@ -537,8 +565,9 @@ npm run test:e2e
 
 Due giri di prove, eseguiti prima di ogni commit.
 
-`npm test` esegue 115 controlli sui calcoli, senza aprire finestre: colori e riduzione
-alla tavolozza, scena, copia e incolla, agganci magnetici, regole di GB Studio, annulla e
+`npm test` esegue 129 controlli sui calcoli, senza aprire finestre: tavolozze (quattro
+colori, nomi tradotti, raggruppamento, riduzione dei tile troppo ricchi), scena, copia e
+incolla, agganci magnetici, regole di GB Studio, annulla e
 ripeti, nomi dei file, licenze, lettura delle risposte di GitHub e del registro di GB
 Studio, regole del disegno a pixel (secchia, specchio, contorno, ridimensionamento,
 ritaglio), trasparenza (buchi, specchio, contorno, PNG con alfa zero), timbri, catalogo
@@ -546,7 +575,7 @@ degli asset pronti (misure, caselle vuote, tile che esistono davvero nel kit), l
 (scelta dal sistema, segnaposto, tabella delle traduzioni) e schede degli sprite di
 esempio, con il PNG che devono aprire.
 
-`npm run test:e2e` esegue 158 controlli sull'app vera: la apre con il ponte di debug di
+`npm run test:e2e` esegue 167 controlli sull'app vera: la apre con il ponte di debug di
 Electron e la comanda come farebbe una persona. Clic, trascinamenti, rotellina, tasti; poi
 controlla lo stato interno, i file scritti sul disco e in qualche caso i pixel dello
 schermo (per esempio che la linea di aggancio sia magenta). Gli screenshot
@@ -594,8 +623,9 @@ Non provato, o provato solo in parte:
 - **Sprite con trasparenza dentro GB Studio.** Il PNG ha l'alfa corretto, verificato sul
   file; uno sprite non è stato importato in un progetto GB Studio reale per vedere come
   viene mostrato.
-- **Resa sul Game Boy.** I quattro colori sono verificati pixel per pixel nei file
-  esportati; la resa su una console vera o su un emulatore non è stata controllata.
+- **Resa sul Game Boy.** Le regole di colore (quattro per tile, otto tavolozze per scena)
+  sono verificate pixel per pixel nei file esportati; la resa su una console vera o su un
+  emulatore non è stata controllata.
 - **Il pacchetto `.deb`** è stato costruito e ispezionato, non installato su un sistema
   pulito. L'AppImage è stata aperta.
 - **Il registro dei pacchetti di GB Studio** viene letto e mostrato; non sono stati

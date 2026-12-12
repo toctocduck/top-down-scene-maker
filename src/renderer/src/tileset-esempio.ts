@@ -3,17 +3,24 @@
 //   0 = colore piu' scuro, 1 = scuro, 2 = chiaro, 3 = piu' chiaro
 // Puoi modificare questi disegni per farti un tileset tutto tuo.
 
-import { RGB_GB } from '../../shared/palette'
 import { LATO_TILE, type Tileset } from '../../shared/doc'
+import { rgbTavolozza, trovaTavolozza } from '../../shared/tavolozze'
 
 interface Disegno {
   nome: string
   righe: string
+  /**
+   * La tavolozza del tile. Ogni tile ha la sua: così il prato è verde, il
+   * cielo azzurro e l'acqua blu, come su Game Boy Color. I numeri dentro il
+   * disegno (0-3) sono le posizioni nella tavolozza, dal più scuro al più chiaro.
+   */
+  tavolozza: string
 }
 
 const DISEGNI: Disegno[] = [
   {
     nome: 'Cielo',
+    tavolozza: 'vetro',
     righe: `
 33333333
 33333333
@@ -26,6 +33,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Erba',
+    tavolozza: 'prato',
     righe: `
 22222222
 22222222
@@ -38,6 +46,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Terra',
+    tavolozza: 'campagna',
     righe: `
 11111111
 11111111
@@ -50,6 +59,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Mattoni',
+    tavolozza: 'tegole',
     righe: `
 11111111
 22222222
@@ -62,6 +72,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Acqua',
+    tavolozza: 'mare',
     righe: `
 11111111
 21122112
@@ -74,6 +85,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Albero',
+    tavolozza: 'bosco',
     righe: `
 22222222
 22111122
@@ -86,6 +98,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Muro',
+    tavolozza: 'pietra',
     righe: `
 11111111
 22222122
@@ -98,6 +111,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Fiore',
+    tavolozza: 'insegne',
     righe: `
 22222222
 22223222
@@ -110,6 +124,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Sabbia',
+    tavolozza: 'sabbia',
     righe: `
 33333333
 33333333
@@ -122,6 +137,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Scala',
+    tavolozza: 'legno',
     righe: `
 22222222
 21111112
@@ -134,6 +150,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Cespuglio',
+    tavolozza: 'bosco',
     righe: `
 22222222
 22111122
@@ -146,6 +163,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Tetto',
+    tavolozza: 'tegole',
     righe: `
 11111111
 12121212
@@ -158,6 +176,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Roccia',
+    tavolozza: 'roccia',
     righe: `
 22222222
 22110022
@@ -170,6 +189,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Strada',
+    tavolozza: 'asfalto',
     righe: `
 11111111
 11111111
@@ -182,6 +202,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Nuvole',
+    tavolozza: 'neve',
     righe: `
 33333333
 33333333
@@ -194,6 +215,7 @@ const DISEGNI: Disegno[] = [
   },
   {
     nome: 'Bordo',
+    tavolozza: 'pietra',
     righe: `
 00000000
 00000000
@@ -219,17 +241,19 @@ export function creaTilesetEsempio(): Tileset {
   const altezza = righeTotali * LATO_TILE
   const dati = new Uint8ClampedArray(larghezza * altezza * 4)
 
-  // Partenza: tutto chiarissimo (lo sfondo naturale di un prato).
+  // Partenza: il colore più chiaro della tavolozza del primo tile (il cielo).
+  const riempitivo = rgbTavolozza(trovaTavolozza(DISEGNI[0].tavolozza))[3]
   for (let i = 0; i < dati.length; i += 4) {
-    dati[i] = RGB_GB[3][0]
-    dati[i + 1] = RGB_GB[3][1]
-    dati[i + 2] = RGB_GB[3][2]
+    dati[i] = riempitivo[0]
+    dati[i + 1] = riempitivo[1]
+    dati[i + 2] = riempitivo[2]
     dati[i + 3] = 255
   }
 
   DISEGNI.forEach((disegno, indice) => {
     const cellaX = (indice % COLONNE_ESEMPIO) * LATO_TILE
     const cellaY = Math.floor(indice / COLONNE_ESEMPIO) * LATO_TILE
+    const colori = rgbTavolozza(trovaTavolozza(disegno.tavolozza))
     const righe = disegno.righe
       .split('\n')
       .map((r) => r.trim())
@@ -239,7 +263,7 @@ export function creaTilesetEsempio(): Tileset {
       const riga = righe[y] ?? '33333333'
       for (let x = 0; x < LATO_TILE; x++) {
         const carattere = riga[x] ?? '3'
-        const colore = RGB_GB[Number.parseInt(carattere, 10)] ?? RGB_GB[3]
+        const colore = colori[Number.parseInt(carattere, 10)] ?? colori[3]
         const posizione = ((cellaY + y) * larghezza + (cellaX + x)) * 4
         dati[posizione] = colore[0]
         dati[posizione + 1] = colore[1]

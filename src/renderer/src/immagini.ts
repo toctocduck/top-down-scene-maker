@@ -1,8 +1,8 @@
 // Conversioni tra immagini e pixel. Sono le uniche funzioni che parlano con
 // il browser (canvas, PNG) invece che con i soli numeri.
 
-import { quantizzaPixels } from '../../shared/palette'
 import { colonneTileset, LATO_TILE, type BloccoTile, type Tileset } from '../../shared/doc'
+import { riduciTilesetAQuattroColori } from '../../shared/tavolozze'
 
 /** Trasforma i pixel in un canvas pronto da disegnare a schermo. */
 export function canvasDaTileset(ts: Tileset): HTMLCanvasElement {
@@ -20,17 +20,30 @@ export function canvasDaTileset(ts: Tileset): HTMLCanvasElement {
   return canvas
 }
 
-/** Trasforma un canvas in un Tileset (usato dopo aver disegnato il PNG). */
-export function tilesetDaCanvas(canvas: HTMLCanvasElement): Tileset {
+/**
+ * Trasforma un canvas in un Tileset (usato dopo aver disegnato il PNG).
+ * Uno sfondo non ha trasparenza: i buchi diventano bianco. Ogni tile che usa
+ * più di quattro colori viene ridotto, come chiede GB Studio.
+ */
+export function tilesetDaCanvas(canvas: HTMLCanvasElement): { tileset: Tileset; ridotti: number } {
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) throw new Error('Canvas non disponibile')
   const dati = ctx.getImageData(0, 0, canvas.width, canvas.height)
-  quantizzaPixels(dati.data)
-  return { larghezza: canvas.width, altezza: canvas.height, dati: dati.data }
+  for (let i = 0; i < dati.data.length; i += 4) {
+    if (dati.data[i + 3] < 128) {
+      dati.data[i] = 240
+      dati.data[i + 1] = 240
+      dati.data[i + 2] = 240
+    }
+    dati.data[i + 3] = 255
+  }
+  const tileset: Tileset = { larghezza: canvas.width, altezza: canvas.height, dati: dati.data }
+  const ridotti = riduciTilesetAQuattroColori(tileset)
+  return { tileset, ridotti }
 }
 
-/** Carica un PNG (data URL o percorso) e lo riporta ai quattro colori Game Boy. */
-export function tilesetDaPng(sorgente: string): Promise<Tileset> {
+/** Carica un PNG (data URL o percorso) e lo porta alle regole di GB Studio. */
+export function tilesetDaPng(sorgente: string): Promise<{ tileset: Tileset; ridotti: number }> {
   return new Promise((risolvi, rifiuta) => {
     const immagine = new Image()
     immagine.onload = () => {

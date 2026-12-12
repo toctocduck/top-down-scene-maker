@@ -8,14 +8,14 @@ import { writeFileSync, mkdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { KIT_BASE } from '../src/shared/kit-base.ts'
+import { rgbDaHex, rgbTavolozza, trovaTavolozza } from '../src/shared/tavolozze.ts'
 
-const RGB = [
-  [7, 24, 33],
-  [48, 104, 80],
-  [134, 192, 108],
-  [224, 248, 207]
-]
 const SFONDO = [26, 42, 48]
+
+/** I quattro colori con cui si disegna un tile: la sua tavolozza o quella della categoria. */
+function coloriDelTile(categoria, tile) {
+  return rgbTavolozza(trovaTavolozza(tile.tavolozza ?? categoria.tavolozza))
+}
 
 const CARTELLA = '/tmp/scena-gbc-kit'
 mkdirSync(CARTELLA, { recursive: true })
@@ -42,7 +42,7 @@ function categoriaInPpm(categoria, scala = 2, colonne = 8) {
       for (let x = 0; x < lato; x++) {
         const sx = Math.floor(x / scala)
         const sy = Math.floor(y / scala)
-        const colore = RGB[tile.pixel[sy * 8 + sx]]
+        const colore = coloriDelTile(categoria, tile)[tile.pixel[sy * 8 + sx]]
         const px = stacco + cx * (lato + stacco) + x
         const py = stacco + cy * (lato + stacco) + y
         const posizione = (py * larghezza + px) * 3

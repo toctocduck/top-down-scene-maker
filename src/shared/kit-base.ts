@@ -15,12 +15,20 @@ export interface TileKit {
   nome: string
   /** 64 valori, riga per riga. */
   pixel: Colore[]
+  /**
+   * La tavolozza da usare per questo tile. Se manca vale quella della
+   * categoria: serve ai tile che stanno male nella stessa scala di colori
+   * degli altri, per esempio l'asfalto dentro il prato.
+   */
+  tavolozza?: string
 }
 
 export interface CategoriaKit {
   id: string
   nome: string
   descrizione: string
+  /** La tavolozza predefinita dei tile della categoria (un id di tavolozze.ts). */
+  tavolozza: string
   tile: TileKit[]
 }
 
@@ -2218,101 +2226,236 @@ function neve(): TileKit[] {
 export const KIT_BASE: CategoriaKit[] = [
   {
     id: 'terreno',
+    tavolozza: 'prato',
     nome: 'Terreno e strade',
     descrizione: 'Erba, terra, sentieri, sabbia, asfalto: le basi per riempire la scena.',
     tile: terreno()
   },
   {
     id: 'acqua',
+    tavolozza: 'mare',
     nome: 'Mare e costa',
     descrizione: 'Onde in quattro pose, rive nei quattro lati, scogli: il mare che si muove.',
     tile: acqua()
   },
   {
     id: 'muri',
+    tavolozza: 'pietra',
     nome: 'Muri e facciate',
     descrizione: 'Intonaco, mattoni, pietra, finestre, porte, vetrine: le pareti degli edifici.',
     tile: muri()
   },
   {
     id: 'tetti',
+    tavolozza: 'tegole',
     nome: 'Tetti e comignoli',
     descrizione: 'Tegole, colmi, grondaie, angoli, ardesia, comignoli e abbaini.',
     tile: tetti()
   },
   {
     id: 'natura',
+    tavolozza: 'bosco',
     nome: 'Bosco e piante',
     descrizione: 'Alberi, pini, cespugli, fiori, rocce, tronchi e funghi.',
     tile: natura()
   },
   {
     id: 'montagna',
+    tavolozza: 'roccia',
     nome: 'Montagna',
     descrizione: 'Rocce, neve, ghiaioni e crepacci per i paesaggi in quota.',
     tile: montagna()
   },
   {
     id: 'palazzi',
+    tavolozza: 'vetro',
     nome: 'Palazzi e città moderna',
     descrizione: 'Vetrate, balconi, parapetti, antenne, insegne luminose e ingressi a vetri.',
     tile: palazzi()
   },
   {
     id: 'villaggio',
+    tavolozza: 'campagna',
     nome: 'Villaggio e case di campagna',
     descrizione: 'Muri a graticcio, tetti di paglia, travi, pozzi, staccionate, botti e campanili.',
     tile: villaggio()
   },
   {
     id: 'grotta',
+    tavolozza: 'grotta',
     nome: 'Grotta e sotterraneo',
     descrizione: 'Rocce, stalattiti, cristalli, funghi luminosi, torce, porte di pietra e ragnatele.',
     tile: grotta()
   },
   {
     id: 'spiaggia',
+    tavolozza: 'sabbia',
     nome: 'Spiaggia e tropici',
     descrizione: 'Sabbia, onde, rive, ombrelloni, palme, pontili, barche e castelli di sabbia.',
     tile: spiaggia()
   },
   {
     id: 'neve',
+    tavolozza: 'neve',
     nome: 'Neve e ghiaccio',
     descrizione: 'Manto nevoso, impronte, ghiaccio, pini innevati, pupazzi, igloo e slitte.',
     tile: neve()
   },
   {
     id: 'citta',
+    tavolozza: 'asfalto',
     nome: 'Città e arredo urbano',
     descrizione: 'Campane della raccolta differenziata, panchine, lampioni, semafori, fontane.',
     tile: citta()
   },
   {
     id: 'negozi',
+    tavolozza: 'insegne',
     nome: 'Negozi e insegne',
     descrizione: 'Insegne, tende colorate, vetrine, porte a vetri, distributori.',
     tile: negozi()
   },
   {
     id: 'interni',
+    tavolozza: 'legno',
     nome: 'Interni: pavimenti e muri',
     descrizione: 'Legno, piastrelle, carta da parati, porte e scale per gli interni.',
     tile: interniStrutture()
   },
   {
     id: 'mobili',
+    tavolozza: 'mobili',
     nome: 'Interni: mobili',
     descrizione: 'Letto completo, tavolo, sedie, armadio, divano, tappeti, scaffale, camino.',
     tile: interniMobili()
   },
   {
     id: 'cucina',
+    tavolozza: 'ceramica',
     nome: 'Interni: cucina e bagno',
     descrizione: 'Piani cucina, frigo, lavandino, fornello, wc, vasca, doccia, lampade, quadri.',
     tile: cucinaBagno()
   }
 ]
+
+// ---------------------- Tavolozze dei singoli tile ----------------------
+//
+// Ogni categoria ha una tavolozza, ma qualche tile sta bene in un'altra: per
+// esempio l'asfalto dentro "Terreno e strade", che in verde sarebbe erba.
+// Qui si dice, tile per tile, quale tavolozza usare.
+
+const TAVOLOZZE_PARTICOLARI: Record<string, Record<string, string>> = {
+  terreno: {
+    Asfalto: 'asfalto',
+    'Strada con linea': 'asfalto',
+    Marciapiede: 'asfalto',
+    Neve: 'neve',
+    Sabbia: 'sabbia',
+    'Sabbia bagnata': 'sabbia',
+    Terra: 'campagna',
+    'Terra chiara': 'campagna',
+    Sentiero: 'campagna',
+    'Sentiero scuro': 'campagna',
+    Fango: 'campagna',
+    'Erba secca': 'campagna'
+  },
+  acqua: { Scoglio: 'roccia', 'Scoglio grande': 'roccia' },
+  muri: {
+    'Mattoni chiari': 'tegole',
+    'Mattoni scuri': 'tegole',
+    Vetrina: 'vetro',
+    Saracinesca: 'asfalto'
+  },
+  tetti: { Ardesia: 'roccia', 'Ardesia chiara': 'roccia' },
+  natura: {
+    Roccia: 'roccia',
+    'Roccia scura': 'roccia',
+    'Fiore chiaro': 'insegne',
+    'Fiore scuro': 'insegne',
+    Fungo: 'tegole'
+  },
+  montagna: { Neve: 'neve', 'Neve compatta': 'neve', 'Muschio di roccia': 'bosco' },
+  palazzi: {
+    'Pannelli chiari': 'pietra',
+    'Pannelli scuri': 'pietra',
+    'Parapetto chiaro': 'pietra',
+    'Parapetto scuro': 'pietra',
+    Pilastro: 'pietra',
+    Gradini: 'pietra',
+    'Insegna luminosa': 'insegne'
+  },
+  villaggio: { 'Muro di sassi': 'roccia', 'Porta di stalla': 'legno' },
+  grotta: {
+    Cristallo: 'vetro',
+    'Cristallo luminoso': 'vetro',
+    'Acqua sotterranea': 'mare',
+    'Torcia a muro': 'fuoco'
+  },
+  spiaggia: {
+    Onda: 'mare',
+    'Onda scura': 'mare',
+    Riva: 'mare',
+    Salvagente: 'tegole',
+    Palma: 'bosco',
+    'Palma chiara': 'bosco'
+  },
+  neve: { Ghiaccio: 'vetro', 'Ghiaccio crepato': 'vetro', 'Pino innevato': 'bosco' },
+  citta: {
+    'Campana carta': 'mare',
+    'Campana plastica': 'sabbia',
+    'Campana vetro': 'bosco',
+    'Campana indifferenziata': 'roccia',
+    Panchina: 'campagna',
+    'Panchina scura': 'mobili',
+    Fontana: 'pietra',
+    'Cassetta delle lettere': 'tegole',
+    Idrante: 'tegole',
+    Cestino: 'asfalto',
+    Semaforo: 'asfalto',
+    Cartello: 'asfalto',
+    Pozzanghera: 'vetro',
+    'Buca del tombino': 'asfalto'
+  },
+  negozi: {
+    'Porta del negozio': 'legno',
+    'Porta del negozio scura': 'legno',
+    'Vetrina grande': 'vetro',
+    Distributore: 'asfalto',
+    'Orologio da parete': 'pietra'
+  },
+  interni: {
+    'Piastrella chiara': 'ceramica',
+    'Piastrella scura': 'ceramica',
+    'Piastrella a scacchi': 'ceramica',
+    'Muro interno chiaro': 'pietra',
+    'Muro interno scuro': 'pietra',
+    Ascensore: 'asfalto'
+  },
+  cucina: {
+    'Piano cucina scuro': 'mobili',
+    'Quadro chiaro': 'insegne',
+    'Quadro scuro': 'insegne'
+  }
+}
+
+// Applica le eccezioni: da qui in poi ogni tile sa con che colori si disegna.
+for (const categoria of KIT_BASE) {
+  const eccezioni = TAVOLOZZE_PARTICOLARI[categoria.id]
+  if (!eccezioni) continue
+  for (const singolo of categoria.tile) {
+    const scelta = eccezioni[singolo.nome]
+    if (scelta) singolo.tavolozza = scelta
+  }
+}
+
+/** Le eccezioni dichiarate, per le prove: ogni nome deve esistere nel kit. */
+export function eccezioniTavolozze(): Array<{ categoria: string; tile: string; tavolozza: string }> {
+  const elenco: Array<{ categoria: string; tile: string; tavolozza: string }> = []
+  for (const [categoria, voci] of Object.entries(TAVOLOZZE_PARTICOLARI)) {
+    for (const [tile, tavolozza] of Object.entries(voci)) elenco.push({ categoria, tile, tavolozza })
+  }
+  return elenco
+}
 
 /** Quanti tile in tutto. */
 export function totaleTileKit(): number {

@@ -4,19 +4,20 @@
 
 [Italiano](README.md) · **English**
 
-Version 0.4.1.
+Version 0.5.0.
 
 A tile map editor for Game Boy Color, made for people working with
 [GB Studio](https://gbstudio.dev). GB Studio has no background editor: a scene is drawn on
-top of a 160x144 PNG that uses four colors only. This program draws that PNG, keeps
-actors, triggers and exits in order and saves it into the `assets/backgrounds` folder of a
-GB Studio project.
+top of a 160x144 PNG, with at most four colors per 8x8 tile and eight palettes per scene.
+This program draws that PNG, keeps actors, triggers and exits in order and saves it into
+the `assets/backgrounds` folder of a GB Studio project.
 
 Beyond drawing:
 
 - a kit of 233 ready tiles in sixteen categories (ground, water, walls, roofs, woods,
   mountains, town, shops, interiors, furniture, kitchen, modern blocks, village, cave,
-  beach, snow), all in the four official colors;
+  beach, snow), each with its own four-color palette: green meadow, blue sea, red roofs,
+  white snow;
 - a building generator: floors, lift, stairs and roof, with the facade and one scene per
   floor, already linked to each other;
 - a catalog of 132 ready assets, that is objects and fittings already put together
@@ -29,6 +30,9 @@ Beyond drawing:
 
 The interface is in Italian and English, picked from the system language: Italian if the
 system is in Italian, English in every other case. It runs on 64-bit Linux.
+
+The interface is dark and neutral, with Game Boy green only as an accent: the colors that
+matter are the ones in the drawing.
 
 ## Contents
 
@@ -46,7 +50,7 @@ system is in Italian, English in every other case. It runs on 64-bit Linux.
   - [Stamps](#stamps)
   - [Free asset search](#free-asset-search)
   - [Export to GB Studio](#export-to-gb-studio)
-  - [The four colors](#the-four-colors)
+  - [Colors and palettes](#colors-and-palettes)
 - [Included examples](#included-examples)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Where the data lives](#where-the-data-lives)
@@ -66,8 +70,8 @@ or for macOS and Windows.
 
 | File | Use |
 | --- | --- |
-| `Top-Down-Scene-Maker-0.4.1-x86_64.AppImage` | nothing to install: make it executable (`chmod +x`) and open it |
-| `scena-gbc_0.4.1_amd64.deb` | `sudo apt install ./scena-gbc_0.4.1_amd64.deb` |
+| `Top-Down-Scene-Maker-0.5.0-x86_64.AppImage` | nothing to install: make it executable (`chmod +x`) and open it |
+| `scena-gbc_0.5.0_amd64.deb` | `sudo apt install ./scena-gbc_0.5.0_amd64.deb` |
 
 The `.deb` is called `scena-gbc` because that is the technical name of the project, the
 one the data folder also depends on; in the applications menu it shows up as Top-Down
@@ -229,8 +233,8 @@ At the top, next to the brand, there are two buttons: **Scene** and **Asset**. I
 mode the app becomes a small pixel editor for sprites, objects, tiles and small
 backgrounds:
 
-- the four Game Boy colors with brush, eraser, fill and color picker, plus
-  **transparent** (the fifth swatch, the checkerboard one) to leave holes;
+- four colors picked from a menu of 21 palettes, with brush, eraser, fill and color
+  picker, plus **transparent** (the fifth swatch, the checkerboard one) to leave holes;
 - the canvas starts **transparent**, like sprite canvases: the eraser really punches a
   hole, so what you erase stays empty in the saved PNG too. A scene does not need
   transparency, but meanwhile you have no background to clean up;
@@ -266,7 +270,7 @@ In the **Ready-made assets** panel:
    needs are added to the scene tileset without moving the ones already in use, so the
    drawing you made stays as it is.
 
-There are 132 of them, all built from the kit tiles: they stay within the four colors and
+There are 132 of them, all built from the kit tiles: each uses the right palette and
 can be fixed like everything else. A few examples per setting:
 
 | Setting | What you find |
@@ -400,21 +404,41 @@ positions or reuse them in a script:
 The names inside the JSON stay in Italian: it is a data format and does not change with
 the interface language.
 
-### The four colors
+### Colors and palettes
 
-| Color | Code |
+The Game Boy Color has no single palette. GB Studio checks two rules:
+
+| Rule | Limit |
 | --- | --- |
-| darkest | `#071821` |
-| dark | `#306850` |
-| light | `#86c06c` |
-| lightest | `#e0f8cf` |
+| Colors inside an 8x8 tile | 4 |
+| Different palettes in one scene | 8 |
 
-Every incoming image, imported tileset or downloaded asset is brought back to the nearest
-official color: you cannot export something out of spec.
+A **palette** is a set of four colors, darkest to lightest. Draw the grass with the meadow
+palette and the water with the sea palette and the same scene has green and blue together.
 
-Backgrounds for GB Studio always come out in four solid colors, with no transparency.
-Transparency is for **sprites**: PNGs saved from the asset editor can have empty pixels,
-and those stay empty in the file.
+The app ships 21 ready palettes: meadow, sea, stone, roof tiles, woods, rock, glass,
+countryside, cave, sand, snow, asphalt, shop signs, wood, furniture, porcelain, plus five
+for sprites and tiles (GB Studio green, grey Game Boy, night, sunset, fire).
+
+- the kit gives every category its palette and switches it for the tiles that look wrong
+  next to their neighbours: asphalt in the middle of a meadow, snow on the mountain, the
+  recycling banks;
+- the **Scene palettes** panel shows how many palettes the drawing uses and how many
+  colors in total, with the swatches in a row;
+- in Asset mode the **Palette** menu changes the four colors you draw with, and the
+  drawing recolors at once;
+- an imported tileset is no longer forced onto the four greens: its colors stay, and only
+  the tiles that exceed four colors are reduced (the app tells you how many);
+- before exporting, both rules are checked and, if something is off, the message says how
+  many tiles or how many palettes are too many.
+
+The four GB Studio greens (`#071821`, `#306850`, `#86c06c`, `#e0f8cf`) stay the default
+palette and can always be picked: they suit a monochrome look, but they are not a
+requirement.
+
+Backgrounds for GB Studio come out in solid colors, with no transparency. Transparency is
+for **sprites**: PNGs saved from the asset editor can have empty pixels, and those stay
+empty in the file.
 
 ## Included examples
 
@@ -486,7 +510,8 @@ The files touched most often:
 
 | What you want to change | File |
 | --- | --- |
-| the palette colors | `src/shared/palette.ts` |
+| the color palettes | `src/shared/tavolozze.ts` |
+| the four GB Studio greens | `src/shared/palette.ts` |
 | the kit tiles | `src/shared/kit-base.ts` |
 | the pixel drawing rules | `src/shared/pixel.ts` |
 | the asset editor | `src/renderer/src/disegno.ts` |
@@ -529,15 +554,16 @@ npm run test:e2e
 
 Two test rounds, run before every commit.
 
-`npm test` runs 115 checks on the calculations, without opening windows: colors and palette
-reduction, scene handling, copy and paste, snapping, GB Studio rules, undo and redo, file
+`npm test` runs 129 checks on the calculations, without opening windows: palettes (four
+colors, translated names, grouping, reduction of tiles with too many colors), scene
+handling, copy and paste, snapping, GB Studio rules, undo and redo, file
 names, licenses, parsing GitHub and GB Studio registry responses, pixel drawing rules
 (fill, mirror, outline, resize, crop), transparency (holes, mirror, outline, PNG with zero
 alpha), stamps, the catalog of ready-made assets (sizes, empty squares, tiles that really
 exist in the kit), language (system detection, placeholders, translation table) and the
 cards of the example sprites, with the PNG they must open.
 
-`npm run test:e2e` runs 158 checks on the real app: it opens it through Electron's debug
+`npm run test:e2e` runs 167 checks on the real app: it opens it through Electron's debug
 bridge and drives it like a person would. Clicks, drags, wheel, keys; then it checks the
 internal state, the files written to disk and in some cases the screen pixels (for example
 that the snapping line is magenta). Screenshots land in `/tmp/scena-gbc-prove`. It
@@ -578,8 +604,9 @@ Not tested, or only partly:
   the tests, but a million pixel map was never drawn by hand to see how zoom behaves.
 - **Sprites with transparency inside GB Studio.** The PNG has the right alpha, checked on
   the file; a sprite was not imported into a real GB Studio project to see how it shows up.
-- **How it looks on a Game Boy.** The four colors are checked pixel by pixel in the
-  exported files; how they look on a real console or an emulator was not checked.
+- **How it looks on a Game Boy.** The color rules (four per tile, eight palettes per
+  scene) are checked pixel by pixel in the exported files; how they look on a real console
+  or an emulator was not checked.
 - **The `.deb` package** was built and inspected, not installed on a clean system. The
   AppImage was opened.
 - **The GB Studio package registry** is read and shown; not every package was downloaded,

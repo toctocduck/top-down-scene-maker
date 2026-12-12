@@ -34,7 +34,14 @@ import {
   normalizzaTimbro,
   type Timbro
 } from '../../shared/timbri'
-import { COLORI_GB } from '../../shared/palette'
+import {
+  analizzaColoriScena,
+  hexDaRgb,
+  rgbTavolozza,
+  TAVOLOZZA_BASE,
+  TAVOLOZZE,
+  trovaTavolozza
+} from '../../shared/tavolozze'
 import { validaSfondo } from '../../shared/validate'
 import { apriFinestraAsset } from './asset'
 import { EditorDisegno, type StrumentoDisegno } from './disegno'
@@ -267,15 +274,24 @@ inputFileTileset.addEventListener('change', async () => {
       }
     }
 
-    await sessione.impostaTilesetDaPng(dataUrl, file.name.replace(/\.png$/i, ''))
+    const ridotti = await sessione.impostaTilesetDaPng(
+      dataUrl,
+      file.name.replace(/\.png$/i, '')
+    )
     tela.tileScelti = [0]
     tela.tileSelezionato = 0
     disegnaPannelloTileset()
     tela.richiediDisegno()
     messaggio(
-      t('Tileset "{file}" caricato e riportato ai 4 colori Game Boy. Se le immagini escono sfasate, controlla che ogni tile sia 8x8 pixel.',
+      t('Tileset "{file}" caricato. Se le immagini escono sfasate, controlla che ogni tile sia 8x8 pixel.',
         { file: file.name }
-      )
+      ) +
+        (ridotti > 0
+          ? ' ' +
+            t('{n} tile con più di quattro colori: ho tenuto i quattro più usati.', {
+              n: ridotti
+            })
+          : '')
     )
   } catch (errore) {
     await mostraDialogo(t('Tileset non caricato'), [
@@ -446,14 +462,20 @@ function apriAsset(): void {
   apriFinestraAsset({
     onMessaggio: messaggio,
     onUsaTileset: async (pngDataUrl: string, nome: string) => {
-      await sessione.impostaTilesetDaPng(pngDataUrl, nome)
+      const ridotti = await sessione.impostaTilesetDaPng(pngDataUrl, nome)
       tela.tileSelezionato = 0
       disegnaPannelloTileset()
       tela.richiediDisegno()
       messaggio(
         t('Tileset "{nome}" caricato dalla tua libreria. Se i tile escono sfasati, controlla che ognuno sia 8x8 pixel.',
           { nome }
-        )
+        ) +
+          (ridotti > 0
+            ? ' ' +
+              t('{n} tile con più di quattro colori: ho tenuto i quattro più usati.', {
+                n: ridotti
+              })
+            : '')
       )
       aggiornaInterfaccia()
     }
@@ -548,7 +570,8 @@ async function preparaPng(): Promise<{
   byte: Uint8Array
   larghezza: number
   altezza: number
-  fuoriPalette: number
+  tavolozze: number
+  colori: number
   tileUnici: number
   esito: ReturnType<typeof validaSfondo>
 }> {
@@ -557,30 +580,24 @@ async function preparaPng(): Promise<{
   const altezza = scena.righe * LATO_TILE
   const pixels = componiPixels(scena, sessione.tileset)
 
-  // Controllo dei colori sull'immagine vera, non a fiducia.
-  const ammessi = COLORI_GB.map((c) => {
-    const n = Number.parseInt(c.slice(1), 16)
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  })
-  let fuoriPalette = 0
-  for (let i = 0; i < pixels.length; i += 4) {
-    if (
-      !ammessi.some(
-        ([r, g, b]) => r === pixels[i] && g === pixels[i + 1] && b === pixels[i + 2]
-      )
-    ) {
-      fuoriPalette++
-    }
-  }
-
+  // I colori veri della scena: le tavolozze in uso, quante sono e se qualche
+  // tile sfora i quattro colori.
+  const analisi = analizzaColoriScena(scena, sessione.tileset)
   const tileUnici = contaTileUnici(scena)
   return {
     byte: await pngDaPixels(pixels, larghezza, altezza),
     larghezza,
     altezza,
-    fuoriPalette,
+    tavolozze: analisi.tavolozze.length,
+    colori: analisi.colori,
     tileUnici,
-    esito: validaSfondo({ larghezza, altezza, tileUnici, pixelFuoriPalette: fuoriPalette })
+    esito: validaSfondo({
+      larghezza,
+      altezza,
+      tileUnici,
+      tileTroppiColori: analisi.tileTroppiColori,
+      tavolozze: analisi.tavolozze.length
+    })
   }
 }
 
@@ -834,15 +851,42 @@ window.menuScena.ascolta((azione) => {
 // ------------------------------ Aggiornamento interfaccia ------------------------------
 
 const campioni = elemento('campioni-colori')
-for (const colore of COLORI_GB) {
-  const quadrato = document.createElement('div')
-  quadrato.style.width = '28px'
-  quadrato.style.height = '20px'
-  quadrato.style.background = colore
-  quadrato.style.borderRadius = '3px'
-  quadrato.style.border = '1px solid rgba(224, 248, 207, 0.25)'
-  quadrato.title = colore
-  campioni.appendChild(quadrato)
+const infoTavolozze = elemento('tavolozze-info')
+let firmaTavolozze = ''
+
+/**
+ * Disegna le tavolozze che la scena sta usando davvero: un gruppetto di
+ * quadratini per ogni tavolozza, con il conteggio e il limite di GB Studio.
+ */
+function disegnaTavolozzeScena(): void {
+  const analisi = analizzaColoriScena(sessione.scena, sessione.tileset)
+  const firma = analisi.tavolozze.map((tavolozza) => tavolozza.colori.join(',')).join('|')
+  if (firma === firmaTavolozze) return
+  firmaTavolozze = firma
+
+  campioni.innerHTML = ''
+  for (const tavolozza of analisi.tavolozze) {
+    const gruppo = document.createElement('div')
+    gruppo.className = 'tavolozza-scena'
+    gruppo.title = tavolozza.colori.join('  ')
+    for (const colore of tavolozza.colori) {
+      const quadrato = document.createElement('span')
+      quadrato.className = 'colore-tavolozza'
+      quadrato.style.background = colore
+      gruppo.appendChild(quadrato)
+    }
+    campioni.appendChild(gruppo)
+  }
+
+  const usate = analisi.tavolozze.length
+  infoTavolozze.textContent =
+    usate === 0
+      ? t('Scena vuota: appena disegni, qui compaiono le tavolozze in uso.')
+      : usate > 8
+        ? t('Tavolozze in uso: {n}, troppe. GB Studio ne accetta al massimo 8 per scena: togli le categorie che non usi dal pannello dei tile.', {
+            n: usate
+          })
+        : t('Tavolozze in uso: {n} su 8, {colori} colori in tutto.', { n: usate, colori: analisi.colori })
 }
 
 let ultimoAggiornamento = 0
@@ -862,6 +906,7 @@ function aggiornaInterfaccia(): void {
   if (adesso - ultimoAggiornamento < 16) return
   ultimoAggiornamento = adesso
 
+  disegnaTavolozzeScena()
   elemento('annulla').toggleAttribute('disabled', !sessione.cronologia.puoAnnullare)
   elemento('ripeti').toggleAttribute('disabled', !sessione.cronologia.puoRipetere)
   elemento('magnete').classList.toggle('attivo', tela.magnete)
@@ -934,15 +979,44 @@ function editorAsset(): EditorDisegno {
       { onMessaggio: messaggio, onCambia: () => aggiornaInterfacciaAsset() },
       telaAsset
     )
-    preparaPalette()
+    disegnaPaletteAsset()
   }
   return editor
 }
 
-/** I quattro campioni di colore, dal piu' chiaro al piu' scuro. */
-function preparaPalette(): void {
-  if (bottoniColore.length > 0) return
-  COLORI_GB.forEach((colore, indice) => {
+const menuTavolozze = elemento<HTMLSelectElement>('asset-tavolozza')
+
+/** Riempie il menu delle tavolozze, nella lingua scelta. */
+function riempiMenuTavolozze(): void {
+  const scelta = menuTavolozze.value
+  menuTavolozze.textContent = ''
+  for (const tavolozza of TAVOLOZZE) {
+    const opzione = document.createElement('option')
+    opzione.value = tavolozza.id
+    opzione.textContent = t(tavolozza.nome)
+    menuTavolozze.appendChild(opzione)
+  }
+  menuTavolozze.value = scelta || (editor ? editor.tavolozza.id : TAVOLOZZA_BASE.id)
+}
+
+menuTavolozze.addEventListener('change', () => {
+  editorAsset().impostaTavolozza(trovaTavolozza(menuTavolozze.value))
+  disegnaPaletteAsset()
+  aggiornaInterfacciaAsset()
+  messaggio(
+    t('Tavolozza "{nome}" scelta: i quattro colori sono qui sotto.', {
+      nome: t(editorAsset().tavolozza.nome)
+    })
+  )
+})
+
+/** I quattro campioni di colore della tavolozza scelta, piu' il trasparente. */
+function disegnaPaletteAsset(): void {
+  if (!editor) return
+  campioniAsset.innerHTML = ''
+  bottoniColore.length = 0
+  rgbTavolozza(editor.tavolozza).forEach((rgb, indice) => {
+    const colore = hexDaRgb(rgb[0], rgb[1], rgb[2])
     const bottone = document.createElement('button')
     bottone.className = 'campione-colore'
     bottone.style.background = colore
@@ -1925,7 +1999,9 @@ async function avvio(): Promise<void> {
   // Da qui in poi il mouse e' attivo: il lavoro e' stato recuperato.
   tela.bloccata = false
   tela.richiediDisegno()
-  aggiornaInterfaccia()
+  // Subito, senza il freno dei sedici millesimi: il pannello delle tavolozze
+  // deve essere già pieno alla prima schermata.
+  aggiornaInterfacciaSubito()
 
   // Il progetto si salva anche quando chiudi o cambi finestra.
   window.addEventListener('beforeunload', () => {
@@ -1954,6 +2030,7 @@ async function avvio(): Promise<void> {
 function applicaLingua(): void {
   traduciPagina()
   riempiMenuKit()
+  riempiMenuTavolozze()
   riempiMenuStile()
   disegnaPannelloTileset()
   firmaElenco = ''
@@ -2027,6 +2104,7 @@ Object.assign(window as unknown as Record<string, unknown>, {
     messaggio,
     ultimoMessaggio: () => messaggioCorrente,
     preparaPng,
+    analizzaColori: analizzaColoriScena,
     apriAsset,
     kit: () => KIT_BASE.map((c) => ({ id: c.id, nome: c.nome, tile: c.tile.length })),
     creaEdificio,

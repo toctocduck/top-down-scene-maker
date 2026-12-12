@@ -56,9 +56,6 @@ export const INGLESE: Record<string, string> = {
   'Tileset, sprite e sfondi liberi per il tuo gioco, con autore e licenza in chiaro.':
     'Tilesets, sprites and backgrounds you can use freely, with author and license in plain sight.',
   'Cerca asset gratuiti': 'Search free assets',
-  'Colori ammessi': 'Allowed colors',
-  "Uno sfondo Game Boy Color usa solo questi quattro colori. L'app li applica da sola: non puoi sbagliare.":
-    'A Game Boy Color background uses only these four colors. The app applies them for you, so you cannot go wrong.',
   'Uso rapido': 'Quick reference',
   'Rotellina: zoom. Spazio + trascina: sposta la vista. Tasto destro: cancella al volo. Alt + clic: prendi il tile sotto il mouse. Shift + clic sui tile: ne scegli più d\'uno e il pennello "Misto" li alterna. Tasti 1-9: primo tile, [ e ] girano la lista. P E F S: strumento. Ctrl+Z annulla, Ctrl+Y ripete.':
     'Wheel: zoom. Space + drag: move the view. Right button: erase on the fly. Alt + click: pick the tile under the pointer. Shift + click on tiles: pick more than one and the "Mixed" brush alternates them. Keys 1-9: first tile, [ and ] rotate the list. P E F S: tool. Ctrl+Z undo, Ctrl+Y redo.',
@@ -109,8 +106,6 @@ export const INGLESE: Record<string, string> = {
   Colori: 'Colors',
   'Sono i quattro colori ufficiali: quello scelto ha il bordo chiaro.':
     'These are the four official colors: the chosen one has a light border.',
-  'Sono i quattro colori ufficiali più il trasparente (la scacchiera): quello scelto ha il bordo chiaro.':
-    'These are the four official colors plus transparent (the checkerboard): the chosen one has a light border.',
   'Prendi colore': 'Color picker',
   Specchio: 'Mirror',
   Inverti: 'Invert',
@@ -210,7 +205,6 @@ export const INGLESE: Record<string, string> = {
   'Il kit "{kit}" è già nel pannello: non ho aggiunto niente, il disegno resta com’è.': 'The "{kit}" kit is already in the panel: nothing was added and the drawing stays as it is.',
   'Pennello misto acceso: con più tile scelti ne alterna uno a caso.': 'Mixed brush on: with several tiles picked it alternates them.',
   'Pennello misto spento: usi sempre il primo tile scelto.': 'Mixed brush off: you always use the first tile picked.',
-  'Tileset "{file}" caricato e riportato ai 4 colori Game Boy. Se le immagini escono sfasate, controlla che ogni tile sia 8x8 pixel.': 'Tileset "{file}" loaded and brought back to the 4 Game Boy colors. If the images come out shifted, check that every tile is 8x8 pixels.',
   'Sostituire il pannello dei tile?': 'Replace the tile panel?',
   'Il PNG diventa il nuovo pannello e il disegno resta dov’è, ma i tile prendono l’aspetto dei nuovi: la scena può cambiare.': 'The PNG becomes the new panel and the drawing stays where it is, but the tiles take on the new look: the scene may change.',
   'Se vuoi tenere il pannello attuale e aggiungere solo qualche tile, usa il menu “Aggiungi un kit...”.': 'To keep the current panel and only add a few tiles, use the “Add a kit...” menu.',
@@ -356,7 +350,6 @@ export const INGLESE: Record<string, string> = {
   'Le misure devono essere multiple di 8 pixel, perché lo sfondo è fatto di tile quadrati da 8. Adesso sono {l} x {a}. Arrotonda il numero di colonne o di righe.': 'The size must be a multiple of 8 pixels, because the background is made of square 8 pixel tiles. Right now it is {l} x {a}. Round the number of columns or rows.',
   'Un lato è troppo lungo: {l} x {a}. Il massimo per lato è {max}.': 'One side is too long: {l} x {a}. The maximum per side is {max}.',
   'La superficie totale è troppo grande: {area} pixel, mentre il massimo è {max}. Riduci la scena: con {lato} px di larghezza puoi arrivare al massimo a {altezza} px di altezza.': 'The total area is too big: {area} pixels, while the maximum is {max}. Make the scene smaller: with {lato} px of width you can go up to {altezza} px of height.',
-  'Ci sono {n} pixel con un colore non ammesso. Uno sfondo Game Boy Color può usare solo i 4 colori ufficiali. Reimporta il tileset: l’app lo riporta da sola ai 4 colori.': 'There are {n} pixels with a color that is not allowed. A Game Boy Color background can only use the 4 official colors. Import the tileset again: the app brings it back to the 4 colors by itself.',
   'Nella scena ci sono {n} tile diversi, ma GB Studio ne accetta al massimo {limite} (è un limite di memoria del Game Boy). Riprova a usare lo stesso tile per superfici uguali, per esempio i muri.': 'The scene has {n} different tiles, but GB Studio accepts at most {limite} (a Game Boy memory limit). Try using the same tile for equal surfaces, for example walls.',
   'Il file non sembra un progetto Top-Down Scene Maker leggibile.': 'The file does not look like a readable Top-Down Scene Maker project.',
   'Questo file non è un progetto di Top-Down Scene Maker.': 'This file is not a Top-Down Scene Maker project.',
@@ -551,4 +544,41 @@ export const INGLESE: Record<string, string> = {
   'Lo sfondo è già trasparente, non c’è niente da bucare.': 'The background is already transparent, there is nothing to punch out.',
   'Il tuo disegno è ora il tileset della scena. Aveva {n} pixel trasparenti: per uno sfondo li ho riempiti con il colore più chiaro.': 'Your drawing is now the scene tileset. It had {n} transparent pixels: for a background I filled them with the lightest color.',
   'trasparenti': 'transparent',
+
+  // ---------------------- Tavolozze e colori ----------------------
+  'Tavolozze della scena': 'Scene palettes',
+  'Ogni tile usa al massimo quattro colori, e una scena può averne fino a otto tavolozze. Qui vedi quelle in uso: sotto la scena, sopra il colore.': 'Every tile uses at most four colors, and a scene can have up to eight palettes. Here you see the ones in use.',
+  'Scegli i quattro colori con cui disegnare': 'Pick the four colors you draw with',
+  'Quattro colori più il trasparente (la scacchiera): quello scelto ha il bordo chiaro. Cambiando tavolozza, il disegno si ricolora.': 'Four colors plus transparent (the checkerboard): the chosen one has a light border. Changing palette recolors the drawing.',
+  'Scena vuota: appena disegni, qui compaiono le tavolozze in uso.': 'Empty scene: as soon as you draw, the palettes in use appear here.',
+  'Tavolozze in uso: {n} su 8, {colori} colori in tutto.': 'Palettes in use: {n} of 8, {colori} colors in total.',
+  'Tavolozze in uso: {n}, troppe. GB Studio ne accetta al massimo 8 per scena: togli le categorie che non usi dal pannello dei tile.': 'Palettes in use: {n}, too many. GB Studio accepts at most 8 per scene: remove the categories you do not use from the tile panel.',
+  'Tavolozza "{nome}" scelta: i quattro colori sono qui sotto.': 'Palette "{nome}" picked: the four colors are below.',
+  'Tileset "{file}" caricato. Se le immagini escono sfasate, controlla che ogni tile sia 8x8 pixel.': 'Tileset "{file}" loaded. If the images come out shifted, check that every tile is 8x8 pixels.',
+  '{n} tile con più di quattro colori: ho tenuto i quattro più usati.': '{n} tiles had more than four colors: I kept the four most used.',
+  'Ci sono {n} tile con più di quattro colori. Sul Game Boy Color ogni mattonella da 8x8 può usarne al massimo quattro: reimporta il tileset (l’app li riduce da sola) oppure ridisegna quel tile nella modalità Asset.': 'There are {n} tiles with more than four colors. On Game Boy Color each 8x8 square can use at most four: import the tileset again (the app reduces them for you) or redraw that tile in Asset mode.',
+  'La scena usa {n} tavolozze di colori, ma GB Studio ne accetta al massimo {max} per scena. Togli dal pannello dei tile le categorie che non usi, oppure lascia fuori qualche oggetto: ogni tavolozza porta quattro colori suoi.': 'The scene uses {n} color palettes, but GB Studio accepts at most {max} per scene. Remove the categories you do not use from the tile panel, or leave out some objects: each palette brings four colors of its own.',
+  'Il progetto GB Studio è impostato in modalità monocromatica: lo sfondo a colori verrà ridotto ai quattro verdi di GB Studio. Se vuoi i colori, nella scena di GB Studio passa alla modalità Colore.': 'The GB Studio project is set to monochrome: the color background will be reduced to the four GB Studio greens. If you want the colors, switch the GB Studio scene to Color mode.',
+
+  // ---------------------- Nomi delle tavolozze ----------------------
+  Prato: 'Meadow',
+  Mare: 'Sea',
+  Pietra: 'Stone',
+  Tegole: 'Roof tiles',
+  Bosco: 'Woods',
+  Vetro: 'Glass',
+  Grotta: 'Cave',
+  Sabbia: 'Sand',
+  Neve: 'Snow',
+  Asfalto: 'Asphalt',
+  Insegne: 'Shop signs',
+  Legno: 'Wood',
+  Mobili: 'Furniture',
+  Ceramica: 'Porcelain',
+  'GB Studio (verde)': 'GB Studio (green)',
+  'Game Boy grigio': 'Grey Game Boy',
+  Notte: 'Night',
+  Tramonto: 'Sunset',
+  Fuoco: 'Fire',
+
 }

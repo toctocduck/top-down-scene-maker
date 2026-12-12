@@ -18,7 +18,11 @@ export const LIMITI = {
   areaMassima: 1048320,
   /** Tile diversi ammessi in una scena, per tipo di gioco. */
   tileUniciMonocromatico: 192,
-  tileUniciSoloColore: 384
+  tileUniciSoloColore: 384,
+  /** Colori ammessi in un singolo tile da 8x8. */
+  coloriPerTile: 4,
+  /** Tavolozze diverse ammesse nella stessa scena. */
+  tavolozzePerScena: 8
 } as const
 
 export interface DatiSfondo {
@@ -26,8 +30,12 @@ export interface DatiSfondo {
   altezza: number
   /** Quanti tile 8x8 diversi compaiono nell'immagine. */
   tileUnici?: number
-  /** Quantita' di pixel che non usano uno dei 4 colori ufficiali. */
-  pixelFuoriPalette?: number
+  /** Quanti tile usano piu' di quattro colori (dovrebbe essere zero). */
+  tileTroppiColori?: number
+  /** Quante tavolozze diverse servono alla scena. */
+  tavolozze?: number
+  /** Colori diversi in tutto lo sfondo. */
+  colori?: number
   /** Modalita' colore del progetto GB Studio, se la conosciamo. */
   modalitaColore?: 'monocromatico' | 'colore'
 }
@@ -44,7 +52,7 @@ const px = (n: number): string => `${n} px`
 export function validaSfondo(dati: DatiSfondo): EsitoValidazione {
   const errori: string[] = []
   const avvisi: string[] = []
-  const { larghezza, altezza, tileUnici, pixelFuoriPalette, modalitaColore } = dati
+  const { larghezza, altezza, tileUnici, tileTroppiColori, tavolozze, modalitaColore } = dati
 
   // --- Dimensioni minime ---
   if (larghezza < LIMITI.larghezzaMinima || altezza < LIMITI.altezzaMinima) {
@@ -100,12 +108,30 @@ export function validaSfondo(dati: DatiSfondo): EsitoValidazione {
     )
   }
 
-  // --- Colori ---
-  if (pixelFuoriPalette && pixelFuoriPalette > 0) {
+  // --- Colori: quattro per tile, otto tavolozze per scena ---
+  if (tileTroppiColori && tileTroppiColori > 0) {
     errori.push(
       t(
-        'Ci sono {n} pixel con un colore non ammesso. Uno sfondo Game Boy Color può usare solo i 4 colori ufficiali. Reimporta il tileset: l’app lo riporta da sola ai 4 colori.',
-        { n: numero(pixelFuoriPalette) }
+        'Ci sono {n} tile con più di quattro colori. Sul Game Boy Color ogni mattonella da 8x8 può usarne al massimo quattro: reimporta il tileset (l’app li riduce da sola) oppure ridisegna quel tile nella modalità Asset.',
+        { n: numero(tileTroppiColori) }
+      )
+    )
+  }
+
+  if (tavolozze !== undefined && tavolozze > LIMITI.tavolozzePerScena) {
+    errori.push(
+      t(
+        'La scena usa {n} tavolozze di colori, ma GB Studio ne accetta al massimo {max} per scena. Togli dal pannello dei tile le categorie che non usi, oppure lascia fuori qualche oggetto: ogni tavolozza porta quattro colori suoi.',
+        { n: numero(tavolozze), max: numero(LIMITI.tavolozzePerScena) }
+      )
+    )
+  }
+
+  // --- Progetto in bianco e nero ---
+  if (modalitaColore === 'monocromatico') {
+    avvisi.push(
+      t(
+        'Il progetto GB Studio è impostato in modalità monocromatica: lo sfondo a colori verrà ridotto ai quattro verdi di GB Studio. Se vuoi i colori, nella scena di GB Studio passa alla modalità Colore.'
       )
     )
   }
